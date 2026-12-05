@@ -52,7 +52,6 @@ export type BlogArticle = {
   seoTitle?: string;
   /** Meta description dédiée si l'extrait dépasse 160 caractères. */
   seoDescription?: string;
-  /** Image affichée sous le titre de l'article, lorsqu'elle est définie. */
   /** Couverture affichée dans le hero. `variant` plafonne sa largeur
    *  d'affichage : « compact » (480 px) ou « medium » (600 px), sans quoi
    *  elle occupe toute la colonne de lecture. */
@@ -62,6 +61,11 @@ export type BlogArticle = {
     width: number;
     height: number;
     variant?: "compact" | "medium";
+    /** Variantes de largeur pour les écrans étroits. */
+    srcSet?: string;
+    sizes?: string;
+    /** Couverture de tête : chargée immédiatement, avant le reste. */
+    priority?: boolean;
   };
   /** Vignette facultative affichée sur la carte de /blog. */
   thumbnail?: { src: string; alt: string; width: number; height: number };
@@ -2497,6 +2501,10 @@ export const blogArticles: BlogArticle[] = [
       width: 960,
       height: 640,
       variant: "compact",
+      srcSet:
+        "/images/blog/cashback-noel-cadeaux-achats-480.webp 480w, /images/blog/cashback-noel-cadeaux-achats.webp 960w",
+      sizes: "(max-width: 620px) calc(100vw - 34px), 480px",
+      priority: true,
     },
     body: [
       "Entre les cadeaux, le repas du réveillon et les attentions de dernière minute, le budget de Noël grimpe vite. Le cashback est l'un des rares leviers qui n'oblige ni à changer de magasin ni à attendre une promotion : il consiste à récupérer une partie de ce que vous dépensez déjà, chez des marchands partenaires. Bien utilisé, le cashback Noël allège la facture sans rien retirer à la qualité des cadeaux.",

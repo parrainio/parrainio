@@ -445,7 +445,9 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
                 alt={article.heroImage.alt}
                 width={article.heroImage.width}
                 height={article.heroImage.height}
-                priority
+                srcSet={article.heroImage.srcSet}
+                sizes={article.heroImage.sizes}
+                priority={article.heroImage.priority}
               />
             </div>
           )}

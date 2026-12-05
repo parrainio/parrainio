@@ -15,10 +15,10 @@
 .heroImage figure { margin-top:10px; }
 /* Couvertures à largeur plafonnée, centrées et fluides en dessous du seuil
    (le modificateur vient du champ `heroImage.variant` de l'article). */
-.heroImageMedium { width:100%; max-width:600px; margin:0 auto 12px; }
-.heroImageMedium img { display:block; width:100%; max-width:600px; height:auto; margin-inline:auto; }
-.heroImageCompact { width:100%; max-width:480px; margin:0 auto 12px; }
-.heroImageCompact img { display:block; width:100%; height:auto; margin-inline:auto; }
+.heroImageCompact, .heroImageMedium { width:100%; margin:0 auto 12px; }
+.heroImageCompact { max-width:480px; }
+.heroImageMedium { max-width:600px; }
+.heroImageCompact img, .heroImageMedium img { display:block; width:100%; height:auto; margin-inline:auto; }
 .articleBody li { white-space:pre-line; }
 .articleDates { margin-bottom:10px; color:#8ca396; font-size:.8rem; }
 .lead { max-width:720px; margin-bottom:0; color:var(--muted); font-size:1rem; line-height:1.7; }

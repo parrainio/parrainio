@@ -26,6 +26,8 @@ export function ArticleImage({
   caption,
   width = 1200,
   height = 675,
+  srcSet,
+  sizes,
   priority = false,
 }: {
   src: string;
@@ -33,6 +35,9 @@ export function ArticleImage({
   caption?: string;
   width?: number;
   height?: number;
+  /** Variantes de largeur proposées au navigateur. */
+  srcSet?: string;
+  sizes?: string;
   /** Image de tête : chargée immédiatement, avant le reste de la page. */
   priority?: boolean;
 }) {
@@ -43,6 +48,8 @@ export function ArticleImage({
         alt={alt}
         width={width}
         height={height}
+        srcSet={srcSet}
+        sizes={sizes}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
