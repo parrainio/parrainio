@@ -44,6 +44,10 @@ const ARTICLE_OFFERS: Record<string, { label: string; offerSlugs: string[] }> = 
     label: "Offres cashback",
     offerSlugs: ["igraal", "poulpeo", "ebuyclub", "widilo"],
   },
+  "besoin-argent-cadeaux-noel": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+  },
   "changer-de-banque-prime-parrainage": {
     label: "Offres banque",
     offerSlugs: ["monabanq", "boursobank", "fortuneo", "hello-bank"],
