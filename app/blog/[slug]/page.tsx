@@ -336,18 +336,17 @@ function extractFaq(article: BlogArticle) {
 }
 
 /**
- * Modificateur de largeur de la couverture dans le hero : les visuels
- * saisonniers restent compacts au lieu d'occuper toute la colonne.
+ * Largeur plafonnée de la couverture, choisie par `heroImage.variant` dans
+ * les données de l'article — le template n'a pas à connaître les slugs.
  */
-function heroImageModifier(slug: string): string {
-  if (
-    slug === "cumuler-reductions-black-friday" ||
-    slug === "black-friday-2026-economiser-parrainage"
-  ) {
-    return styles.heroImageBlackFriday;
-  }
-  if (slug === "cashback-noel-economiser-achats-cadeaux") return styles.heroImageCompact;
-  return "";
+const HERO_IMAGE_VARIANTS = {
+  compact: styles.heroImageCompact,
+  medium: styles.heroImageMedium,
+} as const;
+
+function heroImageModifier(article: BlogArticle): string {
+  const variant = article.heroImage?.variant;
+  return variant ? HERO_IMAGE_VARIANTS[variant] : "";
 }
 
 function relatedArticles(article: BlogArticle) {
@@ -440,12 +439,13 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
           <span className={styles.categoryPill}>{article.category}</span>
           <h1>{article.h1 ?? article.title}</h1>
           {article.heroImage && (
-            <div className={`${styles.heroImage} ${heroImageModifier(article.slug)}`}>
+            <div className={`${styles.heroImage} ${heroImageModifier(article)}`}>
               <ArticleImage
                 src={article.heroImage.src}
                 alt={article.heroImage.alt}
                 width={article.heroImage.width}
                 height={article.heroImage.height}
+                priority
               />
             </div>
           )}

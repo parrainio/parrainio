@@ -26,12 +26,15 @@ export function ArticleImage({
   caption,
   width = 1200,
   height = 675,
+  priority = false,
 }: {
   src: string;
   alt: string;
   caption?: string;
   width?: number;
   height?: number;
+  /** Image de tête : chargée immédiatement, avant le reste de la page. */
+  priority?: boolean;
 }) {
   return (
     <figure className={styles.imageFigure}>
@@ -40,7 +43,8 @@ export function ArticleImage({
         alt={alt}
         width={width}
         height={height}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         decoding="async"
       />
       {caption && <figcaption className={styles.imageCaption}>{caption}</figcaption>}

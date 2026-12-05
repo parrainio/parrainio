@@ -53,7 +53,16 @@ export type BlogArticle = {
   /** Meta description dédiée si l'extrait dépasse 160 caractères. */
   seoDescription?: string;
   /** Image affichée sous le titre de l'article, lorsqu'elle est définie. */
-  heroImage?: { src: string; alt: string; width: number; height: number };
+  /** Couverture affichée dans le hero. `variant` plafonne sa largeur
+   *  d'affichage : « compact » (480 px) ou « medium » (600 px), sans quoi
+   *  elle occupe toute la colonne de lecture. */
+  heroImage?: {
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+    variant?: "compact" | "medium";
+  };
   /** Vignette facultative affichée sur la carte de /blog. */
   thumbnail?: { src: string; alt: string; width: number; height: number };
   /** Extrait affiché sur la carte de la page /blog et en meta description. */
@@ -2288,6 +2297,7 @@ export const blogArticles: BlogArticle[] = [
       alt: "Sacs cadeaux, téléphone avec des offres, panier et réductions pour le Black Friday",
       width: 1672,
       height: 941,
+      variant: "medium",
     },
     thumbnail: {
       src: "/images/blog/black-friday-parrainage-2026.png",
@@ -2432,6 +2442,7 @@ export const blogArticles: BlogArticle[] = [
       alt: "Réveil, panier de courses et promotions du Black Friday",
       width: 1200,
       height: 800,
+      variant: "medium",
     },
     excerpt:
       "Découvrez comment utiliser ces précieux coupons pour un Black Friday à prix cassé.",
@@ -2483,8 +2494,9 @@ export const blogArticles: BlogArticle[] = [
     heroImage: {
       src: "/images/blog/cashback-noel-cadeaux-achats.webp",
       alt: "Cashback de Noël : économiser sur ses cadeaux et achats en ligne",
-      width: 1080,
-      height: 720,
+      width: 960,
+      height: 640,
+      variant: "compact",
     },
     body: [
       "Entre les cadeaux, le repas du réveillon et les attentions de dernière minute, le budget de Noël grimpe vite. Le cashback est l'un des rares leviers qui n'oblige ni à changer de magasin ni à attendre une promotion : il consiste à récupérer une partie de ce que vous dépensez déjà, chez des marchands partenaires. Bien utilisé, le cashback Noël allège la facture sans rien retirer à la qualité des cadeaux.",
