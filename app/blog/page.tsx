@@ -105,38 +105,41 @@ export default function BlogIndexPage() {
 
           {articles.length > 0 ? (
             <div className={styles.cardsGrid} id="guides-grid">
-              {articles.map((article) => (
-                <article key={article.slug}>
-                  <Link
-                    href={`/blog/${article.slug}`}
-                    className={styles.articleCard}
-                  >
-                    <span className={styles.cardCategory}>
-                      {article.category}
-                    </span>
-                    <div className={styles.cardTitleRow}>
-                      {article.thumbnail && (
-                        <Image
-                          className={styles.cardThumbnail}
-                          src={article.thumbnail.src}
-                          alt={article.thumbnail.alt}
-                          width={article.thumbnail.width}
-                          height={article.thumbnail.height}
-                          sizes="72px"
-                        />
-                      )}
-                      <h3>{article.title}</h3>
-                    </div>
-                    <p>{article.excerpt}</p>
-                    <span className={styles.cardMeta}>
-                      <time dateTime={article.datePublished}>
-                        {formatBlogDate(article.datePublished)}
-                      </time>
-                      <span className={styles.cardArrow}>Lire l&apos;article →</span>
-                    </span>
-                  </Link>
-                </article>
-              ))}
+              {articles.map((article) => {
+                const cardImage = article.thumbnail ?? article.heroImage;
+                return (
+                  <article key={article.slug}>
+                    <Link
+                      href={`/blog/${article.slug}`}
+                      className={styles.articleCard}
+                    >
+                      <span className={styles.cardCategory}>
+                        {article.category}
+                      </span>
+                      <div className={styles.cardTitleRow}>
+                        {cardImage && (
+                          <Image
+                            className={styles.cardThumbnail}
+                            src={cardImage.src}
+                            alt={cardImage.alt}
+                            width={cardImage.width}
+                            height={cardImage.height}
+                            sizes="(max-width: 620px) 64px, 72px"
+                          />
+                        )}
+                        <h3>{article.title}</h3>
+                      </div>
+                      <p>{article.excerpt}</p>
+                      <span className={styles.cardMeta}>
+                        <time dateTime={article.datePublished}>
+                          {formatBlogDate(article.datePublished)}
+                        </time>
+                        <span className={styles.cardArrow}>Lire l&apos;article →</span>
+                      </span>
+                    </Link>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className={styles.emptyState}>
