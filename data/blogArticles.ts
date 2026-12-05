@@ -2502,7 +2502,7 @@ export const blogArticles: BlogArticle[] = [
       height: 640,
       variant: "compact",
       srcSet:
-        "/images/blog/cashback-noel-cadeaux-achats-480.webp 480w, /images/blog/cashback-noel-cadeaux-achats.webp 960w",
+        "/images/blog/cashback-noel-cadeaux-achats-480.webp 480w, /images/blog/cashback-noel-cadeaux-achats-720.webp 720w, /images/blog/cashback-noel-cadeaux-achats.webp 960w",
       sizes: "(max-width: 620px) calc(100vw - 34px), 480px",
       priority: true,
     },
