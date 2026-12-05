@@ -25,6 +25,14 @@ import {
   SubscriptionFigure,
 } from "@/components/BlogVisuals";
 
+/**
+ * Articles annoncés dans un guide mais pas encore publiés : un lien vers l'un
+ * d'eux renverrait un 404. L'ancre reste affichée en texte et devient un lien
+ * dès que l'article rejoint le registre. Les autres URL /blog/ sont rendues
+ * normalement, pour qu'une faute de slug reste visible en recette.
+ */
+const UPCOMING_BLOG_LINKS = new Set(["/blog/besoin-argent-cadeaux-noel"]);
+
 type BlogArticlePageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -86,6 +94,13 @@ function Inline({ text }: { text: string }) {
         const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (link) {
           const [, anchor, href] = link;
+          /* Un lien vers un article de blog non encore publié mènerait à un
+             404 : tant que la cible n'existe pas dans le registre, l'ancre
+             reste affichée en texte et deviendra un lien à la publication. */
+          const blogSlug = href.startsWith("/blog/") ? href.slice(6).split(/[?#]/)[0] : "";
+          if (UPCOMING_BLOG_LINKS.has(href) && blogSlug && !getBlogArticle(blogSlug)) {
+            return <span key={index}>{anchor}</span>;
+          }
           return (
             <Link key={index} href={href}>
               {anchor}
@@ -320,6 +335,21 @@ function extractFaq(article: BlogArticle) {
     .filter((entry): entry is { question: string; answer: string } => entry !== null);
 }
 
+/**
+ * Modificateur de largeur de la couverture dans le hero : les visuels
+ * saisonniers restent compacts au lieu d'occuper toute la colonne.
+ */
+function heroImageModifier(slug: string): string {
+  if (
+    slug === "cumuler-reductions-black-friday" ||
+    slug === "black-friday-2026-economiser-parrainage"
+  ) {
+    return styles.heroImageBlackFriday;
+  }
+  if (slug === "cashback-noel-economiser-achats-cadeaux") return styles.heroImageCompact;
+  return "";
+}
+
 function relatedArticles(article: BlogArticle) {
   const others = blogArticles.filter((candidate) => candidate.slug !== article.slug);
   const sameCategory = others.filter(
@@ -410,14 +440,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
           <span className={styles.categoryPill}>{article.category}</span>
           <h1>{article.h1 ?? article.title}</h1>
           {article.heroImage && (
-            <div
-              className={`${styles.heroImage} ${
-                article.slug === "cumuler-reductions-black-friday" ||
-                article.slug === "black-friday-2026-economiser-parrainage"
-                  ? styles.heroImageBlackFriday
-                  : ""
-              }`}
-            >
+            <div className={`${styles.heroImage} ${heroImageModifier(article.slug)}`}>
               <ArticleImage
                 src={article.heroImage.src}
                 alt={article.heroImage.alt}

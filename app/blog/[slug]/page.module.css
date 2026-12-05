@@ -15,6 +15,9 @@
 .heroImage figure { margin-top:10px; }
 .heroImageBlackFriday { width:100%; max-width:600px; margin:0 auto 12px; }
 .heroImageBlackFriday img { display:block; width:100%; max-width:600px; height:auto; margin-inline:auto; }
+/* Couverture compacte : largeur plafonnée et centrée, fluide en dessous. */
+.heroImageCompact { width:100%; max-width:540px; margin:0 auto 12px; }
+.heroImageCompact img { display:block; width:100%; height:auto; margin-inline:auto; }
 .articleBody li { white-space:pre-line; }
 .articleDates { margin-bottom:10px; color:#8ca396; font-size:.8rem; }
 .lead { max-width:720px; margin-bottom:0; color:var(--muted); font-size:1rem; line-height:1.7; }
