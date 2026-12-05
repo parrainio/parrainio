@@ -2685,7 +2685,7 @@ export const blogArticles: BlogArticle[] = [
       "Le cashback Noël n'est pas une réduction de dernière minute : c'est un remboursement différé et conditionnel, qui récompense des achats déjà prévus. Bien compris, il permet de récupérer quelques pour cent sur des cadeaux que vous auriez achetés de toute façon, sans changer vos habitudes ni sacrifier la qualité.",
       "La méthode tient en quatre étapes : choisir une plateforme qui couvre vos marchands, activer le cashback avant chaque achat, vérifier les conditions et les exclusions, puis suivre la validation sans compter l'argent non validé. Sur un budget de 600 €, l'ordre de grandeur reste modeste — quelques dizaines d'euros — mais il s'ajoute aux autres leviers, comme le bonus de bienvenue et, lorsqu'il est prévu, le reversement Parrainio.",
       "Le calendrier de décembre compte autant que le taux affiché. Commandez assez tôt pour éviter les livraisons express payantes, conservez les confirmations de commande jusqu'à la validation du cashback, et gardez en tête qu'un retour en janvier annule le remboursement correspondant. Un simple tableau de suivi — achat prévu, marchand, taux affiché, statut — suffit à garder le contrôle sans y passer ses soirées.",
-      "Pour passer à l'action, comparez les plateformes dans le [comparatif cashback](/comparatif/cashback), parcourez le hub [Cashback](/categories/cashback) et retrouvez l'ensemble des programmes dans [les offres Parrainio](/offres). Et si votre budget de Noël reste serré après ces optimisations, notre second guide, [Besoin d'argent pour les cadeaux de Noël](/blog/besoin-argent-cadeaux-noel), complétera cette approche dès sa publication.",
+      "Pour passer à l'action, comparez les plateformes dans le [comparatif cashback](/comparatif/cashback), parcourez le hub [Cashback](/categories/cashback) et retrouvez l'ensemble des programmes dans [les offres Parrainio](/offres). Et si votre budget de Noël reste serré après ces optimisations, notre second guide, [Besoin d'argent pour Noël ? 5 solutions pour financer vos cadeaux](/blog/besoin-argent-cadeaux-noel), complète cette approche avec le parrainage bancaire, la vente d'objets et les bons plans.",
     ],
   },
   {
@@ -2730,7 +2730,7 @@ export const blogArticles: BlogArticle[] = [
           "Conserver le compte pendant la durée minimale prévue par l'offre.",
         ],
       },
-      "Les conditions typiques sont cumulatives : être nouveau client, effectuer un premier dépôt, utiliser la carte un certain nombre de fois, parfois recevoir son salaire, et garder le compte ouvert plusieurs mois. La prime n'est pas versée à l'inscription : elle arrive après vérification, parfois plusieurs semaines ou plusieurs mois plus tard.",
+      "Les conditions typiques sont cumulatives : être nouveau client, effectuer un premier dépôt, utiliser la carte un certain nombre de fois, parfois recevoir son salaire, et garder le compte ouvert plusieurs mois. La prime n'est pas versée à l'inscription : elle arrive après vérification des conditions.",
       "Prenons un exemple fictif : une banque affiche 80 € de prime pour un premier dépôt de 150 € et trois paiements par carte. Si vous ouvrez ce compte uniquement pour les 80 €, sans besoin bancaire, vous immobilisez 150 € et vous vous engagez sur plusieurs mois. Ce n'est intéressant que si le compte remplace vraiment une banque existante, ou s'il correspond à un usage que vous aviez déjà.",
       "Le [comparatif de parrainage bancaire](/comparatif/parrainage-bancaire) permet de comparer les conditions. Les fiches [BoursoBank](/offres/boursobank), [Fortuneo](/offres/fortuneo), [Monabanq](/offres/monabanq) et [Hello bank!](/offres/hello-bank) détaillent les opérations exigées et les délais de versement.",
 
@@ -2761,12 +2761,12 @@ export const blogArticles: BlogArticle[] = [
         ],
       },
       "Quelques règles : ne vendez pas ce dont vous pourriez avoir besoin dans les mois qui viennent, soyez transparent sur l'état, refusez les paiements hors plateforme et méfiez-vous des acheteurs pressés qui proposent un transporteur ou un lien de paiement externe.",
-      "La vente demande du temps et de l'énergie. Commencez par les objets de valeur, pas par les petits lots. Notre guide [comment économiser au quotidien](/blog/comment-economiser-au-quotidien) propose une méthode d'inventaire réutilisable pour faire le tri sans y passer des journées.",
+      "La vente demande du temps et de l'énergie. Commencez par les objets de valeur, pas par les petits lots, et fixez-vous une date limite : au-delà, ce qui n'a pas trouvé preneur peut être donné, ce qui libère de la place sans rien coûter.",
 
       { type: "h2", text: "5. Les bons plans de décembre : codes promo, ventes privées, seconde main" },
       "Dernier levier, souvent le plus sous-estimé : payer moins cher ce que vous alliez acheter. Codes promotionnels, ventes privées, offres de dernière minute, achat d'occasion ou reconditionné.",
       "Ces économies ne sont pas de l'argent reçu, mais elles réduisent la somme à sortir — c'est exactement le même effet sur votre budget. Une réduction de 20 € vaut un bonus de 20 €, sans condition de validation ni délai de versement.",
-      "Attention au faux sentiment d'affaire : un code promo appliqué à un prix gonflé ne fait pas gagner d'argent. Comparez le prix final, frais de port inclus, avec et sans réduction, et vérifiez que le produit est le même. Pour le cadre des annonces de prix, les [informations officielles du ministère de l'Économie](https://www.economie.gouv.fr/) restent la référence.",
+      "Attention au faux sentiment d'affaire : un code promo appliqué à un prix gonflé ne fait pas gagner d'argent. Comparez le prix final, frais de port inclus, avec et sans réduction, et vérifiez que le produit est le même. Pour vérifier ce qui constitue une vraie réduction, la fiche officielle de la DGCCRF sur les [annonces de réduction de prix](https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/annonces-de-reduction-de-prix-ce-que-vous-devez-savoir) détaille les règles applicables.",
 
       { type: "h2", text: "Combien cela peut-il rapporter ? Un exemple chiffré" },
       "Réunissons les cinq leviers sur un budget de cadeaux de 600 €. Tous les montants ci-dessous sont fictifs et servent uniquement à montrer l'ordre de grandeur : aucun ne correspond à une offre réelle.",
@@ -2781,7 +2781,7 @@ export const blogArticles: BlogArticle[] = [
           "Bons plans : 40 € d'économies sur des achats déjà prévus",
         ],
       },
-      "Total : 294 €, soit environ la moitié du budget. Ce chiffre doit être lu avec prudence : la prime bancaire arrive souvent après plusieurs semaines, le cashback après validation, et la vente dépend de ce que vous possédez réellement. Seuls les 40 € d'économies sur les bons plans et les 120 € de vente agissent tout de suite sur votre budget.",
+      "Total : 294 €, soit environ la moitié du budget. Ce chiffre doit être lu avec prudence : la prime bancaire arrive souvent après plusieurs semaines, le cashback après validation, et la vente dépend de ce que vous possédez réellement. Seuls les 40 € de bons plans, qui réduisent la dépense au moment de payer, et les 120 € de vente, encaissés tout de suite, allègent réellement le budget de décembre.",
       "Autrement dit, la partie liée aux primes — 110 € ici — est la plus incertaine et la plus lente ; la partie vente et bons plans — 160 € — est la plus fiable. C'est l'ordre à garder en tête si vous devez financer des achats avant le 24 décembre.",
 
       { type: "h2", text: "Les précautions à prendre avant de vous lancer" },
@@ -2799,7 +2799,7 @@ export const blogArticles: BlogArticle[] = [
         ],
       },
       "Le premier risque est de confondre trésorerie et gain. Une prime versée en février ne finance pas les cadeaux de décembre : si vous devez avancer l'argent, ce n'est pas la même opération. Le deuxième est de multiplier les inscriptions pour quelques euros, en dispersant ses données personnelles et en s'exposant au démarchage.",
-      "Le troisième risque est l'arnaque : faux sites de cashback, faux acheteurs, demandes de paiement hors plateforme. Pour un achat à distance, les règles de rétractation, les exceptions et les recours sont accessibles depuis [Service-Public](https://www.service-public.fr/). Notre page [confidentialité](/confidentialite) précise par ailleurs la pratique de Parrainio ; pour les autres services, lisez leur politique avant d'ouvrir un compte.",
+      "Le troisième risque est l'arnaque : faux sites de cashback, faux acheteurs, demandes de paiement hors plateforme. Pour un achat à distance, les règles de rétractation, les exceptions et les recours sont détaillées dans la fiche [droit de rétractation de Service-Public](https://www.service-public.fr/particuliers/vosdroits/F10485). Notre page [confidentialité](/confidentialite) précise par ailleurs la pratique de Parrainio ; pour les autres services, lisez leur politique avant d'ouvrir un compte.",
 
       { type: "h2", text: "Questions fréquentes pour financer ses cadeaux de Noël" },
       {
