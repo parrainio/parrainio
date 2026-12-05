@@ -2738,6 +2738,7 @@ export const blogArticles: BlogArticle[] = [
       "Le même principe existe ailleurs : fournisseurs d'énergie, opérateurs, applications et services en ligne proposent des avantages aux nouveaux clients, parfois via un parrainage, parfois directement à l'inscription.",
       "Ces primes sont généralement plus modestes, mais souvent plus accessibles : un changement de fournisseur d'énergie ou une inscription à une application ne demande pas d'immobiliser de l'argent. La contrepartie est un engagement, un changement de contrat ou une première action à réaliser.",
       "Pour l'énergie, la page [parrainage énergie](/parrainage-energie) et les fiches [TotalEnergies](/offres/totalenergies), [EDF](/offres/edf), [Engie](/offres/engie) et [Primeo Énergie](/offres/primeo-energie) récapitulent les conditions. Vérifiez toujours le prix du nouveau contrat avant la prime : changer de fournisseur pour quelques dizaines d'euros et payer plus cher au kWh toute l'année n'a aucun sens.",
+      "Pour les télécoms, la logique est identique : les opérateurs et fournisseurs d'accès jouent la même carte, avec des promotions de bienvenue, des mois offerts ou des remises temporaires à la souscription. Notre guide [comment réduire sa facture téléphone et internet](/blog/comment-reduire-facture-telephone-internet) détaille la méthode pour comparer les forfaits et éviter de payer une option inutile.",
       "Même logique pour une application ou un service : la prime ne doit pas vous faire souscrire un abonnement dont vous n'avez pas besoin. Une offre de bienvenue n'est intéressante que si le produit est utile après l'opération.",
 
       { type: "h2", text: "3. Le cashback : récupérer une partie de vos achats de Noël" },
@@ -2760,7 +2761,7 @@ export const blogArticles: BlogArticle[] = [
           "Expédier avec suivi ou organiser une remise en main propre dans un lieu public.",
         ],
       },
-      "Quelques règles : ne vendez pas ce dont vous pourriez avoir besoin dans les mois qui viennent, soyez transparent sur l'état, refusez les paiements hors plateforme et méfiez-vous des acheteurs pressés qui proposent un transporteur ou un lien de paiement externe.",
+      "Quelques règles : ne vendez pas ce dont vous pourriez avoir besoin dans les mois qui viennent, refusez tout paiement hors plateforme et méfiez-vous des acheteurs pressés qui proposent un transporteur ou un lien de paiement externe.",
       "La vente demande du temps et de l'énergie. Commencez par les objets de valeur, pas par les petits lots, et fixez-vous une date limite : au-delà, ce qui n'a pas trouvé preneur peut être donné, ce qui libère de la place sans rien coûter.",
 
       { type: "h2", text: "5. Les bons plans de décembre : codes promo, ventes privées, seconde main" },
@@ -2782,7 +2783,7 @@ export const blogArticles: BlogArticle[] = [
         ],
       },
       "Total : 294 €, soit environ la moitié du budget. Ce chiffre doit être lu avec prudence : la prime bancaire n'est versée qu'après validation, le cashback qu'après confirmation du marchand, et la vente dépend de ce que vous possédez réellement. Seuls les 40 € de bons plans, qui réduisent la dépense au moment de payer, et les 120 € de vente, encaissés tout de suite, allègent réellement le budget de décembre.",
-      "Autrement dit, la partie liée aux primes — 110 € ici — est la plus incertaine et la plus lente ; la partie vente et bons plans — 160 € — est la plus fiable. C'est l'ordre à garder en tête si vous devez financer des achats avant le 24 décembre.",
+      "Autrement dit, la partie liée aux primes — 110 € ici — est la plus incertaine et la plus lente ; la partie vente et bons plans — 160 € — est la plus fiable ; les 24 € de cashback s'ajoutent aux deux. C'est l'ordre à garder en tête si vous devez financer des achats avant le 24 décembre.",
 
       { type: "h2", text: "Les précautions à prendre avant de vous lancer" },
       "Ces solutions sont simples sur le papier, mais quelques réflexes évitent les mauvaises surprises.",
