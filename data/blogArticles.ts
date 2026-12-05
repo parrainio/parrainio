@@ -2716,8 +2716,8 @@ export const blogArticles: BlogArticle[] = [
       "Un principe guide tout l'article : ces solutions complètent un budget, elles ne le remplacent pas. Contracter un crédit à la consommation ou puiser dans son découvert pour acheter des cadeaux coûte plus cher que les avantages récupérés. Et acheter un produit uniquement pour toucher une prime reste une dépense, pas une recette.",
       "Pour comparer les programmes et vérifier les conditions en vigueur, le [classement des primes de parrainage](/classement-primes-parrainage) et le [catalogue d'offres](/offres) réunissent les fiches à jour. Les montants cités ici sont volontairement illustratifs : seules les fiches font foi.",
 
-      { type: "h2", text: "1. Le parrainage bancaire : la prime la plus élevée, à conditions strictes" },
-      "Ouvrir un compte dans une banque en ligne via le lien ou le code d'un parrain permet souvent de recevoir une prime de bienvenue. C'est le levier le plus connu, et celui qui affiche les montants les plus visibles. C'est aussi le plus conditionné.",
+      { type: "h2", text: "1. Le parrainage bancaire : souvent la prime la plus élevée, à conditions strictes" },
+      "Ouvrir un compte dans une banque en ligne via le lien ou le code d'un parrain permet souvent de recevoir une prime de bienvenue. C'est le levier le plus connu, et celui qui affiche souvent les montants les plus visibles. C'est aussi le plus conditionné.",
       "Le parcours est toujours à peu près le même :",
       {
         type: "list",
@@ -2781,7 +2781,7 @@ export const blogArticles: BlogArticle[] = [
           "Bons plans : 40 € d'économies sur des achats déjà prévus",
         ],
       },
-      "Total : 294 €, soit environ la moitié du budget. Ce chiffre doit être lu avec prudence : la prime bancaire arrive souvent après plusieurs semaines, le cashback après validation, et la vente dépend de ce que vous possédez réellement. Seuls les 40 € de bons plans, qui réduisent la dépense au moment de payer, et les 120 € de vente, encaissés tout de suite, allègent réellement le budget de décembre.",
+      "Total : 294 €, soit environ la moitié du budget. Ce chiffre doit être lu avec prudence : la prime bancaire n'est versée qu'après validation, le cashback qu'après confirmation du marchand, et la vente dépend de ce que vous possédez réellement. Seuls les 40 € de bons plans, qui réduisent la dépense au moment de payer, et les 120 € de vente, encaissés tout de suite, allègent réellement le budget de décembre.",
       "Autrement dit, la partie liée aux primes — 110 € ici — est la plus incertaine et la plus lente ; la partie vente et bons plans — 160 € — est la plus fiable. C'est l'ordre à garder en tête si vous devez financer des achats avant le 24 décembre.",
 
       { type: "h2", text: "Les précautions à prendre avant de vous lancer" },
@@ -2808,7 +2808,7 @@ export const blogArticles: BlogArticle[] = [
           {
             heading: "Peut-on vraiment gagner de l'argent avant Noël avec le parrainage ?",
             blocks: [
-              "Oui, mais rarement avant décembre si vous commencez tard : les primes bancaires sont versées après validation des opérations, parfois plusieurs semaines ou mois après l'ouverture. Il faut donc les voir comme un remboursement différé, pas comme une avance de trésorerie.",
+              "Oui, mais rarement en quelques jours : les primes bancaires sont versées après validation des opérations, parfois plusieurs semaines ou mois après l'ouverture. Il faut donc les voir comme un remboursement différé, pas comme une avance de trésorerie.",
             ],
           },
           {
