@@ -2902,7 +2902,7 @@ export const blogArticles: BlogArticle[] = [
       "Un même service peut combiner plusieurs modèles : Swagbucks propose des sondages, du cashback et des offres ; WeWard ajoute des achats partenaires et des jeux. Plus les modèles sont nombreux, plus il faut lire les conditions, car chacun a ses propres règles de validation.",
 
       { type: "h2", text: "Sept applications passées au crible" },
-      "Parmi les applications documentées par Parrainio, sept sont examinées ici : WeWard, Macadam, AttaPoll, Swagbucks, Freecash, BeMyEye et Scrambly. Voici ce qu'elles proposent et le point à vérifier avant l'inscription. Les seuils sont ceux publiés par les éditeurs à la date du 6 décembre 2026 ; ils varient selon le pays et le compte.",
+      "Parmi les applications documentées par Parrainio, sept sont examinées ici. Voici ce qu'elles proposent et le point à vérifier avant l'inscription. Les seuils sont ceux publiés par les éditeurs à la date du 6 décembre 2026 ; ils varient selon le pays et le compte.",
       {
         type: "list",
         ordered: false,
@@ -2938,7 +2938,6 @@ export const blogArticles: BlogArticle[] = [
         ],
       },
       "Un exemple de suivi suffit : une feuille avec la date, l'application, le temps passé, le montant validé et le statut du retrait. Au bout de deux semaines, la décision se prend d'elle-même — garder, réduire ou désinstaller.",
-      "Cette méthode rend aussi visible le coût d'opportunité : une heure passée à enchaîner des offres à 0,20 € n'est pas neutre, même si l'application affiche un solde positif.",
 
       { type: "h2", text: "Seuils de retrait, points et euros : ce qui change tout" },
       "Le solde affiché dans une application n'est pas de l'argent disponible. Trois mécanismes s'intercalent : la conversion des points, le seuil de retrait et la vérification du compte.",
@@ -3103,7 +3102,7 @@ export const blogArticles: BlogArticle[] = [
           "**Mobilité bancaire** : le transfert d'au moins un prélèvement ou virement récurrent, parfois l'ensemble des opérations. C'est la condition la plus difficile à remplir plusieurs fois.",
         ],
       },
-      "S'y ajoutent des conditions de revenus pour certaines cartes — 2 200 € nets mensuels pour la Gold Fortuneo, 1 500 € par mois pour Hello Prime — et une durée de conservation du compte, souvent de 12 à 24 mois. Ces exigences ne sont pas décoratives : elles déterminent si la prime est réellement acquise.",
+      "S'y ajoutent des conditions de revenus pour certaines cartes — 2 200 € nets mensuels pour la Gold Fortuneo, 1 500 € par mois pour Hello Prime — et parfois une durée de conservation du compte, de 12 à 24 mois. Ces exigences ne sont pas décoratives : elles déterminent si la prime est réellement acquise.",
 
       { type: "h2", text: "Le vrai obstacle : la mobilité bancaire" },
       "C'est le point que les comparateurs mettent rarement en avant. Pour débloquer une prime de mobilité, il faut transférer au moins un prélèvement ou un virement récurrent vers le nouveau compte. Un salaire ne peut pas être versé sur quatre comptes différents, et un même abonnement ne peut pas être prélevé deux fois.",
@@ -3122,12 +3121,12 @@ export const blogArticles: BlogArticle[] = [
           "**BoursoBank** — aucune date de fin affichée sur la page consultée. L'offre suppose une première ouverture, un premier versement, des opérations carte pendant trois mois et une mobilité bancaire.",
         ],
       },
-      "Deux conséquences pratiques. D'abord, une offre sans date de fin peut disparaître du jour au lendemain : la date de consultation ne vaut pas engagement. Ensuite, une offre dont la date tombe dans quelques jours — Hello bank! le 8 décembre — ne laisse pas le temps de comparer sereinement. Dans ce cas, mieux vaut renoncer que souscrire dans la précipitation.",
+      "Deux conséquences pratiques. D'abord, une offre sans date de fin peut disparaître du jour au lendemain : la date de consultation ne vaut pas engagement. Ensuite, une offre dont la date tombe dans quelques jours — Hello bank! le 8 décembre — ne laisse pas le temps de comparer sereinement. Dans ce cas, mieux vaut renoncer que souscrire dans la précipitation. Une campagne peut aussi être close ou prolongée depuis le 6 décembre : seule la page officielle de la banque fait foi.",
 
       { type: "h2", text: "Calculer le gain net, pas la prime affichée" },
       "La prime affichée n'est pas ce que vous gagnez. Il faut déduire les frais de compte, les éventuels frais de carte, le coût des opérations exigées et le temps passé. Et vérifier ce qui se passe en cas de clôture anticipée.",
       "Exemple purement illustratif : trois primes de 80 €, 60 € et 50 € représentent 190 €. Si les trois comptes coûtent 4 € par mois pendant douze mois, les frais atteignent 144 €, et le gain net tombe à 46 €. Si l'un des comptes impose une carte payante ou un versement initial immobilisé, le calcul se dégrade encore. Ces montants ne correspondent à aucune offre réelle : ils montrent seulement que les frais comptent.",
-      "La reprise de prime est l'autre risque. Monabanq peut prélever les primes versées en cas de clôture dans les douze mois suivant l'ouverture. Fortuneo peut prélever celle de son offre de bienvenue si le compte ou la carte ne sont pas conservés un an. Chez BoursoBank, une clôture dans les 24 mois peut entraîner la reprise des primes, et la domiciliation liée à la mobilité doit être maintenue. Fermer un compte trop tôt peut donc coûter plus cher que la prime reçue. Notre article sur [la reprise de prime après clôture](/blog/reprise-prime-parrainage-cloture-compte) détaille ces clauses.",
+      "La reprise de prime est l'autre risque. Monabanq peut prélever les primes versées en cas de clôture dans les douze mois suivant l'ouverture. Fortuneo peut prélever celle de son offre publique de bienvenue si le compte ou la carte ne sont pas conservés un an ; cette clause est propre à cette campagne et ne se confond pas avec les conditions du parrainage. Chez BoursoBank, une clôture anticipée peut entraîner la reprise des primes, et la domiciliation liée à la mobilité doit être maintenue. Fermer un compte trop tôt peut donc coûter plus cher que la prime reçue. Notre article sur [la reprise de prime après clôture](/blog/reprise-prime-parrainage-cloture-compte) détaille ces clauses.",
       "Enfin, la prime n'est pas versée à l'ouverture. Les délais vont de quelques jours après une opération à plusieurs semaines, parfois plusieurs mois pour un palier de fidélité. Un versement au 13e mois ne finance pas les achats de décembre. Le guide sur [le délai de versement des primes](/blog/delai-versement-prime-parrainage-comment-lire) explique comment lire ces échéances.",
 
       { type: "h2", text: "Combien de comptes ouvrir ? La méthode raisonnable" },
@@ -3193,7 +3192,7 @@ export const blogArticles: BlogArticle[] = [
           {
             heading: "Peut-on ouvrir plusieurs comptes dans la même banque pour plusieurs primes ?",
             blocks: [
-              "Non : les offres prévoient une seule prime par personne et par compte, et excluent généralement les clients déjà titulaires d'un compte. Le cumul se joue entre établissements différents, pas à l'intérieur d'une même banque.",
+              "Non : la plupart des offres prévoient une seule prime par personne et par compte, et excluent généralement les clients déjà titulaires d'un compte. Le cumul se joue entre établissements différents, pas à l'intérieur d'une même banque.",
             ],
           },
           {
