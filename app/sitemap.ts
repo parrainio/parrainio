@@ -21,7 +21,12 @@ import { lot15Profiles } from "@/data/offer-seo-batch13";
 import { lot16Profiles } from "@/data/offer-seo-batch14";
 import { lot17Profiles } from "@/data/offer-seo-batch15";
 import { SITE_URL } from "@/lib/siteUrl";
-import { blogArticles } from "@/data/blogArticles";
+import { getBlogArticlesForDisplay } from "@/lib/blogRepository";
+
+/* Le sitemap est régénéré au plus tard toutes les 5 minutes : les articles
+ * programmés y entrent à leur heure de publication sans nouveau déploiement,
+ * et le cron force la mise à jour immédiate après publication. */
+export const revalidate = 300;
 
 function resolveOfferSeoProfile(slug: string): OfferSeoProfile | undefined {
   return (
@@ -80,11 +85,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/cgu`, changeFrequency: "monthly", priority: 0.2 },
   ];
 
-  const blogEntries: MetadataRoute.Sitemap = blogArticles.map((article) => ({
+  const blogEntries: MetadataRoute.Sitemap = (
+    await getBlogArticlesForDisplay()
+  ).map((article) => ({
     url: `${SITE_URL}/blog/${article.slug}`,
-    lastModified: article.dateModified
-      ? new Date(`${article.dateModified}T00:00:00Z`)
-      : new Date(`${article.datePublished}T00:00:00Z`),
+    lastModified: new Date(article.publishedAtIso),
     changeFrequency: "monthly",
     priority: 0.6,
   }));

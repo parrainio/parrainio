@@ -5,9 +5,15 @@ import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
-import { blogArticles, formatBlogDate } from "@/data/blogArticles";
+import { formatBlogDate } from "@/data/blogArticles";
+import { getBlogArticlesForDisplay } from "@/lib/blogRepository";
 import BlogSearch from "@/components/blog/BlogSearch";
 import styles from "./page.module.css";
+
+/* Le sommaire se met à jour tout seul, au plus tard toutes les 5 minutes :
+ * un article programmé y apparaît à son heure, sans redéploiement. Le cron
+ * invalide le chemin immédiatement après chaque publication. */
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Blog Parrainio : bons plans, parrainage et économies",
@@ -44,18 +50,10 @@ const jsonLd = {
   ],
 };
 
-/**
- * Tri automatique décroissant par date de publication réelle : le guide le
- * plus récent arrive en premier, sans classement manuel à maintenir. À date
- * égale, l'ordre du registre est conservé.
- */
-function byNewestFirst(a: (typeof blogArticles)[number], b: (typeof blogArticles)[number]) {
-  if (a.datePublished === b.datePublished) return 0;
-  return a.datePublished < b.datePublished ? 1 : -1;
-}
-
-export default function BlogIndexPage() {
-  const articles = [...blogArticles].sort(byNewestFirst);
+export default async function BlogIndexPage() {
+  /* Tri décroissant par date de publication réelle, appliqué par le
+   * repository : les articles programmés déjà rendus visibles sont inclus. */
+  const articles = await getBlogArticlesForDisplay();
 
   return (
     <main className={styles.page}>

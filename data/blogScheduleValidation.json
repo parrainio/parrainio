@@ -1,0 +1,2321 @@
+{
+  "generatedAt": "2026-12-06T16:43:38.853Z",
+  "articles": {
+    "parrainage-refuse-filleul-eligibilite": {
+      "slug": "parrainage-refuse-filleul-eligibilite",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.812Z",
+      "contentHash": "04eb8f8447c0f79e896cf40bb23b2a2fef235011e1a26baaf61245f6acf90eab",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "cartes-cadeaux-cashback-pieges": {
+      "slug": "cartes-cadeaux-cashback-pieges",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.814Z",
+      "contentHash": "4129b08bc2c00eeac8610635ff49cef89541f70aa16ad895eb31da418a9b1ba0",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "sondages-en-ligne-arnaques": {
+      "slug": "sondages-en-ligne-arnaques",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.815Z",
+      "contentHash": "e85094b6f070fe21f6e339b01b0449f0ce3efeaf9cf46f35e07f66c551251a5a",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "frais-bancaires-annulent-prime": {
+      "slug": "frais-bancaires-annulent-prime",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.816Z",
+      "contentHash": "f7d2649fa45ed14c3555681994108d1bc917a665fd8c3be49ea12199ced3748a",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "heures-creuses-electricite-rentabilite": {
+      "slug": "heures-creuses-electricite-rentabilite",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.817Z",
+      "contentHash": "6164ed245e093c1eedc07d877b7688394dbf8379987b1f69681224547fe549c8",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "assurance-vie-parrainage-frais": {
+      "slug": "assurance-vie-parrainage-frais",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.819Z",
+      "contentHash": "b25095fa0f0b723e27baec19fcc8fccbafb8d245ccb59a9cef11f1f382b9cd37",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "assurance-auto-parrainage": {
+      "slug": "assurance-auto-parrainage",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.820Z",
+      "contentHash": "439c29c41a2850e703e5e27f11ebe4ccdca2dc8b29b04ae09c7563bec766d15e",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "anti-gaspi-applications-courses": {
+      "slug": "anti-gaspi-applications-courses",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.821Z",
+      "contentHash": "b5f48d35bfc5861fe11df27f98e50f6ae5b170b318d8c3b17ff84f0457ba0750",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "cartes-cadeaux-revente-risques": {
+      "slug": "cartes-cadeaux-revente-risques",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.822Z",
+      "contentHash": "06d3e3099055a2462a3079501a6948d6ab497ed8ffb55eb188888cb8f1239058",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "applications-marche-comparatif": {
+      "slug": "applications-marche-comparatif",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.823Z",
+      "contentHash": "97562a01136c7219d5a7cf9600ff875c1c1cfd38d3d16646a82117fe5ad5369d",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "changer-box-internet-cout-reel": {
+      "slug": "changer-box-internet-cout-reel",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.826Z",
+      "contentHash": "d419c760b970f73328fb00fccc25736ad2beadd1a65326cc78a2f38bb479f71a",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "prime-parrainage-impots": {
+      "slug": "prime-parrainage-impots",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.829Z",
+      "contentHash": "293fd92cb43694470535dab1ec5d1b7b5dfe05e14c736f352d861c45a8648a2a",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "cashback-voyage-reservation": {
+      "slug": "cashback-voyage-reservation",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.830Z",
+      "contentHash": "20306a5adc6cdd2fdc847999a5f9093d7bd0826be75aa220e40e09d021ee5153",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "soldes-hiver-cashback": {
+      "slug": "soldes-hiver-cashback",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.831Z",
+      "contentHash": "60498af46be923fc42f76c13e4aeba905517df6c67bd8a6ea36e11c631a16e69",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "crypto-fiscalite-declaration": {
+      "slug": "crypto-fiscalite-declaration",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.833Z",
+      "contentHash": "de90a78ad254a00addd9db4054ad2e2e1bb76831823589aca676d2b38e62b61a",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "etf-premier-portefeuille": {
+      "slug": "etf-premier-portefeuille",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.837Z",
+      "contentHash": "f76d7bec1801b2ac0f047947985a02d28e2cd9d36a029781ffb4677a726c840c",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "cashback-supermarches-fidelite": {
+      "slug": "cashback-supermarches-fidelite",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.838Z",
+      "contentHash": "bf5560f9dffb92a3724fdfc4fc2039c1ac5fbcc3598b4e66447415bf8105f4d9",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "compte-joint-parrainage": {
+      "slug": "compte-joint-parrainage",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.839Z",
+      "contentHash": "9aca7f6566217fc5e7266c0361cfef6356843c6746f1d05a3508bb836db85748",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "donnees-applications-recompensees": {
+      "slug": "donnees-applications-recompensees",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.840Z",
+      "contentHash": "3626ee27fe239ec6f42d32af7c7c76bfcdcaffb689126af828a2c9211bd4e41a",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "investissement-regulier-dca": {
+      "slug": "investissement-regulier-dca",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.841Z",
+      "contentHash": "730a8951ce31e170ea6e385035b1126369e73fb12c69d53e7a22366a3b13445d",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "per-avantage-fiscal": {
+      "slug": "per-avantage-fiscal",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.842Z",
+      "contentHash": "55ca667369bdaa5c1b67b1e1a6cb04ac490cf90d6b08a517ddffb05d7fb84d52",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "panneaux-solaires-autoconsommation": {
+      "slug": "panneaux-solaires-autoconsommation",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.843Z",
+      "contentHash": "ba38867377bbd2fd9e61921159834e5f4a1d8943876098b0a0796e2f802944c3",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "cashback-restaurants": {
+      "slug": "cashback-restaurants",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.843Z",
+      "contentHash": "315eab8b47455d0db156c9283098f1cfaa2d9c966c32244796e7647639ec867c",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "banque-en-ligne-vs-traditionnelle": {
+      "slug": "banque-en-ligne-vs-traditionnelle",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.848Z",
+      "contentHash": "be07c488b840282bdad1505ed5dd5f72b9407a61c674f02db99d3e3508db67e5",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "staking-crypto-risques": {
+      "slug": "staking-crypto-risques",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.849Z",
+      "contentHash": "71a2d993970dd8a9b8488281996352021ac7a1bc1a59856231a13feb88ff8514",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "missions-mystere-guide": {
+      "slug": "missions-mystere-guide",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.850Z",
+      "contentHash": "b59b0e44a20221d76ea6949d10cf9d8e782dcc32516979ffa54de42c6ebed424",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "faux-liens-parrainage-arnaques": {
+      "slug": "faux-liens-parrainage-arnaques",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.851Z",
+      "contentHash": "bafa0847ac2305dacab275b57d6fc3047450c4b372dd2c95bf09638f3a1599fb",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "epargner-debutant-2027": {
+      "slug": "epargner-debutant-2027",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.852Z",
+      "contentHash": "bac6fb3df015454e196172632908f9a63cd43521fbe06d4092e591b826a7e0d6",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "courtier-immobilier-parrainage": {
+      "slug": "courtier-immobilier-parrainage",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.853Z",
+      "contentHash": "05650b0e1aa4b9e615472a95a8b7d4d3a7273f2e28e30e43cade8647c5e2a1d0",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    },
+    "jeux-argent-signaux-alerte": {
+      "slug": "jeux-argent-signaux-alerte",
+      "ok": true,
+      "checkedAt": "2026-12-06T16:43:38.853Z",
+      "contentHash": "e8c769f46af00e751697376d4a3948e141cecbbd7bb4732a70d0ca623bb3b3b7",
+      "checks": [
+        {
+          "id": "slug-format",
+          "label": "Slug unique et valide",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "metadata",
+          "label": "Balises SEO, H1, extrait et catégorie présents et calibrés",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "schedule",
+          "label": "Date et heure de publication cohérentes (Europe/Paris)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "content",
+          "label": "Contenu complet : introduction, 6 à 10 H2, listes, conclusion",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "faq",
+          "label": "FAQ de 6 à 8 questions, réponses textuelles exploitables en JSON-LD",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "images",
+          "label": "Couverture 960×540, variantes 720/480 et miniature présentes",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "image-dimensions",
+          "label": "Dimensions réelles des images vérifiées",
+          "ok": true,
+          "blocking": true,
+          "detail": "couverture 960×540 · miniature 480×270"
+        },
+        {
+          "id": "internal-links",
+          "label": "Liens internes existants et cohérents avec le calendrier",
+          "ok": true,
+          "blocking": true,
+          "detail": "aucun lien vers une fiche d'offre"
+        },
+        {
+          "id": "sources",
+          "label": "Sources externes fiables déclarées (contrôle technique, pas factuel)",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "commercial-claims",
+          "label": "Aucune promesse de gain garanti ou de revenu assuré",
+          "ok": true,
+          "blocking": true
+        },
+        {
+          "id": "duplicate",
+          "label": "Aucun doublon éditorial évident avec un article existant",
+          "ok": true,
+          "blocking": true
+        }
+      ],
+      "factualReview": "manual"
+    }
+  },
+  "staticRoutes": [
+    "/avis-clients",
+    "/blog",
+    "/cgu",
+    "/chiffres-parrainio-2026",
+    "/classement-primes-parrainage",
+    "/codes-parrainage",
+    "/comparatif/cashback",
+    "/comparatif/paris-sportifs",
+    "/comparatif/parrainage-bancaire",
+    "/comparatif/parrainage-crypto",
+    "/comparatif-esim",
+    "/comprendre-prime-parrain-filleul-commission",
+    "/confidentialite",
+    "/echeancier-prime-parrainage",
+    "/favoris",
+    "/gagner-1000-euros",
+    "/mentions-legales",
+    "/mes-favoris",
+    "/observatoire-conditions-prime",
+    "/offres",
+    "/offres-boostees",
+    "/",
+    "/parcours-a",
+    "/parcours-b",
+    "/parrainage-energie",
+    "/pourquoi-parrainio",
+    "/sitemap.xml",
+    "/robots.txt"
+  ],
+  "calendar": {
+    "ok": true,
+    "checkedAt": "2026-12-06T16:43:38.853Z",
+    "problems": []
+  }
+}

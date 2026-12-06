@@ -7,12 +7,17 @@ import SiteFooter from "@/components/SiteFooter";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import {
-  blogArticles,
   formatBlogDate,
   getBlogArticle,
   type BlogArticle,
   type BlogBlock,
 } from "@/data/blogArticles";
+import { extractFaq } from "@/lib/blogFaq";
+import {
+  getBlogArticleForDisplay,
+  getBlogArticlesForDisplay,
+  relatedBlogArticles,
+} from "@/lib/blogRepository";
 import { getBlogOfferContext } from "@/lib/blogOffers";
 import ContextualOffers from "@/components/blog/ContextualOffers";
 import styles from "./page.module.css";
@@ -37,20 +42,26 @@ type BlogArticlePageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-  return blogArticles.map((article) => ({ slug: article.slug }));
+/* Seuls les articles déjà publiés sont prérendus. Un article programmé est
+ * rendu à la demande à partir de son heure, puis conservé par l'ISR ; le cron
+ * invalide son chemin immédiatement après publication. */
+export async function generateStaticParams() {
+  const articles = await getBlogArticlesForDisplay();
+  return articles.map((article) => ({ slug: article.slug }));
 }
 
+export const dynamicParams = true;
+
 // ISR court : le module d'offres contextuelles affiche des montants vivants
-// (promotion Hello bank! bornée dans le temps). 5 minutes de fraîcheur
-// suffisent à basculer au bon moment sans rendre les articles dynamiques.
+// (promotion Hello bank! bornée dans le temps) et un article programmé doit
+// devenir accessible sans redéploiement. 5 minutes de fraîcheur suffisent.
 export const revalidate = 300;
 
 export async function generateMetadata({
   params,
 }: BlogArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const article = getBlogArticle(slug);
+  const article = await getBlogArticleForDisplay(slug);
   if (!article) return {};
   return {
     title: article.seoTitle ?? `${article.title} | ${article.titleSuffix ?? "Blog Parrainio"}`,
@@ -301,39 +312,8 @@ function ArticleBody({ blocks }: { blocks: BlogBlock[] }) {
   );
 }
 
-/**
- * Texte brut d'un bloc, pour le JSON-LD FAQ : mêmes réponses que celles
- * affichées, sans balisage Markdown ni lien. Les blocs non textuels sont
- * ignorés plutôt que résumés approximativement.
- */
-function plainBlockText(block: BlogBlock): string | null {
-  if (typeof block === "string") return block;
-  if (block.type === "p") return block.text;
-  if (block.type === "list") return block.items.join(" ");
-  return null;
-}
-
-function plainInline(text: string): string {
-  return text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1");
-}
-
-/** Questions/réponses des accordéons de premier niveau, pour FAQPage. */
-function extractFaq(article: BlogArticle) {
-  return article.body
-    .filter((block): block is Extract<BlogBlock, { type: "accordion" }> =>
-      typeof block !== "string" && block.type === "accordion",
-    )
-    .flatMap((block) => block.items)
-    .filter((item) => item.heading.trim().endsWith("?"))
-    .map((item) => {
-      const parts = item.blocks.map(plainBlockText);
-      if (parts.some((part) => part === null)) return null;
-      const answer = plainInline(parts.join(" ")).trim();
-      if (!answer) return null;
-      return { question: plainInline(item.heading), answer };
-    })
-    .filter((entry): entry is { question: string; answer: string } => entry !== null);
-}
+/* L'extraction FAQ vit dans lib/blogFaq.ts : le JSON-LD affiché ici est
+ * exactement celui qui a été contrôlé avant la programmation. */
 
 /**
  * Largeur plafonnée de la couverture, choisie par `heroImage.variant` dans
@@ -349,23 +329,15 @@ function heroImageModifier(article: BlogArticle): string {
   return variant ? HERO_IMAGE_VARIANTS[variant] : "";
 }
 
-function relatedArticles(article: BlogArticle) {
-  const others = blogArticles.filter((candidate) => candidate.slug !== article.slug);
-  const sameCategory = others.filter(
-    (candidate) => candidate.category === article.category,
-  );
-  const rest = others.filter((candidate) => candidate.category !== article.category);
-  return [...sameCategory, ...rest].slice(0, 3);
-}
-
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
   const { slug } = await params;
-  const article = getBlogArticle(slug);
+  const articles = await getBlogArticlesForDisplay();
+  const article = articles.find((candidate) => candidate.slug === slug);
   if (!article) notFound();
 
-  const related = relatedArticles(article);
+  const related = relatedBlogArticles(articles, article);
   const offerContext = await getBlogOfferContext(article.slug);
-  const faq = extractFaq(article);
+  const faq = extractFaq(article.body);
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [

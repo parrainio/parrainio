@@ -97,6 +97,124 @@ const ARTICLE_OFFERS: Record<string, { label: string; offerSlugs: string[] }> = 
     label: "Offres banque",
     offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
   },
+  // Calendrier éditorial décembre 2026 → février 2027 (30 articles).
+  "parrainage-refuse-filleul-eligibilite": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+  },
+  "cartes-cadeaux-cashback-pieges": {
+    label: "Offres cashback",
+    offerSlugs: ["igraal", "poulpeo", "widilo", "shopmium"],
+  },
+  "sondages-en-ligne-arnaques": {
+    label: "Offres sondages",
+    offerSlugs: ["attapoll", "swagbucks", "freecash", "cointiply"],
+  },
+  "frais-bancaires-annulent-prime": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+  },
+  "heures-creuses-electricite-rentabilite": {
+    label: "Offres énergie",
+    offerSlugs: ["totalenergies", "engie", "edf", "primeo-energie"],
+  },
+  "assurance-vie-parrainage-frais": {
+    label: "Offres épargne",
+    offerSlugs: ["linxea", "assurancevie-com", "epargnoo-5", "meilleurtaux-com"],
+  },
+  "assurance-auto-parrainage": {
+    label: "Offre assurance",
+    offerSlugs: ["direct-assurance"],
+  },
+  "anti-gaspi-applications-courses": {
+    label: "Offres anti-gaspi",
+    offerSlugs: ["too-good-to-go", "phenix", "greenweez-6", "beebs"],
+  },
+  "cartes-cadeaux-revente-risques": {
+    label: "Offres cashback",
+    offerSlugs: ["igraal", "poulpeo", "widilo", "shopmium"],
+  },
+  "applications-marche-comparatif": {
+    label: "Offres récompenses",
+    offerSlugs: ["weward", "macadam-4", "cashwalk", "ritmic"],
+  },
+  "changer-box-internet-cout-reel": {
+    label: "Offres télécom",
+    offerSlugs: ["sfr", "auchan-telecom"],
+  },
+  "prime-parrainage-impots": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+  },
+  "cashback-voyage-reservation": {
+    label: "Offres voyage",
+    offerSlugs: ["airbnb", "airbnb-1", "holidu", "instarem"],
+  },
+  "soldes-hiver-cashback": {
+    label: "Offres cashback",
+    offerSlugs: ["igraal", "poulpeo", "widilo", "topcashback"],
+  },
+  "crypto-fiscalite-declaration": {
+    label: "Offres crypto",
+    offerSlugs: ["coinhouse", "bitpanda", "kraken", "coinbase"],
+  },
+  "etf-premier-portefeuille": {
+    label: "Offres investissement",
+    offerSlugs: ["trade-republic", "etoro", "xtb", "invvest"],
+  },
+  "cashback-supermarches-fidelite": {
+    label: "Offres cashback",
+    offerSlugs: ["igraal", "shopmium", "beebs", "poulpeo"],
+  },
+  "compte-joint-parrainage": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+  },
+  "donnees-applications-recompensees": {
+    label: "Offres récompenses",
+    offerSlugs: ["weward", "macadam-4", "attapoll", "bemyeye"],
+  },
+  "investissement-regulier-dca": {
+    label: "Offres investissement",
+    offerSlugs: ["trade-republic", "etoro", "xtb", "invvest"],
+  },
+  "per-avantage-fiscal": {
+    label: "Offres épargne",
+    offerSlugs: ["linxea", "assurancevie-com", "epargnoo-5"],
+  },
+  "panneaux-solaires-autoconsommation": {
+    label: "Offres énergie",
+    offerSlugs: ["hello-watt", "liberte-watts", "reevolt", "totalenergies"],
+  },
+  "cashback-restaurants": {
+    label: "Offres restaurants",
+    offerSlugs: ["thefork", "poulpeo", "widilo"],
+  },
+  "banque-en-ligne-vs-traditionnelle": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "n26"],
+  },
+  "staking-crypto-risques": {
+    label: "Offres crypto",
+    offerSlugs: ["coinbase", "bitpanda", "kraken", "swissborg"],
+  },
+  "missions-mystere-guide": {
+    label: "Offre missions",
+    offerSlugs: ["bemyeye"],
+  },
+  "faux-liens-parrainage-arnaques": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+  },
+  "epargner-debutant-2027": {
+    label: "Offres épargne",
+    offerSlugs: ["linxea", "assurancevie-com", "n26", "revolut"],
+  },
+  "courtier-immobilier-parrainage": {
+    label: "Offres immobilier",
+    offerSlugs: ["meilleurtaux-com", "bienpreter", "la-premiere-brique-1", "vinci-immobilier"],
+  },
+  // jeux-argent-signaux-alerte : volontairement SANS module d'offres.
 };
 
 const MAX_OFFERS = 4;
