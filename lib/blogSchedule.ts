@@ -176,8 +176,7 @@ export function resolveBlogPublishedAt({
   const record = state.publications[entry.slug];
   if (record) return record.publishedAt;
   if (entry.publishedAt) return entry.publishedAt;
-  if (now.getTime() >= scheduledAtUtc.getTime()) return scheduledAtUtc.toISOString();
-  return null;
+  return scheduledAtUtc.toISOString();
 }
 
 /** Contrôle du manifeste : l'entrée existe, est valide et correspond au

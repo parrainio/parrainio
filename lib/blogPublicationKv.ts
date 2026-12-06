@@ -94,17 +94,6 @@ async function kvCommand(
   }
 }
 
-function parseJson<T>(result: KvResult): T | null {
-  if (!result.ok || typeof result.value !== "string" || result.value.length === 0) {
-    return null;
-  }
-  try {
-    return JSON.parse(result.value) as T;
-  } catch {
-    return null;
-  }
-}
-
 /** Normalise un état lu : les objets absents ne doivent jamais faire échouer
  *  une page publique (schéma tolérant, versionné). */
 function normalizeState(value: unknown): BlogPublicationState {
@@ -133,12 +122,28 @@ function normalizeState(value: unknown): BlogPublicationState {
   return { version: 1, publications, blocked };
 }
 
-/** Lecture publique, taguée : sûre pendant la génération statique. */
-export async function getBlogPublicationStateCached(): Promise<BlogPublicationState> {
+/**
+ * Lecture publique, taguée : sûre pendant la génération statique.
+ *
+ * Renvoie `null` si le KV est configuré mais illisible ou corrompu : le
+ * repository masque alors TOUS les articles programmés (fail closed).
+ * Perdre les blocages en silence pourrait rendre visible un article bloqué.
+ * KV non configuré = état vide légitime, pas une erreur.
+ */
+export async function getBlogPublicationStateCached(): Promise<BlogPublicationState | null> {
+  if (!isBlogKvConfigured()) return emptyBlogPublicationState();
   const result = await kvCommand(["GET", BLOG_KV_KEYS.publicationState], {
     tag: BLOG_PUBLICATION_TAG,
   });
-  return normalizeState(parseJson<unknown>(result));
+  if (!result.ok) return null;
+  const raw = result.value;
+  if (raw === null || raw === undefined) return emptyBlogPublicationState();
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  try {
+    return normalizeState(JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
 }
 
 /** Lecture fraîche, réservée au cron (aucun cache). */
@@ -194,16 +199,36 @@ export async function writeBlogPublicationState(
 
 /** Journal borné : les passages les plus récents en tête, dans l'ordre
  *  chronologique à l'intérieur d'un passage. */
-export async function readBlogLog(limit = 50): Promise<BlogLogEntry[]> {
+
+/** Lecture stricte : `null` si le journal existe mais est illisible. */
+async function readBlogLogStrict(limit: number): Promise<BlogLogEntry[] | null> {
   const result = await kvCommand(["GET", BLOG_KV_KEYS.publishLog]);
-  const parsed = parseJson<BlogLogEntry[]>(result);
-  if (!Array.isArray(parsed)) return [];
-  return parsed.slice(0, Math.max(1, limit));
+  if (!result.ok) return null;
+  const raw = result.value;
+  if (raw === null || raw === undefined) return [];
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return null;
+    return (parsed as BlogLogEntry[]).slice(0, Math.max(1, limit));
+  } catch {
+    return null;
+  }
+}
+
+export async function readBlogLog(limit = 50): Promise<BlogLogEntry[]> {
+  return (await readBlogLogStrict(limit)) ?? [];
 }
 
 export async function appendBlogLog(entries: BlogLogEntry[]): Promise<boolean> {
   if (entries.length === 0) return true;
-  const existing = await readBlogLog(200);
+  const existing = await readBlogLogStrict(200);
+  if (existing === null) {
+    /* Ne jamais réécrire un journal qu'on n'a pas pu lire : cela effacerait
+     * l'historique des publications et des erreurs. */
+    console.error("[blog-kv] journal illisible : écriture annulée");
+    return false;
+  }
   /* `entries` est déjà dans l'ordre du passage (résumé puis événements) :
    * on le place devant l'historique. Aucune mutation du tableau reçu. */
   const next = [...entries, ...existing].slice(0, 200);

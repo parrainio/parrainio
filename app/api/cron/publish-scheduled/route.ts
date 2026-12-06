@@ -62,8 +62,15 @@ export async function GET(request: NextRequest) {
 
   if (request.nextUrl.searchParams.get("inspect") === "1") {
     const { state, storage } = await getBlogPublicationStateFresh();
+    const now = resolveBlogNow();
     const log = await readBlogLog(50);
-    const overview = await getBlogScheduleOverview();
+    /* État FRAIS et même porte de calendrier que les pages : le diagnostic
+     * ne doit jamais afficher « published » pour un article servi en 404.
+     * Une lecture en erreur est traitée comme une absence d'état (fail closed). */
+    const overview = await getBlogScheduleOverview(
+      now,
+      storage === "error" ? null : state,
+    );
     return NextResponse.json({
       ok: true,
       mode: "inspect",

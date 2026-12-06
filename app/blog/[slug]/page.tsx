@@ -8,7 +8,6 @@ import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import {
   formatBlogDate,
-  getBlogArticle,
   type BlogArticle,
   type BlogBlock,
 } from "@/data/blogArticles";
@@ -30,14 +29,6 @@ import {
   SubscriptionFigure,
 } from "@/components/BlogVisuals";
 
-/**
- * Articles annoncés dans un guide mais pas encore publiés : un lien vers l'un
- * d'eux renverrait un 404. L'ancre reste affichée en texte et devient un lien
- * dès que l'article rejoint le registre. Les autres URL /blog/ sont rendues
- * normalement, pour qu'une faute de slug reste visible en recette.
- */
-const UPCOMING_BLOG_LINKS = new Set(["/blog/besoin-argent-cadeaux-noel"]);
-
 type BlogArticlePageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -54,8 +45,9 @@ export const dynamicParams = true;
 
 // ISR court : le module d'offres contextuelles affiche des montants vivants
 // (promotion Hello bank! bornée dans le temps) et un article programmé doit
-// devenir accessible sans redéploiement. 5 minutes de fraîcheur suffisent.
-export const revalidate = 300;
+// devenir accessible sans redéploiement. Une minute borne le retard maximal
+// d'un 404 mis en cache ; le cron revalide le chemin dès son passage.
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -105,13 +97,6 @@ function Inline({ text }: { text: string }) {
         const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (link) {
           const [, anchor, href] = link;
-          /* Un lien vers un article de blog non encore publié mènerait à un
-             404 : tant que la cible n'existe pas dans le registre, l'ancre
-             reste affichée en texte et deviendra un lien à la publication. */
-          const blogSlug = href.startsWith("/blog/") ? href.slice(6).split(/[?#]/)[0] : "";
-          if (UPCOMING_BLOG_LINKS.has(href) && blogSlug && !getBlogArticle(blogSlug)) {
-            return <span key={index}>{anchor}</span>;
-          }
           return (
             <Link key={index} href={href}>
               {anchor}

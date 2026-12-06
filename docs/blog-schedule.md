@@ -115,7 +115,7 @@ npm run build
 
 4. Commit + déploiement. L'article reste invisible jusqu'à son heure.
 
-`npm run blog:validate` vérifie : slug unique, contenu complet, 6-8 H2,
+`npm run blog:validate` vérifie : slug unique, contenu complet, 6-10 H2,
 FAQ 6-8, métadonnées calibrées, images présentes et dimensions réelles,
 liens internes existants (et jamais vers un article programmé plus tard),
 sources externes déclarées, affirmations commerciales interdites, doublons
@@ -191,6 +191,7 @@ simulées : aucun article réel n'est publié, aucun KV n'est modifié.
 - Sur Vercel, les fichiers de `public/` ne sont pas garantis présents dans le
   filesystem de la fonction : le cron fait confiance au manifeste de build
   pour la présence des images, et rejoue tous les autres contrôles.
-- Le sitemap et `/blog` ont une ISR de 300 s : sans cron, un article peut
-  apparaître avec jusqu'à 5 minutes de retard sur son heure exacte (jamais en
-  avance).
+- Le sitemap et `/blog` ont une ISR de 300 s, les pages d'article 60 s : sans
+  cron, un article peut apparaître avec quelques minutes de retard sur son
+  heure exacte (jamais en avance). La garde d'horloge, elle, est exacte à la
+  seconde : un rendu non mis en cache ne montre jamais un article futur.

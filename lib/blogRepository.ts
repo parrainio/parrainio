@@ -166,6 +166,12 @@ export async function getBlogArticlesForDisplay(
 ): Promise<DisplayBlogArticle[]> {
   const state = await getBlogPublicationStateCached();
   const historical = blogArticles.map(historicalArticle);
+  /* État KV configuré mais illisible : masquer tous les articles programmés
+   * plutôt que d'ignorer un éventuel blocage (fail closed). */
+  if (!state) {
+    warnOnce("kv-state", "état KV illisible — articles programmés masqués.");
+    return [...historical].sort(byMostRecent);
+  }
   const scheduled = scheduledArticles
     .map((entry) => scheduledDisplayArticle(entry, state, now))
     .filter((entry): entry is DisplayBlogArticle => entry !== null);
@@ -200,7 +206,8 @@ export function relatedBlogArticles(
  * Utilisé par `?inspect=1` du cron, jamais rendu sur le site public.
  */
 export async function getBlogScheduleOverview(
-  now: Date = resolveBlogNow(),
+  now: Date,
+  state: BlogPublicationState | null,
 ): Promise<
   {
     slug: string;
@@ -212,14 +219,14 @@ export async function getBlogScheduleOverview(
     publishedAt: string | null;
   }[]
 > {
-  const state = await getBlogPublicationStateCached();
+  const calendarOk = validationManifest.calendar?.ok === true;
   return scheduledArticles.map((entry) => {
     const validation = validationManifest.articles[entry.slug];
     const instant = scheduledInstant(entry);
     const current = validation
       ? isValidationCurrent(validation, hashScheduledEntry(entry))
       : false;
-    const status = instant && validation
+    const status = calendarOk && instant && validation && state
       ? resolveBlogStatus({
           entry,
           validation: current ? validation : { ...validation, ok: false },
@@ -233,9 +240,9 @@ export async function getBlogScheduleOverview(
       scheduledAt: entry.scheduledAt,
       scheduledAtUtc: instant ? instant.toISOString() : null,
       status,
-      validated: current,
-      blocked: state.blocked[entry.slug]?.reasons ?? null,
-      publishedAt: instant
+      validated: current && calendarOk,
+      blocked: state?.blocked[entry.slug]?.reasons ?? null,
+      publishedAt: calendarOk && instant && state
         ? resolveBlogPublishedAt({ entry, state, now, scheduledAtUtc: instant })
         : null,
     };

@@ -17,10 +17,10 @@ Le moteur de publication est décrit dans `docs/blog-schedule.md`.
   `/categories/<hub>`, `/comparatif/...`, `/blog/<slug>` (article déjà publié
   ou programmé **avant** la date de l'article rédigé), pages fixes.
 - Format maison : introduction visible (2 à 4 paragraphes), puis 6 à 8 H2
-  repliés, puis « Questions fréquentes » (accordéon de 6 à 8 questions),
+  repliés (6 à 10 sections), puis « Questions fréquentes » (accordéon de 6 à 8 questions),
   puis « Conclusion » (visible). Chaque H2 (hors FAQ/conclusion) contient du
   texte, souvent une liste.
-- Longueur cible : **1 300 à 1 700 mots** (minimum bloquant : 1 100).
+- Longueur cible : **1 500 à 2 100 mots** (minimum bloquant : 1 100).
 - `seoTitle` ≤ 62 caractères, `seoDescription` 120–165, `excerpt` 90–220.
 - `title` et `h1` 30–100 caractères. Catégorie : `Guides` ou `Bons plans`.
 - FAQ : chaque question se termine par « ? », chaque réponse est composée
