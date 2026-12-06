@@ -89,6 +89,14 @@ const ARTICLE_OFFERS: Record<string, { label: string; offerSlugs: string[] }> = 
     label: "Offres à délai publié",
     offerSlugs: ["boursobank", "hello-bank", "monabanq", "n26"],
   },
+  "applications-remunerees-combien-gagner": {
+    label: "Offres récompenses",
+    offerSlugs: ["weward", "macadam-4", "attapoll", "freecash"],
+  },
+  "cumuler-primes-bienvenue-bancaires": {
+    label: "Offres banque",
+    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+  },
 };
 
 const MAX_OFFERS = 4;

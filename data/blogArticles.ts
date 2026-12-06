@@ -2858,6 +2858,365 @@ export const blogArticles: BlogArticle[] = [
       "Pour comparer les programmes en cours, consultez le [comparatif de parrainage bancaire](/comparatif/parrainage-bancaire), le [comparatif cashback](/comparatif/cashback) et l'ensemble [des offres](/offres). Et si vous voulez d'abord réduire la facture, notre guide [comment économiser à Noël grâce au cashback](/blog/cashback-noel-economiser-achats-cadeaux) détaille la méthode pas à pas.",
     ],
   },
+  {
+    slug: "applications-remunerees-combien-gagner",
+    title: "Applications rémunérées : combien peut-on vraiment gagner avec son smartphone ?",
+    h1: "Applications rémunérées : combien peut-on vraiment gagner avec son smartphone ?",
+    seoTitle: "Applications rémunérées : combien gagner vraiment ?",
+    seoDescription:
+      "Marche, sondages, jeux, missions : ce que rapportent réellement les applications rémunérées, comment calculer son gain horaire et quels pièges éviter.",
+    excerpt:
+      "Marche, sondages, jeux, missions en magasin : ce que rapportent vraiment les applications rémunérées, comment calculer son gain au temps passé et quels pièges éviter.",
+    datePublished: "2026-12-06",
+    category: "Bons plans",
+    heroImage: {
+      src: "/images/blog/applications-remunerees.webp",
+      alt: "Applications rémunérées : smartphone affichant des récompenses, pièces et billets",
+      width: 960,
+      height: 540,
+      variant: "compact",
+      srcSet:
+        "/images/blog/applications-remunerees-480.webp 480w, /images/blog/applications-remunerees-720.webp 720w, /images/blog/applications-remunerees.webp 960w",
+      sizes: "(max-width: 620px) calc(100vw - 34px), 480px",
+      priority: true,
+    },
+    body: [
+      "Les applications rémunérées ont un argument simple : transformer du temps passé sur son smartphone en argent. Marcher, répondre à un sondage, tester un jeu, relever un prix en magasin : chaque activité serait payée. Les publicités promettent parfois des dizaines d'euros par mois, et les captures d'écran de gains spectaculaires circulent sur les réseaux sociaux.",
+      "La réalité est plus prosaïque. Ces plateformes versent bien de l'argent à certains utilisateurs, mais les montants dépendent du temps consacré, du pays, du profil et surtout des règles de validation. Aucun revenu moyen fiable n'est publié, et aucune application ne garantit un gain : les chiffres mis en avant sont des plafonds, pas des promesses.",
+      "Ce guide explique les cinq grands modèles de rémunération, examine les sept applications suivies par Parrainio, puis propose une méthode pour calculer votre gain réel par heure. Il détaille enfin les seuils de retrait, les conditions de validation et les risques — données personnelles, achats intégrés, fausses promesses et temps perdu.",
+      "Une précision avant de commencer : les applications citées sont documentées dans le [hub Récompenses & Applications](/categories/recompenses-applications), qui réunit leurs conditions et le reversement Parrainio lorsqu'il existe. Les seuils indiqués ici ont été relevés le 6 décembre 2026 et peuvent évoluer : vérifiez toujours l'écran de retrait avant de vous engager.",
+
+      { type: "h2", text: "Cinq modèles de rémunération, cinq logiques différentes" },
+      "Le mot « application rémunérée » recouvre des activités très différentes. Le modèle détermine ce que vous devez fournir — du temps, des données, un déplacement ou un achat — et le risque associé.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "**La marche** — WeWard et Macadam convertissent des pas en points. Le volume quotidien est plafonné et les points n'ont pas de valeur fixe en euros : leur valeur dépend de l'offre de conversion choisie. C'est le modèle le moins contraignant, mais il ne produit pas un revenu à lui seul.",
+          "**Les sondages** — AttaPoll et Swagbucks paient des questionnaires terminés. Le piège est le temps non payé : les écrans de qualification et les disqualifications ne rapportent rien, alors qu'elles consomment plusieurs minutes.",
+          "**Les jeux** — Freecash et Scrambly récompensent des paliers atteints dans des jeux ou des applications. Plus le palier est élevé, plus il demande de temps, et parfois un achat intégré pour progresser.",
+          "**Les missions en magasin** — BeMyEye paie des relevés de prix et des visites mystère. La rémunération est fixée par mission, mais il faut se déplacer, prendre des photos dans l'application et respecter un protocole précis.",
+          "**Les micro-tâches** — reçus de courses, tests d'applications, inscriptions ou essais : la rémunération arrive après validation, et certaines tâches supposent un achat ou un abonnement.",
+        ],
+      },
+      "Un même service peut combiner plusieurs modèles : Swagbucks propose des sondages, du cashback et des offres ; WeWard ajoute des achats partenaires et des jeux. Plus les modèles sont nombreux, plus il faut lire les conditions, car chacun a ses propres règles de validation.",
+
+      { type: "h2", text: "Sept applications passées au crible" },
+      "Parmi les applications documentées par Parrainio, sept sont examinées ici : WeWard, Macadam, AttaPoll, Swagbucks, Freecash, BeMyEye et Scrambly. Voici ce qu'elles proposent et le point à vérifier avant l'inscription. Les seuils sont ceux publiés par les éditeurs à la date du 6 décembre 2026 ; ils varient selon le pays et le compte.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "[WeWard](/offres/weward) — **marche, challenges et achats partenaires.** Les Wards n'ont pas de valeur monétaire fixe et aucun seuil de retrait universel n'est publié. La conversion en virement ou en carte cadeau demande un compte vérifié, avec une pièce d'identité pour un virement, et un délai annoncé de 48 à 96 heures, jusqu'à 15 jours ouvrés.",
+          "[Macadam](/offres/macadam-4) — **pas, challenges, cashback et jeux.** Les Coins se convertissent en virement ou en carte cadeau dans l'EEE, avec un délai pouvant atteindre 15 jours ouvrés. PayPal n'est pas proposé dans l'EEE, et une clôture de compte entraîne la perte des Coins, y compris en attente.",
+          "[AttaPoll](/offres/attapoll) — **sondages avant tout.** La fiche App Store France annonce un retrait dès 2,50 € par PayPal, compte bancaire ou carte cadeau, mais les seuils varient selon la méthode et le pays. Un compte sans activité pendant six mois peut perdre ses récompenses.",
+          "[Swagbucks](/offres/swagbucks) — **sondages, cashback et offres.** Les gains sont en SB et s'échangent contre des cartes cadeaux ou PayPal, sans virement bancaire. Les paliers en euros affichés par le service commencent à 25 €, et le délai de versement peut atteindre plusieurs semaines.",
+          "[Freecash](/offres/freecash) — **jeux, applications et sondages.** Le premier retrait demande 25 €, puis le minimum de la méthode choisie s'applique. Des frais de 5 % s'ajoutent sur PayPal, Visa et virement, et une vérification d'identité est exigée.",
+          "[BeMyEye](/offres/bemyeye) — **missions en magasin.** Le retrait PayPal est possible dès 5 €. Une mission est contrôlée sous 24 heures en général ; incomplète, elle peut être corrigée dans un délai limité, rejetée, elle n'est pas payée.",
+          "[Scrambly](/offres/scrambly) — **jeux, applications et tâches.** Le retrait de base est de 1 000 coins, et 10 000 pour un virement bancaire. Le suivi dépend de l'appareil et de l'identifiant publicitaire : réinstaller l'application ou utiliser un VPN peut faire perdre la récompense.",
+        ],
+      },
+      "Ces informations donnent un ordre de grandeur, pas une garantie. Les catalogues, seuils et moyens de paiement changent souvent : l'écran de retrait de l'application, et non un article, reste la référence. Le [catalogue complet](/offres) permet de comparer les fiches et les conditions.",
+
+      { type: "h2", text: "Combien peut-on réellement gagner ?" },
+      "C'est la question à laquelle aucune application ne répond honnêtement, parce qu'il n'existe pas de revenu moyen. Le gain dépend de quatre variables : le temps disponible, le profil démographique — qui détermine l'accès aux sondages —, le pays, et la capacité à respecter les conditions de validation.",
+      "Les montants mis en avant dans les publicités sont des maxima théoriques : « jusqu'à 5 € par sondage », « jusqu'à 300 € par mois ». Ils correspondent aux meilleures offres, pas à une moyenne. Un utilisateur qui consacre vingt minutes par jour n'obtient pas le même résultat que celui qui en consacre trois heures, et un profil recherché par les instituts reçoit plus de questionnaires qu'un autre.",
+      "Prenons un exemple purement arithmétique, qui ne décrit aucune application réelle. Vingt sondages terminés à 0,50 € rapportent 10 €. Si chaque sondage prend dix minutes et que chaque tentative échouée en coûte deux de plus, le total atteint quatre heures, soit 2,50 € de l'heure — avant frais de retrait. Le même temps consacré à une heure supplémentaire rémunérée, à la vente d'un objet ou à un achat optimisé au cashback rapporte souvent davantage.",
+      "La conclusion est simple : les applications rémunérées peuvent compléter un budget, mais le montant dépend entièrement de votre activité et ne peut pas être garanti. Toute promesse de revenu régulier doit être traitée comme un signal d'alerte.",
+
+      { type: "h2", text: "Calculer son gain réel : la méthode en cinq étapes" },
+      "Plutôt que de croire une capture d'écran, mesurez votre propre rendement. La formule est simple : gain net divisé par temps total, écrans perdus et retrait compris.",
+      {
+        type: "list",
+        ordered: true,
+        items: [
+          "Chronométrez une semaine complète, notifications et qualifications comprises, pas seulement les missions payées.",
+          "Ne comptez que les récompenses validées et retirées : un solde en attente n'est pas un gain.",
+          "Déduisez les frais de retrait, les achats éventuels et la valeur de ce que vous auriez fait de ce temps.",
+          "Divisez le net par les heures réellement passées, puis comparez avec vos autres options : heures supplémentaires, vente d'objets, cashback sur des achats prévus.",
+          "Refaites le calcul après un mois : si le taux horaire baisse, l'application n'apporte plus ce que vous en attendiez.",
+        ],
+      },
+      "Un exemple de suivi suffit : une feuille avec la date, l'application, le temps passé, le montant validé et le statut du retrait. Au bout de deux semaines, la décision se prend d'elle-même — garder, réduire ou désinstaller.",
+      "Cette méthode rend aussi visible le coût d'opportunité : une heure passée à enchaîner des offres à 0,20 € n'est pas neutre, même si l'application affiche un solde positif.",
+
+      { type: "h2", text: "Seuils de retrait, points et euros : ce qui change tout" },
+      "Le solde affiché dans une application n'est pas de l'argent disponible. Trois mécanismes s'intercalent : la conversion des points, le seuil de retrait et la vérification du compte.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "**Points ou unités internes** : Wards, Coins, SB ou coins n'ont pas de valeur fixe. Leur équivalent en euros dépend de l'offre choisie et peut changer.",
+          "**Seuil de retrait** : il peut être atteint en plusieurs semaines. WeWard et Macadam ne publient pas de minimum universel ; AttaPoll annonce 2,50 €, BeMyEye 5 €, Freecash 25 € au premier retrait, Swagbucks des paliers en euros à partir de 25 €, Scrambly 1 000 coins.",
+          "**Frais et moyens de paiement** : Freecash prélève 5 % sur certaines méthodes ; Swagbucks ne propose pas de virement bancaire ; Macadam exclut PayPal dans l'EEE.",
+          "**Vérification d'identité** : un virement implique souvent une pièce d'identité, parfois un selfie. C'est une donnée sensible à ne transmettre que dans le parcours officiel.",
+          "**Délais** : 48 à 96 heures chez WeWard, jusqu'à 15 jours ouvrés chez Macadam, plusieurs semaines chez Swagbucks selon la récompense.",
+        ],
+      },
+      "Le piège classique est le solde bloqué sous le seuil. Une application qui affiche 4,80 € et un retrait minimum de 5 € ne vous doit rien tant que vous n'avez pas complété. Avant d'installer, vérifiez donc le seuil, les frais et le moyen de paiement — pas seulement la promesse de gain.",
+
+      { type: "h2", text: "Conditions de validation : la vraie règle du jeu" },
+      "Toutes les plateformes conditionnent le paiement à une validation. Comprendre ces règles évite de travailler gratuitement.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "Un sondage interrompu, disqualifié ou terminé hors quota n'est pas payé, même après plusieurs minutes.",
+          "Une mission en magasin doit être réalisée au bon endroit, avec des photos prises dans l'application, nettes et sans personnes reconnaissables.",
+          "Un jeu ou une offre peut exiger d'atteindre un palier dans un délai donné, avec un suivi publicitaire actif.",
+          "Les pas doivent être validés avant minuit chez WeWard et Macadam : les pas non synchronisés sont perdus.",
+          "La fraude — multicompte, fausse géolocalisation, VPN, pas simulés — entraîne le refus de la conversion et parfois la fermeture du compte.",
+          "L'inactivité prolongée peut effacer les gains, comme chez AttaPoll après six mois sans activité.",
+        ],
+      },
+      "Conservez les preuves : capture de la mission, numéro de commande, date du clic. En cas de litige, c'est la seule base de réclamation. Et gardez en tête qu'un gain en attente n'est jamais acquis : il peut être annulé par un retour, un rejet ou un contrôle.",
+
+      { type: "h2", text: "Les risques : données personnelles, achats intégrés et fausses promesses" },
+      "Le vrai coût d'une application rémunérée n'est pas toujours visible dans le solde.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "**Données personnelles** : géolocalisation, données de santé, identifiant publicitaire, pièce d'identité, parfois IBAN. Multiplier les applications multiplie les expositions. La CNIL rappelle le principe de minimisation : ne donnez que ce qui est nécessaire.",
+          "**Achats intégrés** : de nombreux jeux et offres à paliers supposent un achat ou un abonnement. Une récompense de 10 € pour un abonnement de 30 € est une perte, pas un gain.",
+          "**Fausses promesses** : les montants « jusqu'à » sont des plafonds, et les captures de gains exceptionnels ne sont pas représentatives. La DGCCRF contrôle les pratiques commerciales trompeuses.",
+          "**Temps perdu** : notifications, offres qui se débloquent au compte-gouttes, questionnaires sans fin. Le coût d'opportunité dépasse souvent la récompense.",
+          "**Sécurité** : fausses applications, liens de parrainage détournés, demandes d'identifiants bancaires. Aucune application sérieuse ne demande vos identifiants de banque pour vous payer.",
+        ],
+      },
+      "Pour les données, la page [confidentialité de Parrainio](/confidentialite) explique la pratique du site, et la [CNIL](https://www.cnil.fr/) publie des repères utiles. Pour les promesses de gain, la [DGCCRF](https://www.economie.gouv.fr/dgccrf) publie les règles applicables aux pratiques commerciales.",
+
+      { type: "h2", text: "Comment commencer sans installer dix applications" },
+      "La tentation est d'installer toutes les applications le même jour. C'est le meilleur moyen de perdre du temps et de disperser ses données.",
+      {
+        type: "list",
+        ordered: true,
+        items: [
+          "Choisissez une seule application adaptée à une habitude existante : la marche si vous marchez déjà, les sondages si vous avez des temps morts.",
+          "Vérifiez le seuil de retrait, les frais et le délai avant de créer le compte.",
+          "Testez deux semaines avec un suivi du temps passé et des gains validés.",
+          "Gardez l'application si le taux horaire vous convient ; désinstallez les autres.",
+          "Ajoutez une seconde application seulement si la première est rentable et stable.",
+          "Pour les achats, préférez le cashback : il s'applique à des dépenses prévues et demande moins de temps.",
+        ],
+      },
+      "Le cashback est souvent plus rentable au temps passé qu'une application de sondages, parce qu'il ne demande qu'un clic avant un achat déjà décidé. Le [hub Cashback](/categories/cashback) et le [comparatif cashback](/comparatif/cashback) détaillent les plateformes ; notre guide [comment utiliser le cashback intelligemment](/blog/comment-utiliser-cashback-intelligemment) explique les pièges de suivi.",
+      "Dernier conseil : fixez une limite. Une demi-heure par jour, par exemple, et jamais aux dépens d'une activité qui rapporte davantage. Les applications rémunérées doivent rester un complément, pas une occupation.",
+
+      { type: "h2", text: "Questions fréquentes sur les applications rémunérées" },
+      {
+        type: "accordion",
+        items: [
+          {
+            heading: "Combien peut-on gagner par mois avec une application rémunérée ?",
+            blocks: [
+              "Aucun montant moyen fiable n'est publié : le gain dépend du temps passé, du profil, du pays et des validations. Les applications affichent des plafonds, pas des revenus garantis. Le seul chiffre utile est votre propre taux horaire, mesuré sur plusieurs semaines.",
+            ],
+          },
+          {
+            heading: "Quelles applications rapportent le plus ?",
+            blocks: [
+              "Cela dépend de votre activité : les missions en magasin paient à la tâche mais demandent un déplacement, les sondages paient peu et disqualifient souvent, la marche produit des points de faible valeur. Aucune application n'est rentable pour tout le monde.",
+            ],
+          },
+          {
+            heading: "Faut-il donner sa pièce d'identité pour être payé ?",
+            blocks: [
+              "Souvent, oui, pour un virement ou pour lutter contre la fraude. Cette vérification doit se faire dans le parcours officiel de l'application. Si elle est demandée par e-mail ou par un lien externe, c'est un signal d'alerte.",
+            ],
+          },
+          {
+            heading: "Pourquoi mon solde reste-t-il en attente ?",
+            blocks: [
+              "Les récompenses passent par une validation du partenaire, qui peut prendre de quelques heures à plusieurs semaines. Un solde en attente n'est pas acquis : il peut être annulé en cas de retour, de rejet ou de contrôle.",
+            ],
+          },
+          {
+            heading: "Peut-on utiliser plusieurs applications en même temps ?",
+            blocks: [
+              "Oui, mais chaque compte demande du temps et des données. Commencez par une application, mesurez sa rentabilité, puis élargissez seulement si le résultat vous convient.",
+            ],
+          },
+          {
+            heading: "Les applications rémunérées sont-elles fiables ?",
+            blocks: [
+              "Les plateformes établies versent des récompenses lorsque les règles sont respectées, mais les conditions changent et les seuils peuvent rendre le retrait difficile. Vérifiez les avis, les conditions de retrait et la politique de confidentialité avant de vous inscrire.",
+            ],
+          },
+          {
+            heading: "Peut-on gagner de l'argent sans installer d'application ?",
+            blocks: [
+              "Oui : le cashback sur des achats prévus, les primes de parrainage et la vente d'objets demandent moins de temps et rapportent souvent davantage. Notre guide sur [le cumul des primes bancaires](/blog/cumuler-primes-bienvenue-bancaires) détaille cette alternative.",
+            ],
+          },
+        ],
+      },
+
+      { type: "h2", text: "Conclusion" },
+      "Les applications rémunérées ne sont pas une arnaque en soi : elles versent réellement de l'argent à des utilisateurs qui respectent leurs conditions. Mais elles ne sont pas non plus un revenu : ce sont des outils de micro-gain, dont le rendement dépend du temps consacré et des règles de validation.",
+      "Trois principes suffisent pour éviter les mauvaises surprises. Mesurez avant de multiplier : une application, deux semaines, un tableau de suivi. Ne comptez que ce qui est validé et retiré. Et comparez toujours avec l'alternative — cashback, parrainage, vente d'objets — qui demande souvent moins de temps pour un gain supérieur.",
+      "Pour aller plus loin, parcourez le [hub Récompenses & Applications](/categories/recompenses-applications), comparez les fiches dans [le catalogue](/offres) et vérifiez les seuils sur chaque fiche. Si votre objectif est de financer un projet précis, notre guide sur [le cumul des primes bancaires](/blog/cumuler-primes-bienvenue-bancaires) présente une piste plus rentable, à conditions strictes.",
+    ],
+  },
+  {
+    slug: "cumuler-primes-bienvenue-bancaires",
+    title: "Peut-on cumuler plusieurs primes de bienvenue bancaires ? Le guide pratique.",
+    h1: "Peut-on cumuler plusieurs primes de bienvenue bancaires ? Le guide pratique.",
+    seoTitle: "Cumuler plusieurs primes bancaires : le guide pratique",
+    seoDescription:
+      "Ouvrir plusieurs comptes pour cumuler des primes de bienvenue : conditions, mobilité bancaire, frais, conservation et pièges à vérifier avant de se lancer.",
+    excerpt:
+      "Ouvrir plusieurs comptes pour empocher plusieurs primes : ce qui est réellement possible, les conditions à remplir et les frais qui peuvent tout annuler.",
+    datePublished: "2026-12-06",
+    category: "Guides",
+    heroImage: {
+      src: "/images/blog/cumuler-primes-bienvenue-bancaires.webp",
+      alt: "Primes de bienvenue bancaires : comptes, cartes et récompenses à cumuler",
+      width: 960,
+      height: 640,
+      variant: "compact",
+      srcSet:
+        "/images/blog/cumuler-primes-bienvenue-bancaires-480.webp 480w, /images/blog/cumuler-primes-bienvenue-bancaires-720.webp 720w, /images/blog/cumuler-primes-bienvenue-bancaires.webp 960w",
+      sizes: "(max-width: 620px) calc(100vw - 34px), 480px",
+      priority: true,
+    },
+    body: [
+      "Les primes de bienvenue bancaires attirent par leurs montants affichés. Une question revient alors : peut-on ouvrir plusieurs comptes dans plusieurs banques pour empocher plusieurs primes ? La réponse courte est oui, à condition d'être éligible séparément à chaque offre et d'accepter les contraintes.",
+      "La réponse longue est plus utile. Le statut de nouveau client s'apprécie banque par banque, mais chaque offre impose des opérations et, souvent, une durée de conservation, parfois une mobilité bancaire. Or un même salaire ne peut pas être transféré dans quatre établissements, et les frais de compte peuvent consommer la prime.",
+      "Ce guide explique ce qui est réellement cumulable, ce qui ne l'est pas, comment calculer le gain net et quelles campagnes vérifier à la date du 6 décembre 2026. Les montants et conditions à jour figurent sur les fiches [BoursoBank](/offres/boursobank), [Fortuneo](/offres/fortuneo), [Monabanq](/offres/monabanq) et [Hello bank!](/offres/hello-bank), ainsi que dans le [comparatif de parrainage bancaire](/comparatif/parrainage-bancaire).",
+      "Un avertissement : aucune prime n'est garantie. Elle est versée après vérification des conditions, et une clôture anticipée peut entraîner sa reprise. Lire les conditions n'est pas une formalité, c'est ce qui distingue un gain d'une mauvaise affaire.",
+
+      { type: "h2", text: "Oui, le cumul est possible — mais pas entre les offres d'une même banque" },
+      "[La Banque de France](https://www.banque-france.fr/fr/a-votre-service/particuliers/connaitre-pratiques-bancaires-assurance/compte-frais/differents-types-compte) le rappelle : il est possible de détenir plusieurs comptes dans plusieurs établissements. Le « nouveau client » n'est pas un statut national : chaque banque l'apprécie dans sa propre clientèle. Vous pouvez donc être nouveau chez BoursoBank, Fortuneo, Monabanq et Hello bank! en même temps, si vous n'y avez jamais eu de compte.",
+      "En revanche, dans une même banque, les offres ne s'empilent pas. Hello bank! indique qu'une seule prime de bienvenue est versée par personne et par compte, et que l'offre n'est pas cumulable avec une autre offre commerciale ou de parrainage. Fortuneo exclut le cumul avec une offre de parrainage ou une autre offre produit liée au compte, hors mobilité bancaire. Autrement dit : une banque, une prime, un parcours.",
+      "Il faut aussi distinguer deux voies. L'offre publique de bienvenue est accessible à tout nouveau client qui remplit les conditions. Le parrainage passe par le lien ou le code d'un parrain et constitue une autre campagne, souvent exclusive de la première. Comparer les deux est utile ; les additionner ne l'est pas.",
+
+      { type: "h2", text: "Les quatre conditions qui reviennent dans presque toutes les offres" },
+      "D'un établissement à l'autre, le vocabulaire change mais les exigences se ressemblent. Les voici, avec les variantes observées chez les banques suivies par Parrainio.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "**Première ouverture** : ne jamais avoir détenu de compte dans l'établissement, parfois aucune carte. Un compte joint peut être exclu si l'un des titulaires est déjà client.",
+          "**Alimentation initiale** : un premier versement, dont le montant minimal varie. Hello bank! accepte par exemple 10 à 300 €, sauf ouverture avec signature électronique biométrique.",
+          "**Opérations carte** : un nombre de paiements dans un délai donné. Fortuneo demande cinq paiements en 90 jours ; Monabanq trente paiements en deux mois pour l'un des paliers.",
+          "**Mobilité bancaire** : le transfert d'au moins un prélèvement ou virement récurrent, parfois l'ensemble des opérations. C'est la condition la plus difficile à remplir plusieurs fois.",
+        ],
+      },
+      "S'y ajoutent des conditions de revenus pour certaines cartes — 2 200 € nets mensuels pour la Gold Fortuneo, 1 500 € par mois pour Hello Prime — et une durée de conservation du compte, souvent de 12 à 24 mois. Ces exigences ne sont pas décoratives : elles déterminent si la prime est réellement acquise.",
+
+      { type: "h2", text: "Le vrai obstacle : la mobilité bancaire" },
+      "C'est le point que les comparateurs mettent rarement en avant. Pour débloquer une prime de mobilité, il faut transférer au moins un prélèvement ou un virement récurrent vers le nouveau compte. Un salaire ne peut pas être versé sur quatre comptes différents, et un même abonnement ne peut pas être prélevé deux fois.",
+      "Le cumul repose donc sur la répartition d'opérations distinctes : un salaire ici, un prélèvement d'énergie là, un abonnement télécom ailleurs. Cela suppose d'avoir plusieurs opérations récurrentes à transférer, et de les répartir sans casser ses propres prélèvements. Si vous n'en avez pas assez, certaines primes resteront hors de portée.",
+      "Les campagnes de mobilité sont aussi les plus datées. Hello bank! demande une souscription Hello Start+ entre le 8 octobre 2026 et le 11 janvier 2027, avec au moins un émetteur de prélèvement ou de virement informé. Fortuneo encadre sa campagne mobilité jusqu'au 31 décembre 2026. Ces fenêtres se referment vite : vérifiez la date avant d'ouvrir le compte, pas après.",
+
+      { type: "h2", text: "Les campagnes de décembre 2026 : ce qu'il faut vérifier" },
+      "À la date du 6 décembre 2026, voici les éléments vérifiables sur les pages officielles des quatre banques examinées ici. Les montants et les paliers évoluent : ils figurent sur chaque fiche et doivent être relus avant l'inscription.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "**Hello bank!** — ouverture à valider au plus tard le 8 décembre 2026, confirmation au plus tard le 8 janvier 2027. L'offre combine de l'argent à l'ouverture, une tranche au 13e mois — cinq opérations carte par mois pendant douze mois avec Hello Prime — et un bon d'achat lié à la mobilité, non cumulable avec une autre offre ou un parrainage.",
+          "**Fortuneo** — campagne mobilité jusqu'au 31 décembre 2026, en plus de l'offre standard. Cinq paiements en 90 jours, compte et carte conservés au moins un an, prime versée au plus tard 30 jours après le cinquième paiement.",
+          "**Monabanq** — offre en place depuis le 1er juillet 2026, sans date de fin affichée. Elle se décompose en plusieurs paliers, dont un versement initial, trente paiements et une prime de fidélité au 13e mois, conditionnée à deux autres produits Monabanq dont un produit d'épargne.",
+          "**BoursoBank** — aucune date de fin affichée sur la page consultée. L'offre suppose une première ouverture, un premier versement, des opérations carte pendant trois mois et une mobilité bancaire.",
+        ],
+      },
+      "Deux conséquences pratiques. D'abord, une offre sans date de fin peut disparaître du jour au lendemain : la date de consultation ne vaut pas engagement. Ensuite, une offre dont la date tombe dans quelques jours — Hello bank! le 8 décembre — ne laisse pas le temps de comparer sereinement. Dans ce cas, mieux vaut renoncer que souscrire dans la précipitation.",
+
+      { type: "h2", text: "Calculer le gain net, pas la prime affichée" },
+      "La prime affichée n'est pas ce que vous gagnez. Il faut déduire les frais de compte, les éventuels frais de carte, le coût des opérations exigées et le temps passé. Et vérifier ce qui se passe en cas de clôture anticipée.",
+      "Exemple purement illustratif : trois primes de 80 €, 60 € et 50 € représentent 190 €. Si les trois comptes coûtent 4 € par mois pendant douze mois, les frais atteignent 144 €, et le gain net tombe à 46 €. Si l'un des comptes impose une carte payante ou un versement initial immobilisé, le calcul se dégrade encore. Ces montants ne correspondent à aucune offre réelle : ils montrent seulement que les frais comptent.",
+      "La reprise de prime est l'autre risque. Monabanq peut prélever les primes versées en cas de clôture dans les douze mois suivant l'ouverture. Fortuneo peut prélever celle de son offre de bienvenue si le compte ou la carte ne sont pas conservés un an. Chez BoursoBank, une clôture dans les 24 mois peut entraîner la reprise des primes, et la domiciliation liée à la mobilité doit être maintenue. Fermer un compte trop tôt peut donc coûter plus cher que la prime reçue. Notre article sur [la reprise de prime après clôture](/blog/reprise-prime-parrainage-cloture-compte) détaille ces clauses.",
+      "Enfin, la prime n'est pas versée à l'ouverture. Les délais vont de quelques jours après une opération à plusieurs semaines, parfois plusieurs mois pour un palier de fidélité. Un versement au 13e mois ne finance pas les achats de décembre. Le guide sur [le délai de versement des primes](/blog/delai-versement-prime-parrainage-comment-lire) explique comment lire ces échéances.",
+
+      { type: "h2", text: "Combien de comptes ouvrir ? La méthode raisonnable" },
+      "Le nombre de comptes à ouvrir dépend moins des offres disponibles que de votre capacité à suivre les opérations et à respecter les durées de conservation. La méthode suivante évite les dossiers oubliés.",
+      {
+        type: "list",
+        ordered: true,
+        items: [
+          "Partez de vos besoins réels : un compte principal, éventuellement un compte secondaire. Une prime ne justifie pas d'ouvrir un compte dont vous n'avez pas l'usage.",
+          "Vérifiez l'éligibilité nouveau client et la liste exacte des opérations exigées.",
+          "Calculez le gain net sur douze mois, frais inclus, avant de souscrire.",
+          "Vérifiez la durée de conservation et les conséquences d'une clôture anticipée.",
+          "Étalez les ouvertures dans le temps : deux dossiers la même semaine, c'est deux fois plus d'opérations à suivre.",
+          "Tenez un tableau : banque, date d'ouverture, opérations réalisées, date de versement attendue, date de clôture possible.",
+        ],
+      },
+      "Deux comptes bien choisis valent mieux que quatre comptes mal suivis. Chaque ouverture demande des justificatifs, une vérification d'identité et du temps ; chaque compte non utilisé coûte parfois des frais. Si vous changez de banque principale, notre guide [changer de banque avec une prime de parrainage](/blog/changer-de-banque-prime-parrainage) détaille le parcours de mobilité.",
+
+      { type: "h2", text: "Les pièges et les risques" },
+      "Les offres bancaires sont encadrées, mais quelques points expliquent l'essentiel des déconvenues.",
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "**Les frais qui annulent la prime** : tenue de compte, carte, options. Un compte à 6 € par mois coûte 72 € par an.",
+          "**La reprise de prime** : clôture avant la durée minimale, non-respect de la domiciliation, opérations insuffisantes.",
+          "**La mobilité impossible à dupliquer** : un seul salaire, un seul prélèvement d'énergie. Ne promettez pas à trois banques le même transfert.",
+          "**Les fausses offres** : sites imitant une banque, e-mails demandant vos identifiants, promesses de prime sans condition. Passez toujours par le site officiel.",
+          "**Le démarchage** : multiplier les comptes multiplie les sollicitations commerciales.",
+          "**La complexité administrative** : plusieurs comptes à surveiller, des prélèvements à répartir, des clôtures à planifier.",
+        ],
+      },
+      "Un principe simple : aucune banque ne demande vos identifiants de banque existante par e-mail ou par téléphone pour verser une prime. En cas de doute, contactez le service client par le numéro affiché sur le site officiel. Et si une prime est conditionnée à un versement que vous ne pouvez pas honorer, elle n'est pas faite pour vous.",
+
+      { type: "h2", text: "Questions fréquentes sur le cumul des primes bancaires" },
+      {
+        type: "accordion",
+        items: [
+          {
+            heading: "Peut-on cumuler plusieurs primes de bienvenue bancaires ?",
+            blocks: [
+              "Oui, si vous êtes nouveau client dans chaque banque et que vous remplissez séparément les conditions de chaque offre. Le cumul n'est pas automatique et suppose des opérations distinctes, notamment pour la mobilité bancaire.",
+            ],
+          },
+          {
+            heading: "Peut-on cumuler l'offre de bienvenue et le parrainage dans la même banque ?",
+            blocks: [
+              "En général non. Hello bank! exclut explicitement le cumul avec une autre offre commerciale ou de parrainage, et Fortuneo exclut le parrainage et les autres offres produit. Il faut choisir la voie la plus avantageuse.",
+            ],
+          },
+          {
+            heading: "Faut-il domicilier son salaire dans chaque banque ?",
+            blocks: [
+              "Non, pas dans toutes : la mobilité peut porter sur un prélèvement ou un virement récurrent. Mais un même salaire ne peut pas être versé dans plusieurs banques, et certaines offres exigent des revenus minimaux pour la carte.",
+            ],
+          },
+          {
+            heading: "Combien de temps faut-il garder le compte ?",
+            blocks: [
+              "Cela dépend de l'offre : douze mois chez Monabanq, un an chez Fortuneo, et douze mois d'opérations pour la tranche au 13e mois de Hello bank!. Une clôture anticipée peut entraîner la reprise de la prime.",
+            ],
+          },
+          {
+            heading: "Peut-on ouvrir plusieurs comptes dans la même banque pour plusieurs primes ?",
+            blocks: [
+              "Non : les offres prévoient une seule prime par personne et par compte, et excluent généralement les clients déjà titulaires d'un compte. Le cumul se joue entre établissements différents, pas à l'intérieur d'une même banque.",
+            ],
+          },
+          {
+            heading: "Que se passe-t-il si les conditions ne sont pas remplies ?",
+            blocks: [
+              "La prime n'est pas versée, ou elle est reprise. Les conditions sont vérifiées après coup, parfois plusieurs mois après l'ouverture : conservez les preuves des opérations réalisées.",
+            ],
+          },
+          {
+            heading: "Une prime élevée est-elle toujours intéressante ?",
+            blocks: [
+              "Non. Il faut déduire les frais, l'immobilisation et le temps passé, et vérifier la durée de conservation. Une prime de 100 € sur un compte à 6 € par mois pendant un an ne rapporte que 28 €.",
+            ],
+          },
+        ],
+      },
+
+      { type: "h2", text: "Conclusion" },
+      "Le cumul de plusieurs primes bancaires est possible, mais il ne s'improvise pas. Il suppose d'être nouveau client dans chaque établissement, de remplir des conditions différentes et de répartir des opérations récurrentes que l'on ne peut pas dupliquer à l'infini.",
+      "La bonne méthode tient en trois temps : calculer le gain net frais inclus, vérifier la durée de conservation et la clause de reprise, puis n'ouvrir que les comptes qui correspondent à un usage réel. Deux comptes bien suivis valent mieux que quatre primes oubliées.",
+      "Pour comparer les offres en cours, consultez le [comparatif de parrainage bancaire](/comparatif/parrainage-bancaire), le [classement des primes](/classement-primes-parrainage) et les fiches [BoursoBank](/offres/boursobank), [Fortuneo](/offres/fortuneo), [Monabanq](/offres/monabanq) et [Hello bank!](/offres/hello-bank). Le hub [Banque & Finance](/categories/banque-finance) réunit les autres programmes. Et si vous cherchez d'autres compléments de revenus, notre guide sur [les applications rémunérées](/blog/applications-remunerees-combien-gagner) explique ce qu'elles rapportent réellement.",
+    ],
+  },
 ];
 
 export function getBlogArticle(slug: string): BlogArticle | undefined {
