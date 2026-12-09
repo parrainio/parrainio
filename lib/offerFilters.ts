@@ -331,18 +331,6 @@ export function reverseValue(offer: Pick<Offer, "parrainioReward">): number | nu
  *  l'avantage réel. */
 export const NON_PRIME_SLUGS: ReadonlySet<string> = new Set(["wise"]);
 
-/** Offres liées à l'immobilier mais classées dans une autre catégorie
- *  (investissement, finance) : elles ne sont pas comparables aux primes de
- *  bienvenue et sont écartées du classement, sans modification de leurs
- *  données. */
-export const RANKING_EXCLUDED_SLUGS: ReadonlySet<string> = new Set([
-  "bricks",
-  "la-premiere-brique-1",
-  "meilleurtaux-com",
-  "raizers",
-  "splint-invest",
-]);
-
 /** Avantage total = prime filleul + Parraino reverse (valeurs maximales des
  *  données, sans invention). null uniquement si AUCUN des deux n'est chiffré
  *  en € ; une prime explicite à 0 € compte comme 0, pas comme null — une offre
