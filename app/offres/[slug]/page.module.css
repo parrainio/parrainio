@@ -167,6 +167,13 @@
 .alertBoxTitle { margin:0 0 7px; color:#92400e; font-size:.82rem; font-weight:800; line-height:1.3; }
 .alertBox p { margin:0 0 7px; color:#5f3413; font-size:.78rem; line-height:1.5; }
 .alertBox p:last-child { margin-bottom:0; }
+
+/* Note de vérification : signale une valeur officielle divergente sans la
+   substituer au montant retenu. Rendue uniquement pour les offres qui la
+   définissent (Condate, Trèfle). */
+.verificationNote { margin:0; padding:13px 16px; border:1px solid #d8e4dc; border-left:4px solid #075846; border-radius:14px; background:#f6faf7; }
+.verificationNote strong { display:block; margin-bottom:5px; color:#075846; font-size:.68rem; font-weight:900; letter-spacing:.05em; text-transform:uppercase; }
+.verificationNote p { margin:0; color:#3c4a44; font-size:.8rem; line-height:1.55; }
 .referralContact { display:flex; flex-direction:column; gap:4px; padding:11px 13px; border:1px solid #d6e5da; border-radius:14px; background:#f0f7f2; }
 .referralContact strong { color:var(--green); font-size:.78rem; line-height:1.4; }
 .referralContact small { color:#668075; font-size:.66rem; line-height:1.45; }

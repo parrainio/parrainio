@@ -300,6 +300,13 @@ export default async function OfferPage({
                 </div>}
               </div>
 
+              {offer.verificationNote ? (
+                <aside className={styles.verificationNote} role="note" aria-label="Note de vérification">
+                  <strong>Note de vérification</strong>
+                  <p>{offer.verificationNote}</p>
+                </aside>
+              ) : null}
+
               <div className={styles.mobileActionSlot}>
                 <OfferIllustration
                   parrainioReward={offer.parrainioReward}

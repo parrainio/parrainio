@@ -1717,60 +1717,89 @@ const seeds: SupplementalOffer[] = [
   },
 ];
 
+/**
+ * L'annonce peut réunir la prime partenaire et le reversement personnel du
+ * parrain dans une seule phrase (« 50 € en carte cadeau + 25 € reversés »).
+ * Les deux sommes doivent rester séparées : la prime partenaire va dans
+ * « Vous gagnez », le reversement dans la case de reversement. Aucun montant
+ * n'est inventé : le texte est seulement coupé au « + » de la clause de
+ * reversement. Une annonce qui ne décrit qu'un reversement n'a pas de prime
+ * partenaire (« Aucun »).
+ */
+function splitRewardText(text: string): {
+  partnerReward: string;
+  parrainioReward: string | null;
+} {
+  const trimmed = text.trim();
+  const plus = trimmed.match(/^(.*?)\s+\+\s+(.*revers.*)$/i);
+  // Sans montant chiffré (« + reversement personnel annoncé »), la clause
+  // reste dans le texte de la prime : aucun bloc de reversement n'est ouvert.
+  if (plus && /\d/.test(plus[2])) {
+    return { partnerReward: plus[1].trim(), parrainioReward: plus[2].trim() };
+  }
+  if (/\brevers[ée]s\b/i.test(trimmed)) {
+    return { partnerReward: "Aucun", parrainioReward: trimmed };
+  }
+  return { partnerReward: trimmed, parrainioReward: null };
+}
+
 const publishableSeeds = seeds.filter((seed) => !seed.needsReview);
 
-export const superParrainBatch18Offers: Offer[] = publishableSeeds.map((seed) => ({
-  slug: seed.slug,
-  name: seed.name,
-  category: seed.category,
-  categoryGroup: seed.categoryGroup,
-  bonus: seed.bonus,
-  partnerReward: seed.bonus,
-  parrainioReward: null,
-  referralCode: seed.code ?? null,
-  referralLink: seed.link ?? null,
-  ...(seed.referralOptions ? { referralOptions: seed.referralOptions } : {}),
-  ...(seed.additionalReferralCodes
-    ? { additionalReferralCodes: seed.additionalReferralCodes }
-    : {}),
-  officialWebsiteUrl: seed.website ?? null,
-  description: seed.description,
-  color: logoColors[seed.categoryGroup],
-  logoLetter: seed.name.trim().charAt(0).toUpperCase(),
-  logo: seed.logo,
-  logoVerified: false,
-  contactNote: seed.contactNote ?? null,
-  referralUrl: seed.link ?? "#",
-  sourceUrl: profileOfferUrl(seed.slug),
-  partnerBonusLabel: seed.bonus,
-  steps: [
-    {
-      title: seed.link
-        ? "Ouvrir le lien de parrainage"
-        : seed.referralOptions?.length
-          ? "Choisir le lien selon le produit"
+export const superParrainBatch18Offers: Offer[] = publishableSeeds.map((seed) => {
+  const reward = splitRewardText(seed.bonus);
+  return {
+    slug: seed.slug,
+    name: seed.name,
+    category: seed.category,
+    categoryGroup: seed.categoryGroup,
+    bonus: reward.partnerReward,
+    partnerReward: reward.partnerReward,
+    parrainioReward: reward.parrainioReward,
+    referralCode: seed.code ?? null,
+    referralLink: seed.link ?? null,
+    ...(seed.referralOptions ? { referralOptions: seed.referralOptions } : {}),
+    ...(seed.additionalReferralCodes
+      ? { additionalReferralCodes: seed.additionalReferralCodes }
+      : {}),
+    officialWebsiteUrl: seed.website ?? null,
+    description: seed.description,
+    color: logoColors[seed.categoryGroup],
+    logoLetter: seed.name.trim().charAt(0).toUpperCase(),
+    logo: seed.logo,
+    logoVerified: false,
+    contactNote: seed.contactNote ?? null,
+    referralUrl: seed.link ?? "#",
+    sourceUrl: profileOfferUrl(seed.slug),
+    partnerBonusLabel: reward.partnerReward,
+    steps: [
+      {
+        title: seed.link
+          ? "Ouvrir le lien de parrainage"
+          : seed.referralOptions?.length
+            ? "Choisir le lien selon le produit"
+            : seed.code
+              ? "Utiliser le code de parrainage"
+              : "Demander les modalités",
+        description: seed.link || seed.referralOptions?.length
+          ? "Commencez votre parcours depuis le lien affiché sur cette fiche."
           : seed.code
-            ? "Utiliser le code de parrainage"
-            : "Demander les modalités",
-      description: seed.link || seed.referralOptions?.length
-        ? "Commencez votre parcours depuis le lien affiché sur cette fiche."
-        : seed.code
-          ? "Utilisez le code affiché avant de terminer votre inscription ou votre commande."
-          : "Cette annonce demande un contact préalable ; utilisez le formulaire de la fiche pour connaître le parcours.",
-    },
-    {
-      title: "Réaliser l'action requise",
-      description: seed.conditions[0] ?? "Suivez les conditions affichées par le partenaire.",
-    },
-    {
-      title: "Attendre la validation",
-      description: "La récompense dépend de la validation des conditions annoncées par le partenaire et, le cas échéant, par le parrain.",
-    },
-  ],
-  conditions: seed.conditions,
-  publicationDate: "2026-11-22",
-  lastVerifiedAt: "2026-11-22",
-}));
+            ? "Utilisez le code affiché avant de terminer votre inscription ou votre commande."
+            : "Cette annonce demande un contact préalable ; utilisez le formulaire de la fiche pour connaître le parcours.",
+      },
+      {
+        title: "Réaliser l'action requise",
+        description: seed.conditions[0] ?? "Suivez les conditions affichées par le partenaire.",
+      },
+      {
+        title: "Attendre la validation",
+        description: "La récompense dépend de la validation des conditions annoncées par le partenaire et, le cas échéant, par le parrain.",
+      },
+    ],
+    conditions: seed.conditions,
+    publicationDate: "2026-11-22",
+    lastVerifiedAt: "2026-11-22",
+  };
+});
 
 export const superParrainBatch18SeedDetails = publishableSeeds;
 

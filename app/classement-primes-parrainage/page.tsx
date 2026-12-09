@@ -7,7 +7,11 @@ import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
-import { getTotalBenefit, NON_PRIME_SLUGS } from "@/lib/offerFilters";
+import {
+  getTotalBenefit,
+  NON_PRIME_SLUGS,
+  RANKING_EXCLUDED_SLUGS,
+} from "@/lib/offerFilters";
 import styles from "./page.module.css";
 import RankingTable, { type RankingRow } from "./RankingTable";
 import { FAMILY_CATEGORIES, norm } from "./families";
@@ -30,12 +34,36 @@ export const metadata: Metadata = {
 // Date de mise à jour contrôlée manuellement (constantes identifiables) :
 // à actualiser uniquement lorsqu'un changement de données affecte le classement.
 // LAST_UPDATED_ISO alimente le JSON-LD (dateModified) — toujours liées.
-const LAST_UPDATED = "22/10/2026";
-const LAST_UPDATED_ISO = "2026-10-22";
+const LAST_UPDATED = "09/12/2026";
+const LAST_UPDATED_ISO = "2026-12-09";
 
 const EXCLUDED_PATTERN = /^(voir l'offre|aucun)/i;
 const VARIABLE_PATTERN =
   /(selon (la campagne|l'offre active|les paliers|le programme|le territoire|la campagne active)|variable|paliers|en bitcoin selon|btc selon)/i;
+
+/**
+ * Offres écartées du classement : immobilier et univers Maison. Leurs
+ * « primes » dépendent d'un achat immobilier ou d'un équipement : ce ne sont
+ * pas des primes de bienvenue comparables aux autres offres. Le nom couvre
+ * les constructeurs classés dans une autre catégorie (ex. Maison Lemahieu) et
+ * RANKING_EXCLUDED_SLUGS les offres immobilières rangées en investissement ou
+ * en finance (Raizers, Bricks, Meilleurtaux…). Elles restent dans le catalogue
+ * et sur leur fiche, sans modification de données.
+ */
+function isExcludedFromRanking(offer: {
+  slug: string;
+  name: string;
+  category: string;
+}) {
+  if (RANKING_EXCLUDED_SLUGS.has(offer.slug)) return true;
+  const category = norm(offer.category);
+  const name = norm(offer.name);
+  return (
+    category === "immobilier" ||
+    category.includes("maison") ||
+    /^maisons?\b/.test(name)
+  );
+}
 
 const euroFormatter = new Intl.NumberFormat("fr-FR", {
   style: "currency",
@@ -51,7 +79,7 @@ const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: "Comment est calculé le classement des primes ?",
     answer:
-      "Chaque offre est positionnée selon son avantage total : la prime filleul additionnée au reversement Parrainio lorsque les deux sont chiffrés en euros. Pour un même champ, les règles sont : si une fourchette est indiquée (« entre 10 € et 200 € »), on utilise la moyenne (105 €) ; si plusieurs récompenses peuvent se cumuler (« 10 € + 200 € »), on conserve le cumul (210 €) ; sinon, on retient le montant le plus élevé écrit (« jusqu'à 160 € » → 160 €). Les offres à avantage égal partagent le même rang et sont ordonnées alphabétiquement.",
+      "Chaque offre est positionnée selon son avantage total : la prime filleul additionnée au reversement Parrainio lorsque les deux sont chiffrés en euros. Les offres liées à l'immobilier ou à la maison (catégories Immobilier, Maison et Maison & shopping) sont exclues de ce calcul : leurs avantages dépendent d'un achat immobilier ou d'un équipement, ce ne sont pas des primes de bienvenue comparables. Pour un même champ, les règles sont : si une fourchette est indiquée (« entre 10 € et 200 € »), on utilise la moyenne (105 €) ; si plusieurs récompenses peuvent se cumuler (« 10 € + 200 € »), on conserve le cumul (210 €) ; sinon, on retient le montant le plus élevé écrit (« jusqu'à 160 € » → 160 €). Les offres à avantage égal partagent le même rang et sont ordonnées alphabétiquement.",
   },
   {
     question: "Quelle différence entre la prime filleul et la prime parrain ?",
@@ -112,6 +140,7 @@ export default async function ClassementPrimesPage() {
   const rankingOffers = await getManagedOffers();
 
   for (const offer of rankingOffers) {
+    if (isExcludedFromRanking(offer)) continue;
     const reward = (offer.partnerReward ?? "").trim();
     const reverse = (offer.parrainioReward ?? "").trim();
     // Classement par AVANTAGE TOTAL : prime filleul + Parraino reverse.
@@ -339,7 +368,13 @@ export default async function ClassementPrimesPage() {
             </div>
           </div>
           <p className={styles.excludedNote}>
-            Les offres sans montant chiffré en euros — récompense en
+            Les offres liées à l&apos;immobilier ou à la maison — catégories
+            Immobilier, Maison et Maison &amp; shopping, y compris les offres
+            dont le nom commence par « Maison » — ne figurent pas dans ce
+            classement : leurs avantages dépendent d&apos;un achat immobilier ou
+            d&apos;un équipement, ce ne sont pas des primes de bienvenue
+            comparables. Elles restent consultables sur leurs fiches et dans le
+            catalogue. Les offres sans montant chiffré en euros — récompense en
             pourcentage, en points, en crédits, ou simple « Voir l&apos;offre »
             — sont regroupées dans les sections ci-dessous, sans conversion
             artificielle. Celles dont l&apos;avantage n&apos;est pas une prime

@@ -1,4 +1,5 @@
 import { superParrainBatch18Offers } from "./offers-superparrain-batch18";
+import { superParrainBatch19Offers } from "./offers-superparrain-batch19";
 
 export type OfferStep = {
   title: string;
@@ -47,6 +48,9 @@ export type Offer = {
     successMessage: string;
   };
   officialWebsiteUrl: string | null;
+  /** Note de vérification affichée à part des primes : signale une valeur
+   *  officielle divergente sans la substituer au montant retenu. */
+  verificationNote?: string | null;
   description: string;
   color: string;
   logoLetter: string;
@@ -635,7 +639,7 @@ export const offers: Offer[] = [
       "octopus-energy",
       "Octopus Energy",
       "Énergie",
-      "50 € pour le filleul (40 € Octopus + 10 € reversés par le parrain)",
+      "40 € pour le filleul (cagnotte Octopus Energy)",
       "O",
     ),
     description:
@@ -645,10 +649,9 @@ export const offers: Offer[] = [
     referralLink:
       "https://share.octopusenergy.fr/codeparrainage/prudent-photo-311",
     officialWebsiteUrl: "https://octopusenergy.fr/",
-    partnerReward:
-      "50 € pour le filleul : 40 € crédités par Octopus Energy + 10 € reversés par le parrain",
-    partnerBonusLabel:
-      "40 € sur la cagnotte Octopus Energy, plus 10 € reversés par le parrain",
+    partnerReward: "40 € sur la cagnotte Octopus Energy",
+    parrainioReward: "10 €",
+    partnerBonusLabel: "40 € sur la cagnotte Octopus Energy",
     sourceUrl:
       "https://www.super-parrain.com/offres/octopus-energy-2/parrainage-octopus-energy-2/annonces/mathieu-m",
     conditions: [
@@ -726,7 +729,7 @@ export const offers: Offer[] = [
       "gaz-de-bordeaux",
       "Gaz de Bordeaux",
       "Énergie",
-      "25 € au total pour le filleul : 20 € sur facture + 5 € reversés par le parrain",
+      "20 € pour le filleul (remise sur facture)",
       "G",
     ),
     description:
@@ -734,10 +737,9 @@ export const offers: Offer[] = [
     referralCode: "1429114",
     officialWebsiteUrl:
       "https://www.gazdebordeaux.fr/nos-conseils-energie/mon-contrat-d-energie/parrainage-gaz-de-bordeaux",
-    partnerReward:
-      "25 € pour le filleul : 20 € de remise Gaz de Bordeaux + 5 € reversés par le parrain",
-    partnerBonusLabel:
-      "20 € sur facture + 5 € reversés par le parrain",
+    partnerReward: "20 € de remise Gaz de Bordeaux sur facture",
+    parrainioReward: "5 €",
+    partnerBonusLabel: "20 € sur facture",
     sourceUrl:
       "https://www.super-parrain.com/offres/gaz-de-bordeaux/parrainage-gaz-de-bordeaux/annonces/mathieu-m",
     conditions: [
@@ -778,6 +780,7 @@ export const offers: Offer[] = [
       "Le lien d'invitation KAST est affiché sur cette fiche ; le parrain y apparaît sous le nom générique « KAST User ».",
   },
   ...superParrainBatch18Offers,
+  ...superParrainBatch19Offers,
 ];
 
 export function getOffer(slug: string) {

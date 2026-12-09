@@ -268,7 +268,7 @@ function rewardEuroMax(text: string | null | undefined): number | null {
   if (!text) return null;
 
   // Détection d'une fourchette : "entre X et Y", "de X à Y", "X à Y", "X - Y"
-  const rangeRe = /(?:entre|de)\s*(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:et|à|-)\s*(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:€|euros)/gi;
+  const rangeRe = /(?:entre|de)\s*(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:€|euros)?\s*(?:et|à|-)\s*(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:€|euros)/gi;
   for (const m of text.matchAll(rangeRe)) {
     const low = Number.parseFloat(m[1].replace(/[\u00a0\u202f\s]/g, "").replace(",", "."));
     const high = Number.parseFloat(m[2].replace(/[\u00a0\u202f\s]/g, "").replace(",", "."));
@@ -285,12 +285,7 @@ function rewardEuroMax(text: string | null | undefined): number | null {
     const re = /(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:€|euros)/gi;
     for (const m of text.matchAll(re)) {
       const start = m.index ?? 0;
-      const before = text.slice(Math.max(0, start - 12), start);
-      const after = text.slice(start + m[0].length, start + m[0].length + 16);
-      // Seuil d'achat / de dépôt, pas une récompense (« 10 € dès 40 € d'achat »).
-      if (/(?:dès|depuis)\s*$/i.test(before)) continue;
-      if (/(?:dép[ôo]t|versement|recharge)\s+d[e']\s*$/i.test(before)) continue;
-      if (/^\s*(?:d'achat|de commande|de dép[ôo]t|de recharge|minimum)/i.test(after)) continue;
+      if (isActionThreshold(text, start, m[0].length)) continue;
       const value = Number.parseFloat(m[1].replace(/[\u00a0\u202f\s]/g, "").replace(",", "."));
       if (Number.isFinite(value)) sum += value;
     }
@@ -302,16 +297,23 @@ function rewardEuroMax(text: string | null | undefined): number | null {
   const re = /(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:€|euros)/gi;
   for (const m of text.matchAll(re)) {
     const start = m.index ?? 0;
-    const before = text.slice(Math.max(0, start - 12), start);
-    const after = text.slice(start + m[0].length, start + m[0].length + 16);
-    // Seuil d'achat / de dépôt, pas une récompense (« 10 € dès 40 € d'achat »).
-    if (/(?:dès|depuis)\s*$/i.test(before)) continue;
-    if (/(?:dép[ôo]t|versement|recharge)\s+d[e']\s*$/i.test(before)) continue;
-    if (/^\s*(?:d'achat|de commande|de dép[ôo]t|de recharge|minimum)/i.test(after)) continue;
+    if (isActionThreshold(text, start, m[0].length)) continue;
     const value = Number.parseFloat(m[1].replace(/[\u00a0\u202f\s]/g, "").replace(",", "."));
     if (Number.isFinite(value) && (max === null || value > max)) max = value;
   }
   return max;
+}
+
+/** Vrai si le montant trouvé décrit un seuil d'action (achat, dépôt, transfert)
+ *  et non une récompense : « 10 € dès 40 € d'achat », « 50 € après 5 000 € de
+ *  transferts », « remise supérieure à 50 € ». */
+function isActionThreshold(text: string, start: number, length: number): boolean {
+  const before = text.slice(Math.max(0, start - 24), start);
+  const after = text.slice(start + length, start + length + 16);
+  if (/(?:dès|depuis|après|supérieure? à|minimum)\s*$/i.test(before)) return true;
+  if (/(?:dép[ôo]t|versement|recharge)\s+d[e']\s*$/i.test(before)) return true;
+  if (/^\s*(?:d'achat|de commande|de dép[ôo]t|de recharge|de transferts?|de virements?|de transactions?|d'investissement|investis|cumulés?|minimum)/i.test(after)) return true;
+  return false;
 }
 
 /** Valeur € de la prime filleul (max réellement représenté, seuils exclus). */
@@ -328,6 +330,18 @@ export function reverseValue(offer: Pick<Offer, "parrainioReward">): number | nu
  *  classement et des filtres de montant, cohérent avec la fiche qui affiche
  *  l'avantage réel. */
 export const NON_PRIME_SLUGS: ReadonlySet<string> = new Set(["wise"]);
+
+/** Offres liées à l'immobilier mais classées dans une autre catégorie
+ *  (investissement, finance) : elles ne sont pas comparables aux primes de
+ *  bienvenue et sont écartées du classement, sans modification de leurs
+ *  données. */
+export const RANKING_EXCLUDED_SLUGS: ReadonlySet<string> = new Set([
+  "bricks",
+  "la-premiere-brique-1",
+  "meilleurtaux-com",
+  "raizers",
+  "splint-invest",
+]);
 
 /** Avantage total = prime filleul + Parraino reverse (valeurs maximales des
  *  données, sans invention). null uniquement si AUCUN des deux n'est chiffré
