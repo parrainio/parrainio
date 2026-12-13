@@ -1,5 +1,5 @@
 import type { Offer } from "@/data/offers";
-import { isParrainReversal } from "./reversalSource";
+import { h1NamesParrainio, isParrainReversal } from "./reversalSource";
 
 /**
  * Réécriture SEO des fiches d'offres.
@@ -60,13 +60,16 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   "l-by-lcl": {
     title: "Parrainage L by LCL : 260 € en XXL, 200 € en XL",
     description:
-      "Parrainage L by LCL : 260 € en XXL (250 € de primes LCL + 10 € Parrainio) ou 200 € en XL (190 € + 10 €). Conditions détaillées.",
+      "Parrainage L by LCL : 260 € en XXL (250 € de primes LCL + 10 € reversés par Parrainio) ou 200 € en XL (190 € + 10 €).",
     h1: "Lien de parrainage L by LCL : jusqu'à 260 € en formule XXL",
     lead:
       "Le parrainage L by LCL se fait par lien, avec deux formules : XL jusqu'à 200 € et XXL jusqu'à 260 €, en incluant les 10 € reversés par Parrainio. La prime de parrainage est de 40 € en XL et de 70 € en XXL ; le reste dépend du Livret L+ et de la mobilité bancaire.",
   },
   actalia: {
     title: "Parrainage Actalia : code 2977F et bon d'achat",
+  },
+  lolivier: {
+    title: "Code de parrainage L'Olivier : 50 € et 5 € reversés",
   },
   "airbnb-1": {
     title: "Parrainage Airbnb Hôtes : prime variable et 25 % Parrainio",
@@ -88,7 +91,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
       "Le code de parrainage Fortuneo se saisit dans le dossier d'ouverture. La prime filleul est de 90 € avec la carte Fosfo ou de 150 € avec la carte Gold, sous réserve d'un premier versement de 300 € dans les 6 jours. Parrainio reverse 17,50 € avec Fosfo ou 27 € avec Gold.",
   },
   atland: {
-    title: "Parrainage Atland : jusqu'à 600 € par le parrain",
+    title: "Parrainage Atland : jusqu'à 600 € reversés par Parrainio",
   },
   bevouac: {
     title: "Prime de parrainage Bevouac : 500 € + 500 € par le parrain",
@@ -112,7 +115,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     h1: "Lien de parrainage Holidu : 50 % de réduction sur les frais d'activation",
   },
   "maisons-pierre": {
-    title: "Parrainage Maisons Pierre : 1 700 € par le parrain",
+    title: "Parrainage Maisons Pierre : 1 700 € reversés par Parrainio",
   },
   n26: {
     title: "Code parrainage N26 : 12,50 € par Parrainio",
@@ -127,15 +130,15 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     title: "Parrainage BNP Paribas : jusqu'à 160 € et 15 € par Parrainio",
   },
   housebase: {
-    title: "Code parrainage HouseBase : 240 € par le parrain",
+    title: "Code de parrainage HouseBase : 240 € reversés par Parrainio",
   },
   duret: {
-    title: "Parrainage Agences Duret : 250 € par le parrain",
+    title: "Parrainage Agences Duret : 250 € reversés par Parrainio",
   },
   betclic: {
     title: "Code promo Betclic : 1er pari remboursé",
     description:
-      "Code de parrainage Betclic : 10 à 50 € selon l'offre et jusqu'à 100 € remboursés en freebets si le premier pari est perdant. Les freebets ne sont pas du cash.",
+      "Code de parrainage Betclic : 10 à 50 € selon l'offre, et jusqu'à 100 € en freebets si le 1er pari est perdant. Parrainio reverse 2,5 à 12,5 € sur un pari.",
     h1: "Code de parrainage Betclic : jusqu'à 100 € en freebets",
     lead:
       "Le code de parrainage Betclic ouvre l'inscription. L'avantage dépend de l'offre : 10 à 50 € selon la campagne, et jusqu'à 100 € remboursés en freebets si le premier pari est perdant. Les freebets servent à parier et ne sont pas retirables en espèces.",
@@ -143,7 +146,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   betsson: {
     title: "Code promo Betsson : 10 € et freebet",
     description:
-      "Code de parrainage Betsson : 10 € offerts et premier pari remboursé jusqu'à 100 € en freebets s'il est perdant. Les freebets ne sont pas du cash.",
+      "Code de parrainage Betsson : 10 € offerts et 1er pari remboursé jusqu'à 100 € en freebets. Parrainio reverse 2,50 € en paris.",
     h1: "Code de parrainage Betsson : jusqu'à 100 € en freebets",
     lead:
       "Le code de parrainage Betsson ouvre l'inscription. Le filleul reçoit 10 € offerts et le premier pari est remboursé jusqu'à 100 € en freebets s'il est perdant. Les freebets servent à parier et ne sont pas retirables en espèces.",
@@ -151,7 +154,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   kast: {
     title: "Parrainage KAST : jusqu'à environ 373 € par paliers",
     description:
-      "Lien de parrainage KAST : jusqu'à environ 373 € de paliers en dollars, à valider manuellement dans l'application. Le montant dépend du barème et du taux de change.",
+      "Lien de parrainage KAST : jusqu'à environ 373 € de paliers en dollars, à valider dans l'app. Parrainio reverse jusqu'à 62 €.",
     h1: "Lien de parrainage KAST : jusqu'à environ 373 €",
     lead:
       "Le lien de parrainage KAST ouvre l'invitation. L'avantage est présenté en paliers en dollars, soit jusqu'à environ 373 € après conversion. Chaque palier doit être validé manuellement dans l'application pour débloquer la récompense.",
@@ -196,7 +199,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   igraal: {
     title: "Parrainage iGraal : 5 € et 10 % à vie",
     description:
-      "Parrainage iGraal : le lien rattache le compte au parrain, sans code à saisir. 5 € de bonus après un premier cashback validé, puis 10 % des gains à vie.",
+      "Parrainage iGraal : le lien rattache le compte au parrain, sans code. 5 € après un cashback validé, puis 10 % des gains à vie. Parrainio reverse 0,75 €.",
     h1: "Lien de parrainage iGraal : 5 € puis 10 % des gains",
     lead:
       "Le lien de parrainage iGraal suffit : il rattache le compte au parrain, sans code à saisir. Le bonus de 5 € est déclenché après un premier cashback validé, puis 10 % des gains des filleuls à vie.",
@@ -244,7 +247,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   swissborg: {
     title: "Parrainage SwissBorg : jusqu'à 50 € en Bitcoin",
     description:
-      "SwissBorg : lien personnel, code de parrainage affiché dans l'application (Profil > Parrainage) et ticket Bitcoin jusqu'à 50 € selon le challenge.",
+      "SwissBorg : lien personnel, code affiché dans l'application (Profil > Parrainage), ticket Bitcoin jusqu'à 50 €. Parrainio reverse 25 % de sa prime.",
     h1: "Code de parrainage SwissBorg : jusqu'à 50 € en Bitcoin",
     lead:
       "Le parrainage SwissBorg passe par un lien ou un QR code personnel : le code de parrainage est celui affiché dans l'application, rubrique Profil > Parrainage. Aucun code générique ne s'y substitue.",
@@ -260,7 +263,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   poulpeo: {
     title: "Parrainage Poulpeo : 5 € et 10 % des gains",
     description:
-      "Parrainage Poulpeo : le lien rattache le compte au parrain, sans code à saisir. 5 € de bonus après un cashback validé, puis 10 % des gains des filleuls.",
+      "Parrainage Poulpeo : le lien rattache le compte au parrain, sans code. 5 € de bonus après un cashback validé, puis 10 % des gains. Parrainio reverse 1,25 €.",
     h1: "Lien de parrainage Poulpeo : 5 € puis 10 % des gains",
     lead:
       "Le lien de parrainage Poulpeo suffit : il rattache le compte au parrain, sans code à saisir. Le bonus de 5 € est crédité après un premier cashback validé, puis 10 % des gains des filleuls.",
@@ -300,7 +303,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   "splint-invest": {
     title: "Code parrainage Splint Invest : 50 €",
     description:
-      "Code parrainage Splint Invest : 50 € lors du premier achat, selon la campagne. Conditions, éligibilité et risques des actifs détaillés.",
+      "Code de parrainage Splint Invest : 50 € lors du premier achat, selon la campagne. Parrainio reverse 10 €. Risques des actifs détaillés.",
     h1: "Code de parrainage Splint Invest : 50 €",
     lead:
       "Le code de parrainage Splint Invest peut créditer 50 € lors du premier achat, selon la campagne ; les actifs proposés comportent un risque de perte.",
@@ -453,6 +456,57 @@ function reverseBenefit(offer: Offer): string {
   return formatReward(offer.parrainioReward);
 }
 
+/** Montant affichable avec son unité (espace insécable avant €, $ ou %). */
+function unit(raw: string): string {
+  return normalize(raw).replace(/\s*([€$%])$/, "\u00a0$1");
+}
+
+/**
+ * Reversement résumé sans ambiguïté, pour la meta description.
+ * Renvoie "" quand la donnée est trop composite (paliers, formules) : la
+ * description parle alors du reversement sans avancer un chiffre partiel.
+ */
+function reverseShort(offer: Offer): string {
+  const clean = normalize(offer.parrainioReward ?? "").replace(/\.$/, "");
+  if (!clean || isAbsentReward(clean)) return "";
+  const soUpTo = clean.match(/soit\s+jusqu['’]?à\s+(\d[\d\s.,]*\s*[€$])/i);
+  if (soUpTo) return `jusqu'à ${unit(soUpTo[1])}`;
+  const upTo = clean.match(/^jusqu['’]?à\s+(?:environ\s+)?(\d[\d\s.,]*\s*[€$])/i);
+  if (upTo) return `jusqu'à ${unit(upTo[1])}`;
+  const share = clean.match(/^(\d[\d\s.,]*\s*%)\s*de\s+ma\s+prime/i);
+  if (share) return `${unit(share[1])} de sa prime`;
+  const invested = clean.match(/^(\d[\d\s.,]*\s*%)\s*du\s+(montant investi|premier investissement)/i);
+  if (invested) return `${unit(invested[1])} du ${invested[2].toLowerCase()}`;
+  // Deux paliers ou deux formules : un montant seul serait faux.
+  if (/\s\/\s/.test(clean)) return "";
+  const range = clean.match(/(\d[\d\s.,]*\s*[€$])\s*(?:à|et)\s*(\d[\d\s.,]*\s*[€$])/);
+  if (range) {
+    const base = `de ${unit(range[1])} à ${unit(range[2])}`;
+    return /pari/i.test(clean) ? `${base} en paris` : base;
+  }
+  const single = clean.match(/^(\d[\d\s.,]*\s*[€$])/);
+  if (single) {
+    if (/paris|pari/i.test(clean)) return `${unit(single[1])} en paris`;
+    if (/cash/i.test(clean)) return `${unit(single[1])} en cash`;
+    return unit(single[1]);
+  }
+  return "";
+}
+
+/** Phrase courte qui distingue le reversement de la prime de la marque. */
+function reverseClause(offer: Offer): string {
+  const raw = offer.parrainioReward?.trim() ?? "";
+  if (!raw || isAbsentReward(raw)) return "";
+  // Parrainio est le parrain : le payeur est toujours Parrainio, y compris
+  // pour les offres historiquement marquees "par le parrain".
+  const amount = reverseShort(offer);
+  if (!amount) return "Un reversement Parrainio est prévu.";
+  if (/%/.test(amount)) {
+    return `Parrainio vous reverse ${amount.replace(/ de sa prime$/, " de sa commission")}.`;
+  }
+  return `Parrainio vous reverse ${amount}.`;
+}
+
 function benefitLabel(offer: Offer): string {
   const partner = partnerBenefit(offer);
   if (partner) return partner;
@@ -460,7 +514,8 @@ function benefitLabel(offer: Offer): string {
   if (!reverse) return "";
   const raw = normalize(offer.parrainioReward ?? "");
   const byParrain =
-    isParrainReversal(offer.slug) || /par le parrain/i.test(raw);
+    !h1NamesParrainio(offer.slug) &&
+    (isParrainReversal(offer.slug) || /par le parrain/i.test(raw));
   return `${reverse} reversés ${byParrain ? "par le parrain" : "par Parrainio"}`;
 }
 
@@ -508,17 +563,19 @@ function titleKeywords(offer: Offer): string[] {
   if (offer.offerStatus === "terminated") return ["Parrainage"];
   if (hasCode(offer)) {
     return FINANCE_GROUPS.has(offer.categoryGroup) || offer.categoryGroup === "Immobilier"
-      ? ["Code parrainage", "Code promo", "Parrainage", "Code de parrainage"]
-      : ["Code promo", "Code parrainage", "Parrainage", "Code de parrainage"];
+      ? ["Code de parrainage", "Code promo", "Parrainage"]
+      : ["Code promo", "Code de parrainage", "Parrainage"];
   }
   if (offer.categoryGroup === "Immobilier" && benefitLabel(offer)) {
-    return ["Prime de parrainage", "Parrainage", "Lien parrainage"];
+    return ["Prime de parrainage", "Parrainage", "Lien de parrainage"];
   }
   if (FINANCE_GROUPS.has(offer.categoryGroup) && hasConcretePartnerAmount(offer)) {
-    return ["Offre de bienvenue", "Parrainage", "Lien parrainage"];
+    return ["Offre de bienvenue", "Parrainage", "Lien de parrainage"];
   }
-  if (!canUseLink(offer)) return ["Parrainage", "Offre de parrainage", "Lien parrainage"];
-  return ["Lien parrainage", "Parrainage", "Offre de parrainage"];
+  if (!canUseLink(offer)) {
+    return ["Parrainage", "Offre de parrainage", "Lien de parrainage"];
+  }
+  return ["Lien de parrainage", "Parrainage", "Offre de parrainage"];
 }
 
 /** Évite un title qui finit sur un mot de liaison. */
@@ -558,27 +615,22 @@ function titleDetails(offer: Offer): string[] {
   if (benefit) {
     const cleanBenefit = lowerFirst(benefit);
     const range = cleanBenefit.match(/^de (.+) à (.+)$/);
+    // Détail le plus riche d'abord : l'avantage ET le reversement, pour ne
+    // jamais perdre le montant reversé en passant à un title plus court.
+    const reverse = reverseBenefit(offer);
+    const reverseAlreadyInBenefit =
+      Boolean(reverse) && normalize(benefit).toLowerCase().includes(normalize(reverse).toLowerCase());
+    if (reverse && !/reversés/.test(benefit) && !reverseAlreadyInBenefit) {
+      const reversePhrase = /par le parrain/i.test(reverse)
+        ? reverse
+        : `${reverse} ${isParrainReversal(offer.slug) && !h1NamesParrainio(offer.slug) ? "par le parrain" : "reversés"}`;
+      details.push(`${benefit} et ${reversePhrase}`);
+    }
     if (range) details.push(`jusqu'à ${range[2]}`);
     details.push(cleanBenefit);
     const shortBenefit = titleShortBenefit(cleanBenefit);
     if (shortBenefit && shortBenefit !== cleanBenefit) details.push(shortBenefit);
-    // Un montant nu ne doit jamais perdre « jusqu'à » ni « reversés » :
-    // il n'est ajouté que pour un avantage simple (« 10 € offerts »).
-    const qualified = /^jusqu'à|^de .+ à |reversés/.test(cleanBenefit);
-    const bareAmount = cleanBenefit.match(/(\d[\d\s.,]*\s*€)/);
-    if (!qualified && bareAmount && bareAmount[1] !== shortBenefit) {
-      details.push(bareAmount[1]);
-    }
   }
-  const reverse = reverseBenefit(offer);
-  const reverseAlreadyInBenefit =
-    Boolean(reverse) && normalize(benefit).toLowerCase().includes(normalize(reverse).toLowerCase());
-      if (reverse && benefit && !/reversés/.test(benefit) && !reverseAlreadyInBenefit) {
-      const reversePhrase = /par le parrain/i.test(reverse)
-        ? reverse
-        : `${reverse} ${isParrainReversal(offer.slug) ? "par le parrain" : "reversés"}`;
-      details.push(`${benefit} et ${reversePhrase}`);
-    }
   if (isEndedCampaign(offer.partnerReward)) details.push("campagne terminée");
   details.push("conditions et étapes");
   return [...new Set(details)];
@@ -589,16 +641,13 @@ function buildTitle(offer: Offer): string {
   const h1 = buildH1(offer);
   const details = titleDetails(offer);
   const generic = details[details.length - 1] === "conditions et étapes" ? details.pop()! : "";
-  const h1Benefit = lowerFirst(benefitLabel(offer));
-  // Un détail différent de celui du H1 passe d'abord : le title apporte
-  // ainsi une information de plus (montant, reversement), pas une copie.
-  const different = details.filter((detail) => detail !== h1Benefit);
-  for (const pass of [different, details]) {
-    for (const detail of pass) {
-      for (const keyword of titleKeywords(offer)) {
-        const title = normalize(`${keyword} ${offer.name} : ${detail}`);
-        if (title.length <= 60 && title.toLowerCase() !== h1.toLowerCase()) return title;
-      }
+  // Détail le plus riche d'abord (avantage et reversement), puis les
+  // variantes plus courtes ; pour chaque détail, les mots-clés sont essayés
+  // dans l'ordre de priorité.
+  for (const detail of details) {
+    for (const keyword of titleKeywords(offer)) {
+      const title = normalize(`${keyword} ${offer.name} : ${detail}`);
+      if (title.length <= 60 && title.toLowerCase() !== h1.toLowerCase()) return title;
     }
   }
   if (generic) {
@@ -636,40 +685,49 @@ function buildDescription(offer: Offer): string {
     );
   }
   const benefit = benefitLabel(offer);
-  // Le reversement n'est ajouté que s'il est distinct de la prime partenaire
-  // et exprimé par un montant simple : une formule à plusieurs paliers
-  // (Fortuneo) ou un pourcentage de commission resterait incomplète ici.
-  const reverseRaw = normalize(offer.parrainioReward ?? "");
-  const reverse = reverseBenefit(offer);
-  const reverseIsSimple = /^\d[\d\s.,]*\s*(?:€|%)$/.test(reverseRaw);
-  const reverseIsDistinct =
-    reverseIsSimple &&
-    Boolean(reverse) &&
-    (!benefit || !normalize(benefit).toLowerCase().includes(normalize(reverse).toLowerCase()));
+  // Le reversement est toujours nommé, sauf quand l'avantage annoncé est
+  // déjà le reversement lui-même (« 12,50 € reversés par Parrainio ») :
+  // la description ne répète alors pas le même montant deux fois.
+  const reversePart = /revers/i.test(benefit) ? "" : reverseClause(offer);
   const base = benefit
     ? `${prefix} ${offer.name} : ${lowerFirst(benefit)}.`
     : `${prefix} ${offer.name}.`;
-  const reversePart = reverseIsDistinct
-    ? isParrainReversal(offer.slug)
-      ? ` Le parrain reverse ${reverse} en plus.`
-      : ` Parrainio reverse ${reverse} en plus.`
-    : "";
-  if (hasCode(offer)) {
-    const codePhrase = offer.referralCodeBlock
+  const mechanism = hasCode(offer)
+    ? offer.referralCodeBlock
       ? "Code et numéro de contrat à saisir dans le devis."
-      : "Code à saisir pendant l'inscription.";
-    return fitDescription(
-      `${base}${reversePart} ${codePhrase} Conditions et délai sur Parrainio.`,
+      : "Code à saisir pendant l'inscription."
+    : canUseLink(offer)
+      ? "Le lien ouvre le parcours, sans code public."
+      : "Le lien se demande au parrain.";
+  const closing = canUseLink(offer) || hasCode(offer)
+    ? "Conditions et délai sur Parrainio."
+    : "Conditions et étapes sur Parrainio.";
+  // Budget de 160 caractères : on garde d'abord l'avantage et le
+  // reversement, puis le mécanisme, puis la clôture si elle tient encore.
+  const parts = [normalize(`${base}${reversePart ? ` ${reversePart}` : ""}`)];
+  if (`${parts[0]} ${mechanism}`.length <= 160) parts.push(mechanism);
+  if (`${parts.join(" ")} ${closing}`.length <= 160) parts.push(closing);
+  return fitDescription(parts.join(" "));
+}
+
+/**
+ * Garantit qu'une description issue d'un override nomme le reversement
+ * lorsqu'un formulaire de reverse existe pour l'offre.
+ */
+function ensureReverseMention(description: string, offer: Offer): string {
+  if (/revers/i.test(description)) return description;
+  const clause = reverseClause(offer);
+  if (!clause) return description;
+  const firstStop = description.indexOf(". ");
+  if (firstStop >= 0) {
+    const candidate = normalize(
+      `${description.slice(0, firstStop + 2)}${clause} ${description.slice(firstStop + 2)}`,
     );
+    if (candidate.length <= 160) return candidate;
   }
-  if (canUseLink(offer)) {
-    return fitDescription(
-      `${base}${reversePart} Le lien ouvre le parcours, sans code public. Conditions et délai sur Parrainio.`,
-    );
-  }
-  return fitDescription(
-    `${base}${reversePart} Le lien se demande au parrain. Conditions et étapes sur Parrainio.`,
-  );
+  const appended = normalize(`${description}${/[.!?]$/.test(description) ? "" : "."} ${clause}`);
+  if (appended.length <= 160) return appended;
+  return description;
 }
 
 function buildLead(offer: Offer): string {
@@ -727,13 +785,19 @@ function enforceH1(h1: string, offer: Offer): string {
   return `${expected} : ${detail}`;
 }
 
+/** Formulation harmonisée du préfixe : « Code parrainage » → « Code de parrainage ». */
+function harmonizeTitle(title: string): string {
+  return normalize(title).replace(/^(Code|Lien) parrainage\b/i, "$1 de parrainage");
+}
+
 /** Un title d'override reste utilisable s'il respecte la longueur et le mécanisme. */
 function enforceTitle(title: string, offer: Offer, h1: string): string {
   const clean = normalize(title);
   const mentionsForbiddenCode =
     !hasCode(offer) && /code promo|code parrainage|code de parrainage/i.test(clean);
   const hasKeyword = /parrainage|code|bienvenue|prime/i.test(clean);
-  const sameAsH1 = clean.toLowerCase() === h1.toLowerCase();
+  const sameAsH1 =
+    normalize(clean).toLowerCase() === normalize(normalize(h1).replace(/\u00a0/g, " ")).toLowerCase();
   if (clean.length > 0 && clean.length <= 60 && hasKeyword && !mentionsForbiddenCode && !sameAsH1) {
     return clean;
   }
@@ -754,7 +818,7 @@ export function buildOfferSeoRewrite(offer: Offer): OfferSeoRewrite {
   return {
     ...merged,
     h1,
-    title: keepAmountTogether(enforceTitle(merged.title, offer, h1)),
-    description: fitDescription(merged.description),
+    title: keepAmountTogether(enforceTitle(harmonizeTitle(merged.title), offer, h1)),
+    description: ensureReverseMention(fitDescription(merged.description), offer),
   };
 }

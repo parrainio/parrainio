@@ -11,6 +11,10 @@ import { applyVerifiedCorrections } from "@/lib/offerCorrections";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { adaptCampaignDeep } from "@/lib/offerCampaigns";
 import { offerSeoProfiles } from "@/data/offer-seo";
+import { lot22Profiles } from "@/data/offer-seo-batch20";
+import { lot21Profiles } from "@/data/offer-seo-batch19";
+import { lot20Profiles } from "@/data/offer-seo-batch18";
+import { lot19Profiles } from "@/data/offer-seo-batch17";
 import { lot18Profiles } from "@/data/offer-seo-batch16";
 import { lot02Profiles } from "@/data/offer-seo-batch2";
 import { lot05Profiles } from "@/data/offer-seo-batch3";
@@ -46,7 +50,7 @@ import OfferChangeAlert from "@/components/OfferChangeAlert";
 import FavoriteButton from "@/components/FavoriteButton";
 import OfferRewards from "@/components/OfferRewards";
 import OfferIllustration from "@/components/OfferIllustration";
-import { isParrainReversal } from "@/lib/reversalSource";
+import { h1NamesParrainio, isParrainReversal } from "@/lib/reversalSource";
 import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
 import ParrainioReverseRequest from "@/components/ParrainioReverseRequest";
 import OfferDelayNotice from "@/components/OfferDelayNotice";
@@ -88,6 +92,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       images: [OG_IMAGE],
     },
   };
+}
+
+function payerWording(text: string, slug: string) {
+  return h1NamesParrainio(slug) ? text.replace(/\bpar le parrain\b/gi, "par Parrainio") : text;
 }
 
 function HelloBankPromotionNotice({ promotion }: { promotion: ReturnType<typeof getHelloBankPromotion> }) {
@@ -184,7 +192,7 @@ export default async function OfferPage({
   };
   const featuredOfferSlugs = await getFeaturedOfferSlugsServer();
   const featuredOffers = getFeaturedOffers(featuredOfferSlugs);
-  const seoProfile = adaptCampaignDeep(lot18Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot17Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot16Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot15Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot14Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot13Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot12Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot11Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot10Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot09Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot08Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot07Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot06Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot05Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot02Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(offerSeoProfiles[offer.slug], offer.slug);
+  const seoProfile = adaptCampaignDeep(lot22Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot21Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot20Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot19Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot18Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot17Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot16Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot15Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot14Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot13Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot12Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot11Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot10Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot09Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot08Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot07Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot06Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot05Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot02Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(offerSeoProfiles[offer.slug], offer.slug);
   const parrainOnlyReward = /pour le parrain|au parrain/i.test(offer.partnerReward ?? "");
   // FAQPage (JSON-LD) : la MÊME donnée `faq` que le rendu visible ci-dessous
   // (seoProfile.faq) — aucune duplication de texte, aucune réécriture.
@@ -291,7 +299,7 @@ export default async function OfferPage({
                     <li><b>01</b><span><strong>{offer.referralCodeBlock ? offer.referralCodeBlock.stepTitle : referralUrl ? "OUVREZ LE LIEN" : offer.referralCode ? "COPIEZ LE CODE" : "DEMANDEZ LE LIEN"}</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.stepHint : referralUrl ? "Commencez le parcours depuis le lien de cette fiche." : offer.referralCode ? "Utilisez le code indiqué dans le parcours du partenaire." : "Demandez les modalités avant de commencer."}</small></span></li>
                     <li><b>02</b><span><strong>INSCRIVEZ-VOUS</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.signupHint : offer.referralCode ? "Suivez le parcours et saisissez le code demandé par le partenaire." : "Continuez le parcours commencé depuis le lien."}</small></span></li>
                     <li><b>03</b><span><strong>VALIDEZ VOTRE COMPTE</strong><small>Réalisez les conditions de l&apos;offre.</small></span></li>
-                    <li><b>04</b><span><strong>{offer.parrainioReward ? (isParrainReversal(offer.slug) ? "CONFIRMEZ AVEC LE PARRAIN" : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : "ATTENDEZ LE VERSEMENT PARTENAIRE"}</strong></span></li>
+                    <li><b>04</b><span><strong>{offer.parrainioReward ? (isParrainReversal(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : "ATTENDEZ LE VERSEMENT PARTENAIRE"}</strong></span></li>
                   </ol>
                 </div>}
               </div>
@@ -419,7 +427,7 @@ export default async function OfferPage({
                   <section className={styles.seoEssential} aria-labelledby={`${offer.slug}-essential`}>
                     <h2 id={`${offer.slug}-essential`}>Conditions essentielles</h2>
                     <ul className={styles.seoList}>
-                      {offer.conditions.slice(0, 6).map((item) => <li key={item}>{item}</li>)}
+                      {offer.conditions.slice(0, 6).map((item) => <li key={item}>{payerWording(item, offer.slug)}</li>)}
                     </ul>
                   </section>
                 </section>
@@ -429,7 +437,7 @@ export default async function OfferPage({
                   {seoProfile.conditions?.length ? (
                     <section className={styles.seoEssential} aria-labelledby={`${offer.slug}-essential`}>
                       <h2 id={`${offer.slug}-essential`}>Conditions essentielles</h2>
-                      <ul className={styles.seoList}>{seoProfile.conditions.slice(0, 6).map((item) => <li key={item}>{item}</li>)}</ul>
+                      <ul className={styles.seoList}>{seoProfile.conditions.slice(0, 6).map((item) => <li key={item}>{payerWording(item, offer.slug)}</li>)}</ul>
                     </section>
                   ) : null}
                   {offer.slug === "l-by-lcl" && (

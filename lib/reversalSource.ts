@@ -21,6 +21,20 @@ export const PARRAIN_REVERSAL_SLUGS = new Set<string>([
   "scramble",
 ]);
 
+/** H1 validés le 13/12/2026 : le payeur affiché est Parrainio, le reste du
+ * libellé et le bloc de reversement ne changent pas. */
+export const PARRAINIO_H1_SLUGS = new Set<string>([
+  "maisons-pierre",
+  "housebase",
+  "atland",
+  "duret",
+  "sedelka",
+]);
+
 export function isParrainReversal(slug: string): boolean {
   return PARRAIN_REVERSAL_SLUGS.has(slug);
+}
+
+export function h1NamesParrainio(slug: string): boolean {
+  return PARRAINIO_H1_SLUGS.has(slug);
 }

@@ -8,7 +8,7 @@
  * égal au reversement personnel Super-Parrain, sans calcul ni plafond. Les
  * offres sans reversement portent parrainioReward: null (aucun bloc affiché).
  *
- * Condate et Trèfle immobilier : la prime parrain retenue est celle de
+ * Condate et Trèfle Immobilier : la prime parrain retenue est celle de
  * l'annonce Super-Parrain. La valeur de la page officielle est conservée dans
  * un bloc « Note de vérification » distinct (`verificationNote`), rendu sur la
  * fiche, sans mélange des deux montants.
@@ -1167,7 +1167,7 @@ export const superParrainBatch19Offers: Offer[] = [
   },
   {
     slug: "trefle-immobilier",
-    name: "Trèfle immobilier",
+    name: "Trèfle Immobilier",
     category: "Immobilier",
     categoryGroup: "Immobilier",
     bonus: "Aucun",
@@ -1177,7 +1177,7 @@ export const superParrainBatch19Offers: Offer[] = [
     referralCode: null,
     referralLink: null,
     officialWebsiteUrl: null,
-    description: "Programme de parrainage Trèfle immobilier (Immobilier). Pour le filleul : Aucun. Pour le parrain : 300 € après la vente du bien (annonce Super-Parrain). Les modalités de parrainage sont précisées sur cette fiche. Le parrain reverse au filleul 500 €, montant identique à celui affiché sur Super-Parrain.",
+    description: "Programme de parrainage Trèfle Immobilier (Immobilier). Pour le filleul : Aucun. Pour le parrain : 300 € après la vente du bien (annonce Super-Parrain). Les modalités de parrainage sont précisées sur cette fiche. Le parrain reverse au filleul 500 €, montant identique à celui affiché sur Super-Parrain.",
     verificationNote: "La page officielle du programme indique 800 € pour un mandat de vente réalisé par le filleul. La prime parrain retenue pour cette offre est celle de l'annonce Super-Parrain : 300 € après la vente du bien.",
     color: "#665b50",
     logoLetter: "T",

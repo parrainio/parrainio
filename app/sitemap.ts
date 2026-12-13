@@ -5,6 +5,10 @@ import {
   offerSeoProfiles,
   type OfferSeoProfile,
 } from "@/data/offer-seo";
+import { lot22Profiles } from "@/data/offer-seo-batch20";
+import { lot21Profiles } from "@/data/offer-seo-batch19";
+import { lot20Profiles } from "@/data/offer-seo-batch18";
+import { lot19Profiles } from "@/data/offer-seo-batch17";
 import { lot18Profiles } from "@/data/offer-seo-batch16";
 import { lot02Profiles } from "@/data/offer-seo-batch2";
 import { lot05Profiles } from "@/data/offer-seo-batch3";
@@ -30,6 +34,10 @@ export const revalidate = 300;
 
 function resolveOfferSeoProfile(slug: string): OfferSeoProfile | undefined {
   return (
+    lot22Profiles[slug] ??
+    lot21Profiles[slug] ??
+    lot20Profiles[slug] ??
+    lot19Profiles[slug] ??
     lot18Profiles[slug] ??
     lot17Profiles[slug] ??
     lot16Profiles[slug] ??
@@ -53,6 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/offres`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/offres-boostees`, changeFrequency: "weekly", priority: 0.6 },
     ...CATEGORY_HUBS.map((hub) => ({
       url: `${SITE_URL}/categories/${hub.slug}`,
       changeFrequency: "weekly" as const,

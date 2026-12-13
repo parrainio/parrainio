@@ -1,7 +1,7 @@
 import type { Offer } from "@/data/offers";
 import { getReverseAmount } from "@/data/offers";
-import { isParrainReversal } from "@/lib/reversalSource";
 import { formatProductNames } from "@/lib/productNames";
+import { h1NamesParrainio } from "@/lib/reversalSource";
 import Link from "next/link";
 import styles from "./OfferRewards.module.css";
 
@@ -43,16 +43,12 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
   const showPartner = EXPLICIT_ZERO.test(partner)
     ? !showParrainio
     : partner !== "" && !ABSENT_PARTNER.test(partner);
-  const parrainReversal = isParrainReversal(offer.slug);
   const partnerLabel = /pour le parrain|au parrain/i.test(partner) ? "LE PARRAIN REÇOIT" : "VOUS GAGNEZ";
-  const reverseLabel = parrainReversal
-    ? "LE PARRAIN REVERSE EN PLUS"
-    : offer.isCampaignBoosted
-      ? "50 % DE NOTRE COMMISSION REVERSÉE · DURÉE LIMITÉE"
-      : "PARRAINIO REVERSE EN PLUS";
+  const reverseLabel = offer.isCampaignBoosted
+    ? "50 % DE NOTRE COMMISSION REVERSÉE · DURÉE LIMITÉE"
+    : "PARRAINIO REVERSE EN PLUS";
   const canRequestReverse =
     showParrainio &&
-    !parrainReversal &&
     !EXPLICIT_ZERO.test(parrainio) &&
     !/^(?:non communiqué|voir l'offre)$/i.test(parrainio) &&
     !/^aucun(?:e)?(?:\s+reversement)?(?:\s+parrainio(?:\s+bonus)?)?(?:\s+pour\s+cette\s+offre)?$/i.test(parrainio);
@@ -69,7 +65,7 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
         <div className={`${styles.parrainio} ${offer.isCampaignBoosted ? styles.boosted : ""}`}>
           <span>{reverseLabel}</span>
           <div className={styles.reverseAmountRow}>
-            <strong>{formatProductNames(getReverseAmount(offer as Offer))}</strong>
+            <strong>{formatProductNames(getReverseAmount(offer as Offer)).replace(/par le parrain/i, h1NamesParrainio(offer.slug) ? "par Parrainio" : "par le parrain")}</strong>
             {canRequestReverse ? (
               <Link href={`/demander-ma-reverse/${offer.slug}`} className={styles.reverseRequest}>
                 Demander ma reverse →

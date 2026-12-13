@@ -7,10 +7,22 @@
     }
   },
   "fdj-francaise-des-jeux": {
-    "offerStatus": { "from": "active", "to": "terminated" },
-    "partnerReward": { "from": "10 €", "to": "Parrainage terminé (campagne de juin-juillet 2026)" },
-    "parrainioReward": { "from": "2,50 €", "to": null },
-    "referralLink": { "from": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain", "to": null }
+    "offerStatus": {
+      "from": "active",
+      "to": "terminated"
+    },
+    "partnerReward": {
+      "from": "10 €",
+      "to": "Parrainage terminé (campagne de juin-juillet 2026)"
+    },
+    "parrainioReward": {
+      "from": "2,50 €",
+      "to": null
+    },
+    "referralLink": {
+      "from": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain",
+      "to": null
+    }
   },
   "unibet": {
     "partnerReward": {
@@ -19,11 +31,26 @@
     }
   },
   "parions-sport": {
-    "name": { "from": "FDJ - française des jeux", "to": "Parions Sport" },
-    "referralCode": { "from": "https", "to": null },
-    "referralLink": { "from": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain", "to": null },
-    "offerStatus": { "from": "active", "to": "terminated" },
-    "partnerReward": { "from": "10 € offerts", "to": "Parrainage terminé (mars 2026)" }
+    "name": {
+      "from": "FDJ - française des jeux",
+      "to": "Parions Sport"
+    },
+    "referralCode": {
+      "from": "https",
+      "to": null
+    },
+    "referralLink": {
+      "from": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain",
+      "to": null
+    },
+    "offerStatus": {
+      "from": "active",
+      "to": "terminated"
+    },
+    "partnerReward": {
+      "from": "10 € offerts",
+      "to": "Parrainage terminé (mars 2026)"
+    }
   },
   "direct-assurance": {
     "partnerReward": {
@@ -42,26 +69,35 @@
     }
   },
   "swissborg": {
-    "referralCode": {
-      "from": "SWISSBORG",
-      "to": null
+    "parrainioReward": {
+      "from": [
+        "50 % de ma prime (entre 0,50 € et 25 € selon la prime)",
+        "50 % de ma prime"
+      ],
+      "to": "25 % de ma prime (entre 0,25 € et 12,50 € selon la prime)"
     }
   },
   "phenix": {
     "partnerReward": {
       "from": "0,50 € sur votre premier panier anti-gaspi",
-      "to": "1 € en points pour le filleul (0,50\u00a0€ pour le parrain)"
+      "to": "1 € en points pour le filleul (0,50 € pour le parrain)"
     }
   },
   "hello-bank": {
     "partnerReward": {
-      "from": ["Jusqu'à 310€ offerts", "Jusqu'à 330€ offerts"],
+      "from": [
+        "Jusqu'à 310€ offerts",
+        "Jusqu'à 330€ offerts"
+      ],
       "to": "Jusqu'à 330 € offerts"
     }
   },
   "boursobank": {
     "partnerReward": {
-      "from": ["Jusqu'à 300€", "Jusqu'à 260€"],
+      "from": [
+        "Jusqu'à 300€",
+        "Jusqu'à 260€"
+      ],
       "to": "Jusqu'à 300 €"
     }
   },
@@ -71,7 +107,10 @@
       "to": "Aucun avantage filleul"
     },
     "parrainioReward": {
-      "from": ["Jusqu'à 100€ (50% de ma prime)", "40€"],
+      "from": [
+        "Jusqu'à 100€ (50% de ma prime)",
+        "40€"
+      ],
       "to": "40 €"
     }
   },
@@ -109,13 +148,20 @@
   },
   "betsson": {
     "partnerReward": {
-      "from": ["10€ offerts + 1er paris remboursé jusqu'à 100€ en freebets si perdant", "10€  offerts + 1er paris remboursé jusqu'à 100€ en freebets si perdant"],
+      "from": [
+        "10€ offerts + 1er paris remboursé jusqu'à 100€ en freebets si perdant",
+        "10€  offerts + 1er paris remboursé jusqu'à 100€ en freebets si perdant"
+      ],
       "to": "10 € offerts + premier pari remboursé jusqu'à 100 € en freebets s'il est perdant"
     }
   },
   "honeygain": {
     "partnerReward": {
-      "from": ["Voir l'offre", "Aucun", ""],
+      "from": [
+        "Voir l'offre",
+        "Aucun",
+        ""
+      ],
       "to": "3 $ à l'inscription"
     },
     "verificationNote": {
@@ -125,7 +171,11 @@
   },
   "actalia": {
     "partnerReward": {
-      "from": ["Aucun", "Voir l'offre", ""],
+      "from": [
+        "Aucun",
+        "Voir l'offre",
+        ""
+      ],
       "to": "Bon d'achat pour le parrain"
     },
     "verificationNote": {
@@ -135,7 +185,11 @@
   },
   "instant-gaming": {
     "partnerReward": {
-      "from": ["", "Aucun", "Voir l'offre"],
+      "from": [
+        "",
+        "Aucun",
+        "Voir l'offre"
+      ],
       "to": "Commissions pour le parrain"
     },
     "parrainioReward": {
@@ -153,12 +207,32 @@
       "to": null
     },
     "partnerReward": {
-      "from": ["10 € à 500€", "10€ à 500€", "de 10 € à 500 €", "de 10 € à 500€"],
+      "from": [
+        "10 € à 500€",
+        "10€ à 500€",
+        "de 10 € à 500 €",
+        "de 10 € à 500€"
+      ],
       "to": "10 €"
     },
     "parrainioReward": {
       "from": "2,50 € à 300€",
       "to": "2,50 €"
+    }
+  },
+  "hostinger": {
+    "parrainioReward": {
+      "from": [
+        "50 % de ma prime (environ 20 € actuellement)",
+        "50 % de ma prime"
+      ],
+      "to": "25 % de ma prime (environ 10 € actuellement)"
+    }
+  },
+  "revolut-business": {
+    "parrainioReward": {
+      "from": "150 €",
+      "to": "100 €"
     }
   }
 }

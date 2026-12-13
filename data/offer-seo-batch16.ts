@@ -209,7 +209,7 @@ function buildSeoProfile(
         answer: "L'annonce indique 10 paiements par carte sans dépôt initial. Le complément mobilité suppose également que le transfert bancaire soit réalisé et validé.",
       },
       {
-        question: "Quand les primes sont-elles versées ?",
+        question: "Quand BNP Paribas verse-t-elle la prime de parrainage ?",
         answer: "Le versement intervient après la réalisation des opérations et leur validation par BNP Paribas.",
       },
       {

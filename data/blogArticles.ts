@@ -2595,7 +2595,7 @@ export const blogArticles: BlogArticle[] = [
         ],
       },
       "Un même parcours peut donc produire trois gains de nature différente. À titre purement illustratif : 6 € de cashback sur un achat, 10 € de bonus de bienvenue après validation du parrainage et 5 € de reversement Parrainio. Ces montants ne correspondent à aucune offre réelle : ils montrent seulement que les mécanismes s'additionnent lorsqu'ils sont prévus par les conditions, et se neutralisent lorsque l'un exclut l'autre.",
-      "Pour comprendre la logique du site et la place du reversement, consultez [comment fonctionne Parrainio](/comment-ca-marche) et parcourez [les offres du catalogue](/offres). Chaque fiche indique ce qui relève du partenaire, du parrainage et du reversement.",
+      "Pour comprendre la logique du site et la place du reversement, consultez [comment fonctionne Parrainio](/pourquoi-parrainio) et parcourez [les offres du catalogue](/offres). Chaque fiche indique ce qui relève du partenaire, du parrainage et du reversement.",
 
       { type: "h2", text: "Exemple chiffré : quel cashback sur un budget de 600 € ?" },
       "Pour rendre les ordres de grandeur concrets, prenons un budget cadeaux de 600 € réparti sur cinq univers. Les taux ci-dessous sont fictifs et servent uniquement à illustrer le calcul : ils ne reproduisent aucun taux réel constaté chez un marchand.",
