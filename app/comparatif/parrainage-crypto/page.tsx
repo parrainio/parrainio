@@ -7,6 +7,8 @@ import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
+import EditorialLinks from "@/components/EditorialLinks";
+import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
 
 export const metadata: Metadata = {
   title: "Code parrainage crypto : comparatif et risques",
@@ -521,6 +523,15 @@ export default async function ComparatifParrainageCryptoPage() {
           </div>
         </div>
       </section>
+
+      <EditorialLinks
+        contained
+        eyebrow="Pour aller plus loin"
+        title="Les guides pour affiner votre choix"
+        intro="Le fonctionnement du parrainage crypto et les risques à vérifier."
+        guides={getCategoryEditorialLinks("Investissement & Crypto").guides.slice(0, 2)}
+        categoryLink={{ href: "/categories/investissement-crypto", label: "Toutes les offres Investissement & Crypto" }}
+      />
 
       {/* FOOTER */}
       <footer className={styles.footer}>

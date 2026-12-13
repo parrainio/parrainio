@@ -13,12 +13,16 @@ import CookieSettingsLink from "@/components/CookieSettingsLink";
 import OfferRewards from "@/components/OfferRewards";
 import type { CategoryHubContent } from "@/lib/categoryHubs";
 import { HUB_ILLUSTRATIONS } from "@/lib/categoryHubs";
+import type { EditorialSelection } from "@/lib/editorialLinks";
+import EditorialLinks from "@/components/EditorialLinks";
+import CategoryComparisonTable from "@/components/CategoryComparisonTable";
 import { SITE_URL } from "@/lib/siteUrl";
 import styles from "../page.module.css";
 
 type CategoryHubProps = {
   hub: CategoryHubContent;
   offers: Offer[];
+  editorial: EditorialSelection;
   campaignActive: boolean;
 };
 
@@ -69,7 +73,12 @@ function EditorialParagraph({ text }: { text: string }) {
   );
 }
 
-export default function CategoryHub({ hub, offers, campaignActive }: CategoryHubProps) {
+export default function CategoryHub({
+  hub,
+  offers,
+  editorial,
+  campaignActive,
+}: CategoryHubProps) {
   const [search, setSearch] = useState("");
   const filteredOffers = useMemo(() => {
     const query = normalizeOfferSearch(search);
@@ -235,6 +244,8 @@ export default function CategoryHub({ hub, offers, campaignActive }: CategoryHub
             </div>
           )}
 
+          <CategoryComparisonTable offers={offers} groupLabel={hub.group} />
+
           <div className={styles.catalogLinks}>
             <Link href="/offres" className={styles.ctaButton}>
               Voir toutes les offres de parrainage
@@ -280,6 +291,24 @@ export default function CategoryHub({ hub, offers, campaignActive }: CategoryHub
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* RESSOURCES ÉDITORIALES — guides et comparateur de l'univers */}
+      <section className={styles.editorialSection}>
+        <div className={styles.container}>
+          <EditorialLinks
+            eyebrow="Ressources de la catégorie"
+            title="Comparer et approfondir"
+            intro={
+              editorial.comparator
+                ? `Les guides et le comparatif qui complètent les offres ${hub.group.toLowerCase()}.`
+                : `Les guides qui complètent les offres ${hub.group.toLowerCase()}.`
+            }
+            guides={editorial.guides}
+            comparator={editorial.comparator}
+            categoryLink={{ href: "/blog", label: "Tous les guides Parrainio" }}
+          />
         </div>
       </section>
 

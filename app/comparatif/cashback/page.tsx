@@ -7,6 +7,8 @@ import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
+import EditorialLinks from "@/components/EditorialLinks";
+import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
 
 export const metadata: Metadata = {
   title: "Code promo cashback : comparatif iGraal, Poulpeo…",
@@ -472,6 +474,15 @@ export default async function ComparatifCashbackPage() {
           </div>
         </div>
       </section>
+
+      <EditorialLinks
+        contained
+        eyebrow="Pour aller plus loin"
+        title="Les guides pour affiner votre choix"
+        intro="Le cashback, les cartes cadeaux et les pièges à éviter, expliqués simplement."
+        guides={getCategoryEditorialLinks("Cashback").guides.slice(0, 2)}
+        categoryLink={{ href: "/categories/cashback", label: "Toutes les offres Cashback" }}
+      />
 
       {/* FOOTER */}
       <footer className={styles.footer}>

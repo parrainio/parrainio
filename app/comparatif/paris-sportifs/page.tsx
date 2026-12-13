@@ -7,6 +7,8 @@ import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
+import EditorialLinks from "@/components/EditorialLinks";
+import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
 
 export const metadata: Metadata = {
   title: "Code parrainage paris sportifs : comparatif 2026",
@@ -492,6 +494,15 @@ export default async function ComparatifParisSportifsPage() {
           </div>
         </div>
       </section>
+
+      <EditorialLinks
+        contained
+        eyebrow="Pour aller plus loin"
+        title="Les guides pour affiner votre choix"
+        intro="Le freebet et les conditions de retrait expliqués avant de choisir une offre."
+        guides={getCategoryEditorialLinks("Jeux & Paris").guides.slice(0, 2)}
+        categoryLink={{ href: "/categories/jeux-paris", label: "Toutes les offres Jeux & Paris" }}
+      />
 
       {/* FOOTER */}
       <footer className={styles.footer}>

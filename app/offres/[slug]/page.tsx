@@ -31,6 +31,8 @@ import { lot15Profiles } from "@/data/offer-seo-batch13";
 import { lot16Profiles } from "@/data/offer-seo-batch14";
 import { lot17Profiles } from "@/data/offer-seo-batch15";
 import { getRelatedOffers } from "@/lib/relatedOffers";
+import { getOfferEditorialLinks } from "@/lib/editorialLinks";
+import EditorialLinks from "@/components/EditorialLinks";
 import { getCategoryHubForGroup } from "@/lib/categoryHubs";
 import { observatoire } from "@/lib/observatoireConditions";
 import { getRetourTerrain } from "@/lib/experienceTerrain";
@@ -193,6 +195,7 @@ export default async function OfferPage({
   const featuredOfferSlugs = await getFeaturedOfferSlugsServer();
   const featuredOffers = getFeaturedOffers(featuredOfferSlugs);
   const seoProfile = adaptCampaignDeep(lot22Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot21Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot20Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot19Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot18Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot17Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot16Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot15Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot14Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot13Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot12Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot11Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot10Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot09Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot08Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot07Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot06Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot05Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot02Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(offerSeoProfiles[offer.slug], offer.slug);
+  const editorialLinks = getOfferEditorialLinks(offer);
   const parrainOnlyReward = /pour le parrain|au parrain/i.test(offer.partnerReward ?? "");
   // FAQPage (JSON-LD) : la MÊME donnée `faq` que le rendu visible ci-dessous
   // (seoProfile.faq) — aucune duplication de texte, aucune réécriture.
@@ -574,6 +577,13 @@ export default async function OfferPage({
                   )}
                 </section>
               )}
+
+              <EditorialLinks
+                title="Pour aller plus loin"
+                intro="Vérifiez les conditions, les délais et les alternatives avant de commencer."
+                guides={editorialLinks.guides}
+                comparator={editorialLinks.comparator}
+              />
 
               {/* Related offers */}
               {relatedOffers.length > 0 && (

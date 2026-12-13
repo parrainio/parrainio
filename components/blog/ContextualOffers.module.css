@@ -100,6 +100,29 @@
   text-underline-offset: 3px;
 }
 
+.contextLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid #e4ece5;
+}
+
+.contextLink {
+  color: #4d7b6b;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.contextLink:hover {
+  color: #075846;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ── Desktop : sidebar 280px, sticky ─────────────────────────── */
 @media (min-width: 941px) {
   .module {

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { CATEGORY_HUBS, getCategoryHub } from "@/lib/categoryHubs";
 import { getCategoryHubOffers } from "@/lib/categoryHubOffers";
+import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
 import { SITE_URL } from "@/lib/siteUrl";
 import { OG_IMAGE } from "@/lib/ogImage";
 import CategoryHub from "./CategoryHub";
@@ -53,7 +54,15 @@ export default async function CategoryHubPage({ params }: HubParams) {
     getCategoryHubOffers(hub.group),
     getActiveBoostedCampaign(),
   ]);
-  return <CategoryHub hub={hub} offers={offers} campaignActive={Boolean(campaign)} />;
+  const editorial = getCategoryEditorialLinks(hub.group);
+  return (
+    <CategoryHub
+      hub={hub}
+      offers={offers}
+      editorial={editorial}
+      campaignActive={Boolean(campaign)}
+    />
+  );
 }
 
 function CategoryHubNotFound() {

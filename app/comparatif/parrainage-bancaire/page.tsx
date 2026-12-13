@@ -9,6 +9,8 @@ import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
 import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
+import EditorialLinks from "@/components/EditorialLinks";
+import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
 
 export const metadata: Metadata = {
   title: "Comparatif parrainage bancaire 2026 : primes et codes",
@@ -498,6 +500,15 @@ export default async function ComparatifParrainageBancairePage() {
           </div>
         </div>
       </section>
+
+      <EditorialLinks
+        contained
+        eyebrow="Pour aller plus loin"
+        title="Les guides pour affiner votre choix"
+        intro="Les conditions, les délais et le changement de banque expliqués en détail."
+        guides={getCategoryEditorialLinks("Banque & Finance").guides.slice(0, 2)}
+        categoryLink={{ href: "/categories/banque-finance", label: "Toutes les offres Banque & Finance" }}
+      />
 
       {/* FOOTER */}
       <footer className={styles.footer}>

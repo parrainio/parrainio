@@ -428,6 +428,12 @@
   line-height: 1.55;
 }
 
+/* Ressources éditoriales du hub */
+.editorialSection {
+  padding: 0 0 64px;
+  background: #fffdfa;
+}
+
 /* =========================
    AUTRES CATÉGORIES
 ========================= */
@@ -771,6 +777,10 @@
   }
 
   .guideSection {
+    padding-bottom: 44px;
+  }
+
+  .editorialSection {
     padding-bottom: 44px;
   }
 

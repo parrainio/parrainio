@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
+import EditorialLinks from "@/components/EditorialLinks";
+import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import EsimComparison from "./EsimComparison";
@@ -209,6 +211,15 @@ export default function ComparatifEsimPage() {
           </div>
         </div>
       </section>
+      <EditorialLinks
+        contained
+        eyebrow="Pour aller plus loin"
+        title="Les guides pour affiner votre choix"
+        intro="Codes promo, codes de parrainage et vérification des offres : les bases utiles avant de commander."
+        guides={getCategoryEditorialLinks("Voyage & Mobilité").guides.slice(0, 2)}
+        categoryLink={{ href: "/categories/voyage-mobilite", label: "Toutes les offres Voyage & Mobilité" }}
+      />
+
       <SiteFooter />
     </main>
   );

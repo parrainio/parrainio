@@ -18,6 +18,7 @@ import {
   relatedBlogArticles,
 } from "@/lib/blogRepository";
 import { getBlogOfferContext } from "@/lib/blogOffers";
+import { getArticleEditorialLinks } from "@/lib/editorialLinks";
 import ContextualOffers from "@/components/blog/ContextualOffers";
 import styles from "./page.module.css";
 import {
@@ -322,6 +323,12 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
 
   const related = relatedBlogArticles(articles, article);
   const offerContext = await getBlogOfferContext(article.slug);
+  const editorialContext = getArticleEditorialLinks(article.slug);
+  const contextModule =
+    offerContext ??
+    (editorialContext.category || editorialContext.comparator
+      ? { label: "Pour aller plus loin", offers: [] }
+      : null);
   const faq = extractFaq(article.body);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -423,14 +430,26 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
         <div className={`${styles.container} ${styles.articleLayout}`}>
           <div className={styles.articleCol}>
             <div className={styles.mobileOffers}>
-              {offerContext && <ContextualOffers context={offerContext} />}
+              {contextModule && (
+                <ContextualOffers
+                  context={contextModule}
+                  category={editorialContext.category}
+                  comparator={editorialContext.comparator}
+                />
+              )}
             </div>
             <article className={styles.articleBody}>
               <ArticleBody blocks={article.body} />
             </article>
           </div>
           <div className={styles.sidebarCol}>
-            {offerContext && <ContextualOffers context={offerContext} />}
+            {contextModule && (
+              <ContextualOffers
+                context={contextModule}
+                category={editorialContext.category}
+                comparator={editorialContext.comparator}
+              />
+            )}
           </div>
         </div>
       </section>
