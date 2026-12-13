@@ -21,6 +21,7 @@ export type OfferOverride = {
   description?: string;
   partnerReward?: string;
   parrainioReward?: string | null;
+  verificationNote?: string | null;
   referralCode?: string | null;
   referralLink?: string | null;
   offerStatus?: "active" | "terminated";
@@ -152,6 +153,7 @@ export function mergeOfferRecord(
     bonus: override.partnerReward ?? seed.bonus,
     partnerBonusLabel: override.partnerReward ?? seed.partnerBonusLabel,
     parrainioReward: keepExisting(override.parrainioReward, seed.parrainioReward),
+    verificationNote: override.verificationNote ?? seed.verificationNote ?? null,
     referralCode: code.value,
     referralLink: link.value,
     offerStatus: override.offerStatus ?? seed.offerStatus ?? "active",
@@ -201,9 +203,14 @@ export async function getManagedOffers(): Promise<ManagedOffer[]> {
     // Offre terminée : les valeurs historiques restent en base pour l'archive,
     // mais aucune prime ni aucun libellé de prime ne doit être affiché comme
     // disponible, même si l'admin KV contient encore une ancienne campagne.
+    // Le libellé de fin est conservé s'il est déjà daté (FDJ, Parions Sport) ;
+    // sinon un libellé générique évite d'attribuer une date erronée.
+    const terminatedLabel = /termin[ée]/i.test(corrected.partnerReward)
+      ? corrected.partnerReward
+      : "Parrainage terminé";
     return {
       ...corrected,
-      partnerReward: "Parrainage terminé (mars 2026)",
+      partnerReward: terminatedLabel,
       bonus: "Offre terminée",
       partnerBonusLabel: "Offre terminée",
     };

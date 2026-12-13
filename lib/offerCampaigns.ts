@@ -21,11 +21,11 @@ const RULES: Record<string, CampaignRule> = {
     replacements: [
       {
         from: "L'annonce indique une validité jusqu'au 26 novembre 2026.",
-        to: "L'annonce indiquait une validité jusqu'au 26 novembre 2026 ; cette campagne est terminée, vérifiez la campagne en cours avant de vous inscrire.",
+        to: "L'ancienne campagne se terminait le 26 novembre 2026 ; une nouvelle campagne BNP Paribas est en cours jusqu'au 4 janvier 2027, avec le même plafond de 160 €.",
       },
       {
         from: "L'annonce du parrain indique une validité jusqu'au 26 novembre 2026.",
-        to: "L'annonce du parrain indiquait une validité jusqu'au 26 novembre 2026 ; cette campagne est terminée, vérifiez la campagne en cours avant de vous inscrire.",
+        to: "L'ancienne campagne du parrain se terminait le 26 novembre 2026 ; une nouvelle campagne est en cours jusqu'au 4 janvier 2027, avec le même plafond de 160 €.",
       },
     ],
   },

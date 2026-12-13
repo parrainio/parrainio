@@ -45,6 +45,7 @@ import OfferChangeAlert from "@/components/OfferChangeAlert";
 import FavoriteButton from "@/components/FavoriteButton";
 import OfferRewards from "@/components/OfferRewards";
 import OfferIllustration from "@/components/OfferIllustration";
+import { isParrainReversal } from "@/lib/reversalSource";
 import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
 import ParrainioReverseRequest from "@/components/ParrainioReverseRequest";
 import OfferDelayNotice from "@/components/OfferDelayNotice";
@@ -54,30 +55,23 @@ import styles from "./page.module.css";
 // le montant Hello bank! à la frontière de sa campagne temporelle.
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const offer = await getManagedOffer(slug);
+  const managedOffer = await getManagedOffer(slug);
 
-  if (!offer) {
+  if (!managedOffer) {
     return {
       title: "Offre introuvable - Parrainio",
       description: "Cette offre de parrainage n'existe pas sur Parrainio.",
     };
   }
 
-  const profile =
-    adaptCampaignDeep(lot18Profiles[slug], slug) ??
-    adaptCampaignDeep(lot17Profiles[slug], slug) ?? adaptCampaignDeep(lot16Profiles[slug], slug) ??
-    adaptCampaignDeep(lot15Profiles[slug], slug) ??
-    adaptCampaignDeep(lot14Profiles[slug], slug) ?? adaptCampaignDeep(lot13Profiles[slug], slug) ?? adaptCampaignDeep(lot12Profiles[slug], slug) ?? adaptCampaignDeep(lot11Profiles[slug], slug) ?? adaptCampaignDeep(lot10Profiles[slug], slug) ?? adaptCampaignDeep(lot09Profiles[slug], slug) ?? adaptCampaignDeep(lot08Profiles[slug], slug) ?? adaptCampaignDeep(lot07Profiles[slug], slug) ?? adaptCampaignDeep(lot06Profiles[slug], slug) ?? adaptCampaignDeep(lot05Profiles[slug], slug) ?? adaptCampaignDeep(lot02Profiles[slug], slug) ?? adaptCampaignDeep(offerSeoProfiles[slug], slug);
-  const seoRewrite = buildOfferSeoRewrite(offer, profile);
-  const reward = offer.partnerReward;
-  const categoryName = offer.categoryGroup;
-  const referralAccess = offer.referralLink && offer.referralCode
-    ? "lien et code de parrainage"
-    : offer.referralLink
-      ? "lien de parrainage"
-      : offer.referralCode
-        ? "code de parrainage"
-        : "modalités de l'offre";
+  // Le title doit refléter exactement le montant affiché dans la fiche :
+  // campagne boostée et promotion Hello bank! sont appliquées ici aussi.
+  const helloBankPromotion = slug === "hello-bank" ? getHelloBankPromotion(new Date()) : null;
+  const baseOffer = slug === "hello-bank"
+    ? { ...managedOffer, parrainioReward: selectHelloBankParrainioReward(new Date()) }
+    : managedOffer;
+  const offer = await applyBoostedCampaignToOffer(baseOffer);
+  const seoRewrite = buildOfferSeoRewrite(offer);
 
   return {
     title: seoRewrite.title,
@@ -190,11 +184,12 @@ export default async function OfferPage({
   const featuredOfferSlugs = await getFeaturedOfferSlugsServer();
   const featuredOffers = getFeaturedOffers(featuredOfferSlugs);
   const seoProfile = adaptCampaignDeep(lot18Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot17Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot16Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot15Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot14Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot13Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot12Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot11Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot10Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot09Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot08Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot07Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot06Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot05Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot02Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(offerSeoProfiles[offer.slug], offer.slug);
+  const parrainOnlyReward = /pour le parrain|au parrain/i.test(offer.partnerReward ?? "");
   // FAQPage (JSON-LD) : la MÊME donnée `faq` que le rendu visible ci-dessous
   // (seoProfile.faq) — aucune duplication de texte, aucune réécriture.
   // Garde-fous : sans FAQ valide, aucun nœud FAQPage ; une question ou une
   // réponse vide est exclue plutôt que sérialisée invalide.
-  const seoRewrite = buildOfferSeoRewrite(offer, seoProfile);
+  const seoRewrite = buildOfferSeoRewrite(offer);
   const faqItems = (seoProfile?.faq ?? []).filter(
     (item) => item.question?.trim() && item.answer?.trim(),
   );
@@ -295,7 +290,7 @@ export default async function OfferPage({
                     <li><b>01</b><span><strong>{offer.referralCodeBlock ? offer.referralCodeBlock.stepTitle : referralUrl ? "OUVREZ LE LIEN" : offer.referralCode ? "COPIEZ LE CODE" : "DEMANDEZ LE LIEN"}</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.stepHint : referralUrl ? "Commencez le parcours depuis le lien de cette fiche." : offer.referralCode ? "Utilisez le code indiqué dans le parcours du partenaire." : "Demandez les modalités avant de commencer."}</small></span></li>
                     <li><b>02</b><span><strong>INSCRIVEZ-VOUS</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.signupHint : offer.referralCode ? "Suivez le parcours et saisissez le code demandé par le partenaire." : "Continuez le parcours commencé depuis le lien."}</small></span></li>
                     <li><b>03</b><span><strong>VALIDEZ VOTRE COMPTE</strong><small>Réalisez les conditions de l&apos;offre.</small></span></li>
-                    <li><b>04</b><span><strong>{offer.parrainioReward ? "DEMANDEZ VOTRE VERSEMENT" : "ATTENDEZ LE VERSEMENT PARTENAIRE"}</strong></span></li>
+                    <li><b>04</b><span><strong>{offer.parrainioReward ? (isParrainReversal(offer.slug) ? "CONFIRMEZ AVEC LE PARRAIN" : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : "ATTENDEZ LE VERSEMENT PARTENAIRE"}</strong></span></li>
                   </ol>
                 </div>}
               </div>
@@ -410,7 +405,7 @@ export default async function OfferPage({
                       </>
                     ) : null}
                   </div>
-                  {offer.parrainioReward && !isTerminated ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
+                  {offer.parrainioReward && !isTerminated && !isParrainReversal(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
                   {observatoireOffre || terrainOffre ? (
                     <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                   ) : null}
@@ -418,14 +413,24 @@ export default async function OfferPage({
                 </div>
               </div>
 
+              {!seoProfile && (offer.conditions?.length ?? 0) > 0 && (
+                <section className={styles.seoContent} aria-label={`Conditions de ${offer.name}`}>
+                  <section className={styles.seoEssential} aria-labelledby={`${offer.slug}-essential`}>
+                    <h2 id={`${offer.slug}-essential`}>Conditions essentielles</h2>
+                    <ul className={styles.seoList}>
+                      {offer.conditions.slice(0, 6).map((item) => <li key={item}>{item}</li>)}
+                    </ul>
+                  </section>
+                </section>
+              )}
               {seoProfile && (
                 <section className={styles.seoContent} aria-label={`Informations sur ${offer.name}`}>
-                  {seoProfile.conditions && (
+                  {seoProfile.conditions?.length ? (
                     <section className={styles.seoEssential} aria-labelledby={`${offer.slug}-essential`}>
                       <h2 id={`${offer.slug}-essential`}>Conditions essentielles</h2>
                       <ul className={styles.seoList}>{seoProfile.conditions.slice(0, 6).map((item) => <li key={item}>{item}</li>)}</ul>
                     </section>
-                  )}
+                  ) : null}
                   {offer.slug === "l-by-lcl" && (
                     <section className={styles.lclFormulaSection} aria-labelledby="l-by-lcl-formulas">
                       <div className={styles.lclFormulaHeading}>
@@ -481,7 +486,7 @@ export default async function OfferPage({
                       <div className={styles.lclImportantInfo}>
                         <h3>Informations importantes</h3>
                         <ul>
-                          <li>XL et XXL comportent un abonnement de 5 € par mois.</li>
+                          <li>La formule XL est à 5 €/mois et la XXL à 9 €/mois.</li>
                           <li>Il est possible de repasser vers l'offre gratuite après avoir reçu sa prime, selon les conditions applicables.</li>
                           <li>Le dépôt initial de 50 € est nécessaire pour valider définitivement l'ouverture du compte.</li>
                           <li>Le Livret Plus doit être souscrit depuis l'application L by LCL avec un dépôt d'au moins 10 €.</li>
@@ -505,7 +510,7 @@ export default async function OfferPage({
                       seoProfile.whyChoose,
                       seoProfile.audience ? { heading: `À qui s'adresse ${offer.name} ?`, paragraphs: [seoProfile.audience] } : undefined,
                       { heading: `Comment fonctionne le parrainage ${offer.name} ?`, paragraphs: [seoProfile.referralExplanation] },
-                      seoProfile.conditions ? { heading: "Conditions du parrainage", paragraphs: [seoProfile.conditions.join(" ")] } : undefined,
+                      seoProfile.conditions?.length ? { heading: "Conditions du parrainage", paragraphs: [seoProfile.conditions.join(" ")] } : undefined,
                     ].filter((section): section is { heading: string; paragraphs: string[] } => Boolean(section)).map((section) => (
                       <details className={styles.seoAccordion} key={section.heading}>
                         <summary>{section.heading}</summary>
@@ -739,7 +744,7 @@ export default async function OfferPage({
                     </>
                   ) : null}
                 </div>
-                {offer.parrainioReward && !isTerminated ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
+                {offer.parrainioReward && !isTerminated && !isParrainReversal(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
                 {observatoireOffre || terrainOffre ? (
                   <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                 ) : null}

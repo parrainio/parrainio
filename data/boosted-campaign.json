@@ -15,7 +15,7 @@
   "offers": {
     "boursobank": {
       "parrainioReward": "75 €",
-      "partnerReward": "Jusqu'à 260€"
+      "partnerReward": "Jusqu'à 300 €"
     },
     "kraken": {
       "parrainioReward": "15 €",
@@ -23,7 +23,7 @@
     },
     "n26": {
       "parrainioReward": "12,50 €",
-      "partnerReward": "0 €"
+      "partnerReward": "Aucun avantage filleul"
     },
     "etoro": {
       "parrainioReward": "42 €",
@@ -31,13 +31,13 @@
     },
     "assurancevie-com": {
       "parrainioReward": "50 €",
-      "partnerReward": "50€ offerts"
+      "partnerReward": "50 € offerts"
     }
   },
   "regularRewards": {
     "boursobank": {
       "parrainioReward": "15 €",
-      "partnerReward": "Jusqu'à 160€"
+      "partnerReward": "Jusqu'à 180 €"
     },
     "kraken": {
       "parrainioReward": "7,50 €",
@@ -45,7 +45,7 @@
     },
     "n26": {
       "parrainioReward": "0,25 €",
-      "partnerReward": "0 €"
+      "partnerReward": "Aucun avantage filleul"
     },
     "etoro": {
       "parrainioReward": "40 €",
@@ -53,7 +53,7 @@
     },
     "assurancevie-com": {
       "parrainioReward": "25 €",
-      "partnerReward": "50€ offerts"
+      "partnerReward": "50 € offerts"
     }
   }
 }

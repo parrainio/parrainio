@@ -6,15 +6,11 @@
       "to": "20 €"
     }
   },
-  "fdj-francaise-des-jeux": {
-    "partnerReward": {
-      "from": "10 €",
-      "to": "Parrainage terminé (campagne de juin-juillet 2026)"
-    },
-    "parrainioReward": {
-      "from": "2,50 €",
-      "to": null
-    }
+    "fdj-francaise-des-jeux": {
+    "offerStatus": { "from": "active", "to": "terminated" },
+    "partnerReward": { "from": "10 €", "to": "Parrainage terminé (campagne de juin-juillet 2026)" },
+    "parrainioReward": { "from": "2,50 €", "to": null },
+    "referralLink": { "from": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain", "to": null }
   },
   "unibet": {
     "partnerReward": {
@@ -22,19 +18,12 @@
       "to": "Montant selon la campagne en cours"
     }
   },
-  "parions-sport": {
-    "name": {
-      "from": "FDJ - française des jeux",
-      "to": "Parions Sport"
-    },
-    "referralCode": {
-      "from": "https",
-      "to": null
-    },
-    "partnerReward": {
-      "from": "10 € offerts",
-      "to": "Parrainage terminé (mars 2026)"
-    }
+    "parions-sport": {
+    "name": { "from": "FDJ - française des jeux", "to": "Parions Sport" },
+    "referralCode": { "from": "https", "to": null },
+    "referralLink": { "from": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain", "to": null },
+    "offerStatus": { "from": "active", "to": "terminated" },
+    "partnerReward": { "from": "10 € offerts", "to": "Parrainage terminé (mars 2026)" }
   },
   "direct-assurance": {
     "partnerReward": {

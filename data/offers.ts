@@ -473,7 +473,7 @@ export const offers: Offer[] = [
       },
     ],
     conditions: [
-      "Les formules XL et XXL sont toutes les deux proposées avec un abonnement de 5 € par mois.",
+      "La formule XL est proposée à 5 € par mois ; la formule XXL est à 9 € par mois.",
       "Il est possible de repasser vers l'offre gratuite après avoir reçu sa prime, selon les conditions applicables.",
       "Un dépôt initial de 50 € est nécessaire pour valider définitivement l'ouverture du compte.",
       "Le Livret Plus doit être souscrit depuis l'application L by LCL avec un dépôt d'au moins 10 €.",

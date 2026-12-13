@@ -1,6 +1,6 @@
 {
   "fortuneo": {
-    "partnerReward": "80 € (Fosfo) à 150 € (Gold)",
+    "partnerReward": "90 € (Fosfo) à 150 € (Gold)",
     "parrainioReward": "FOSFO : 17,50 € ; GOLD : 27 €",
     "referralCode": "14342765",
     "conditions": [
@@ -147,7 +147,7 @@
     "name": "assurancevie.com",
     "category": "Épargne & assurance-vie",
     "description": "AssuranceVie.com est un spécialiste de l’épargne et de l’assurance-vie en ligne.",
-    "partnerReward": "50€ offerts",
+    "partnerReward": "50 € offerts",
     "parrainioReward": "25 €",
     "referralCode": "MAMO098179",
     "referralLink": null,
@@ -294,8 +294,8 @@
     "name": "Betclic",
     "category": "Jeux & paris",
     "description": "Betclic est un site de paris sportifs en ligne qui propose des cotes sur de nombreux événements sportifs.",
-    "partnerReward": "10 à 50€ en fonction de l'offre + Jusqu'à 100€ remboursés en freebets si votre 1er pari est perdant.",
-    "parrainioReward": "2,5€ à 12,5€ sur un paris",
+    "partnerReward": "10 à 50 € selon l'offre + jusqu'à 100 € remboursés en freebets si le premier pari est perdant.",
+    "parrainioReward": "2,5 € à 12,5 € sur un pari",
     "referralCode": "CARTUNDM",
     "referralLink": "https://go.onelink.me/2887093520/6c3132b8?af_sub5=CARTUNDM",
     "officialWebsiteUrl": "https://www.betclic.fr/",
@@ -321,7 +321,7 @@
     "name": "Betsson",
     "category": "Jeux & paris",
     "description": "Betsson : paris sportifs, 10 € de Betboost chacun après un dépôt de 10 € et la vérification du compte.",
-    "partnerReward": "10€  offerts + 1er paris remboursé jusqu'à 100€ en freebets si perdant",
+    "partnerReward": "10 € offerts + premier pari remboursé jusqu'à 100 € en freebets s'il est perdant",
     "parrainioReward": "2,50 € sous forme de pari / bonus de pari",
     "referralCode": "ToDkM0",
     "referralLink": "https://betsson.fr/fr/%23register?language=fr&referralCode=ToDkM0",
@@ -422,15 +422,17 @@
     "name": "Revolut",
     "category": "Banque",
     "description": "Revolut est une application financière qui propose des comptes bancaires, des virements internationaux et du trading d'actions et de crypto-monnaies.",
-    "partnerReward": "0 €",
-    "parrainioReward": "40€",
+    "partnerReward": "Aucun avantage filleul",
+    "parrainioReward": "40 €",
     "referralCode": null,
     "referralLink": "https://revolut.com/referral/?referral-code=mathie_1r_ks2p!NOV1-26-AR-SAV-H1&geo-redirect",
     "officialWebsiteUrl": "https://www.revolut.com/fr-FR/legal/referral-program-terms/",
+    "verificationNote": "Le programme Revolut récompense principalement le parrain : le montant et le bénéficiaire exacts sont indiqués dans l'invitation. Le filleul ne reçoit pas de prime en argent de Revolut dans la campagne affichée ; les 40 € sont le reversement Parrainio.",
     "conditions": [
-      "Créer un nouveau compte Revolut via le lien de parrainage.",
-      "Pour la campagne affichée dans la fiche, commander la carte physique et effectuer 3 paiements d’au moins 5 € chacun avec la carte physique ou virtuelle.",
-      "Les paramètres exacts peuvent dépendre de la campagne affichée dans l’application."
+      "Créer un nouveau compte Revolut Personnel via le lien de parrainage, sans compte Revolut Personnel existant.",
+      "Pour la campagne affichée dans la fiche, commander la carte physique et effectuer 3 paiements d'au moins 5 € chacun avec la carte physique ou virtuelle.",
+      "Les achats de change, les virements, les jeux d'argent et les cartes cadeaux ne sont pas des achats éligibles.",
+      "Le montant et le bénéficiaire de la récompense Revolut dépendent de l'invitation ; Parrainio reverse 40 € au filleul."
     ],
     "steps": [],
     "publicationDate": "26-08-2026",
@@ -472,15 +474,19 @@
     "name": "BoursoBank",
     "category": "Banque",
     "description": "BoursoBank est une banque en ligne française qui propose des comptes courants, des livrets d'épargne et des services d'investissement avec des frais généralement réduits.",
-    "partnerReward": "Jusqu'à 260€",
+    "partnerReward": "Jusqu'à 300 €",
     "parrainioReward": "75 €",
     "referralCode": null,
     "referralLink": "https://bour.so/p/HfbYGNVlSlU",
     "officialWebsiteUrl": "https://www.boursobank.com/bon-plan/parrainage-boursobank",
+    "verificationNote": "Montant vérifié sur la page officielle BoursoBank le 13/12/2026 : jusqu'à 300 € pour le filleul pendant l'opération du 11/12/2026 à 15h au 15/12/2026 à 14h. Hors cette période, l'offre standard affichée par BoursoBank est de 180 €.",
     "conditions": [
-      "Être éligible à une première ouverture BoursoBank.",
-      "Effectuer le premier versement dans les 30 jours.",
-      "La fiche indique 10 € pour 1–49 €, 40 € pour 50–299 €, 80 € à partir de 300 €, avec jusqu’à 80 € supplémentaires via la mobilité bancaire et 80 € via les paiements mensuels selon la campagne."
+      "Être éligible à une première ouverture d'un compte bancaire BoursoBank (hors compte professionnel), depuis l'invitation de parrainage.",
+      "Effectuer un premier versement dans les 30 jours : 10 € de 1 à 49 €, 40 € de 50 à 299 €, 80 € dès 300 €.",
+      "Utiliser la carte au moins une fois par mois pendant 3 mois : 20 €, puis 30 €, puis 30 €.",
+      "Signer le mandat de mobilité bancaire EasyMove dans le mois suivant l'ouverture : 80 €.",
+      "L'offre à 300 € ajoute 60 € à l'ouverture effective et reste valable du 11/12/2026 à 15h au 15/12/2026 à 14h ; hors cette période, l'offre standard est de 180 €.",
+      "Le reversement Parrainio de 75 € est distinct de la prime BoursoBank et n'entre pas dans son plafond de 300 €."
     ],
     "steps": [],
     "publicationDate": "26-08-2026",
@@ -644,14 +650,15 @@
     "lastVerifiedAt": "2026-11-22",
     "researchSource": "https://parrainage.co/offers/125292",
     "conditions": [
-      "Être majeur et ne pas déjà détenir de compte Hello bank!.",
-      "Ouvrir un premier compte de dépôt en ligne via le lien d’invitation.",
-      "Pour Hello One/Prime, effectuer au moins 5 paiements ou retraits par carte par mois pendant les 3 premiers mois.",
+      "Être majeur et ne pas déjà détenir de compte Hello bank!, ni à titre privé ni à titre professionnel.",
+      "Ouvrir un premier compte de dépôt en ligne via le lien d'invitation, avant la fin de l'opération.",
+      "Le filleul reçoit 80 € à l'ouverture ; avec Hello Prime, 50 € supplémentaires sont versés au 13e mois après au moins 5 paiements ou retraits par carte par mois pendant les 12 premiers mois.",
+      "Le bon d'achat de 200 € Hello Start+ est réservé à la mobilité bancaire Hello Start+ et n'est pas versé en espèces.",
       "Conserver le compte et la carte pendant au moins 1 an."
     ],
     "steps": [],
-    "parrainioReward": "50 €",
-    "partnerReward": "Jusqu'à 330€ offerts",
+    "parrainioReward": "5 €",
+    "partnerReward": "Jusqu'à 330 € offerts",
     "name": "Hello bank!",
     "category": "Banque",
     "referralCode": null,
@@ -1227,21 +1234,35 @@
     "partnerReward": "1 €"
   },
   "honeygain": {
+    "partnerReward": "3 $ à l'inscription",
     "referralLink": "https://join.honeygain.com/BIDOUB6085",
-    "lastVerifiedAt": "2026-11-22",
-    "researchSource": "https://parrainage.co/offers/123204",
+    "lastVerifiedAt": "2026-12-13",
+    "researchSource": "https://support.honeygain.com/hc/en-us/articles/30688568271004-How-do-referrals-work",
+    "verificationNote": "Le programme Honeygain crédite 3 $ au filleul qui s'inscrit avec un lien ou un code. Le parrain reçoit jusqu'à 25 % des gains de trafic du filleul en mode Honeygain, dans la limite de 5 $ par filleul : ce n'est pas une prime distincte versée à 20 $.",
     "conditions": [
       "Le filleul doit créer son compte Honeygain avec le lien ou code de parrainage.",
       "Le filleul reçoit 3 $ de crédit à l'inscription.",
-      "Le parrain reçoit 5 $ chaque fois que le filleul atteint le seuil de paiement de 20 $.",
-      "Le seuil de 20 $ doit être atteint par le filleul pour déclencher la récompense de 5 $ du parrain.",
-      "Le parrainage peut générer plusieurs récompenses lorsque plusieurs filleuls atteignent ce seuil."
+      "Le parrain reçoit jusqu'à 25 % des gains de trafic du filleul en mode Honeygain, dans la limite de 5 $ par filleul.",
+      "Le seuil de retrait Honeygain est de 20 $ ; le plafond de 5 $ du parrain correspond à sa part, pas à un bonus supplémentaire versé à ce seuil.",
+      "Les gains dépendent du trafic disponible et du pays : aucun revenu mensuel fixe n'est garanti."
     ],
     "steps": [
       "Créer un compte Honeygain via le lien de parrainage.",
+      "Vérifier le crédit de 3 $ sur le tableau de bord.",
       "Activer Honeygain et laisser l'application générer des gains.",
-      "Atteindre le seuil de paiement de 20 $.",
-      "Le filleul reçoit son crédit de 3 $ et le parrain reçoit 5 $ lorsque le seuil est atteint."
+      "Le parrain perçoit une part des gains du filleul, plafonnée à 5 $ par filleul."
+    ]
+  },
+  "actalia": {
+    "partnerReward": "Bon d'achat pour le parrain",
+    "parrainioReward": null,
+    "lastVerifiedAt": "2026-12-13",
+    "verificationNote": "L'annonce Actalia ne précise ni le montant du bon d'achat ni l'avantage du filleul. Le montant n'est donc pas affiché comme un chiffre.",
+    "conditions": [
+      "Le filleul utilise le code de parrainage 2977F lors de l'inscription.",
+      "Le filleul ne reçoit aucun avantage chiffré dans l'annonce.",
+      "Le parrain reçoit un bon d'achat dont le montant n'est pas précisé dans l'annonce.",
+      "Vérifier les conditions Actalia avant l'inscription."
     ]
   },
   "swissborg": {
@@ -1609,32 +1630,36 @@
     "referralLink": "https://www.instant-gaming.com/?igr=gamer-b0c6983",
     "lastVerifiedAt": "2026-11-22",
     "researchSource": "https://parrainage.co/offers/123211",
+    "verificationNote": "Le programme Instant Gaming fonctionne par lien de recommandation. Le filleul ne reçoit pas de prime fixe ; les commissions éventuelles rémunèrent le parrain.",
     "conditions": [
       "Créer un nouveau compte Instant Gaming via le lien de parrainage.",
       "Effectuer une première commande éligible.",
-      "La récompense du programme dépend de la campagne en cours."
+      "La récompense du programme dépend de la campagne en cours.",
+      "Le filleul ne reçoit pas de prime fixe ; les commissions éventuelles rémunèrent le parrain."
     ],
     "steps": [
       "Utiliser le lien Instant Gaming.",
       "Créer le compte.",
       "Effectuer une première commande éligible."
     ],
-    "parrainioReward": "1 % de commission sur les achats des filleuls ; 0,25 % de commission sur les ventes des filleuls",
-    "partnerReward": ""
+    "parrainioReward": null,
+    "partnerReward": "Commissions pour le parrain"
   },
   "parions-sport": {
-    "referralLink": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain",
-    "referralCode": "https",
-    "lastVerifiedAt": "2026-11-22",
+    "offerStatus": "terminated",
+    "referralLink": null,
+    "referralCode": null,
+    "lastVerifiedAt": "2026-12-13",
     "researchSource": "https://parrainage.co/offers/121583",
     "conditions": [
-      "Créer un nouveau compte ParionsSport en Ligne via le lien de parrainage.",
-      "Valider le compte et effectuer les conditions de dépôt ou mise de la campagne active.",
-      "Ne pas avoir déjà un compte éligible selon les règles de la FDJ."
+      "L'offre de parrainage Parions Sport en ligne est terminée depuis le passage à Unibet le 24 mars 2026.",
+      "Aucune prime ni aucun lien de parrainage n'est actif sous cette marque.",
+      "Le programme Unibet est un dispositif distinct, avec ses propres conditions.",
+      "Les crédits de jeu éventuels ne sont pas de l'argent retirable."
     ],
     "steps": [],
-    "partnerReward": "10 € offerts",
-    "name": "FDJ - française des jeux",
+    "partnerReward": "Parrainage terminé (mars 2026)",
+    "name": "Parions Sport",
     "category": "Jeux & paris",
     "description": "Parions Sport est le site de paris sportifs de FDJ (Française des Jeux).",
     "parrainioReward": null,
@@ -2065,22 +2090,20 @@
     "lastUpdated": "2026-09-12T14:25:53.775Z"
   },
   "fdj-francaise-des-jeux": {
-    "referralLink": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain",
-    "lastVerifiedAt": "2026-11-22",
+    "offerStatus": "terminated",
+    "referralLink": null,
+    "referralCode": null,
+    "lastVerifiedAt": "2026-12-13",
     "researchSource": "https://parrainage.co/offers/125999",
     "conditions": [
-      "Créer un nouveau compte FDJ via le lien de parrainage.",
-      "Valider le compte joueur.",
-      "Effectuer le dépôt et/ou l’action de jeu qualifiante de la campagne active.",
-      "Le montant dépend de l’offre affichée au moment de l’inscription."
+      "L'opération de parrainage FDJ du 29/06 au 12/07/2026 est terminée.",
+      "Aucune prime de parrainage ni aucun lien actif ne subsiste sous cette opération.",
+      "Le code promotionnel « BONUS » est une offre distincte, pas un parrainage.",
+      "Les crédits de jeu éventuels ne sont pas de l'argent retirable."
     ],
-    "steps": [
-      "Utiliser le lien FDJ.",
-      "Valider le compte joueur.",
-      "Effectuer le dépôt ou l’action de jeu affichée."
-    ],
-    "parrainioReward": "2,50 €",
-    "partnerReward": "10 €"
+    "steps": [],
+    "parrainioReward": null,
+    "partnerReward": "Parrainage terminé (campagne de juin-juillet 2026)"
   },
   "whatnot": {
     "referralLink": "https://whatnot.com/invite/mathieumor25752",
@@ -2662,13 +2685,13 @@
     "name": "BNP Paribas",
     "category": "Banque",
     "description": "Selon l'annonce du parrain, BNP Paribas propose 80 € de prime et 80 € supplémentaires si la mobilité bancaire est réalisée et validée.",
-    "partnerReward": "Jusqu'à 160€",
-    "parrainioReward": "15€",
+    "partnerReward": "Jusqu'à 160 €",
+    "parrainioReward": "15 €",
     "referralCode": null,
     "referralLink": "https://mabanque.bnpparibas/fr/parrainage-filleul/?code=PARBNP150NOVEMBRE26&token=242UO146",
     "officialWebsiteUrl": "https://mabanque.bnpparibas/fr/",
     "conditions": [
-      "L'annonce du parrain indiquait une validité jusqu'au 26 novembre 2026 ; cette campagne est terminée, vérifiez la campagne en cours avant de vous inscrire.",
+      "L'ancienne campagne se terminait le 26 novembre 2026 ; une nouvelle campagne BNP Paribas est en cours jusqu'au 4 janvier 2027, avec le même plafond de 160 €.",
       "Aucun dépôt initial n'est annoncé ; 10 paiements par carte, sans minimum de montant, sont indiqués pour débloquer la prime de base.",
       "80 € supplémentaires sont annoncés si la mobilité bancaire est réalisée et validée, selon ses conditions d'éligibilité.",
       "Commencez la souscription depuis le lien de parrainage ; aucun code séparé n'est à saisir."
