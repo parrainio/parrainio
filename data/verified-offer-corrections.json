@@ -1,12 +1,12 @@
 {
-  "_comment": "Corrections vérifiées des offres dont la valeur publiée (KV d'administration) est restée obsolète. Chaque correction ne s'applique que si la valeur courante est encore exactement l'ancienne valeur indiquée : dès qu'un administrateur publie une autre valeur, la correction devient inopérante.",
+  "_comment": "Corrections vérifiées des offres dont la valeur publiée (KV d'administration) est restée obsolète. Chaque correction ne s'applique que si la valeur courante est encore exactement l'une des anciennes valeurs indiquées : dès qu'un administrateur publie une autre valeur, la correction devient inopérante.",
   "totalenergies": {
     "partnerReward": {
       "from": "50 €",
       "to": "20 €"
     }
   },
-    "fdj-francaise-des-jeux": {
+  "fdj-francaise-des-jeux": {
     "offerStatus": { "from": "active", "to": "terminated" },
     "partnerReward": { "from": "10 €", "to": "Parrainage terminé (campagne de juin-juillet 2026)" },
     "parrainioReward": { "from": "2,50 €", "to": null },
@@ -18,7 +18,7 @@
       "to": "Montant selon la campagne en cours"
     }
   },
-    "parions-sport": {
+  "parions-sport": {
     "name": { "from": "FDJ - française des jeux", "to": "Parions Sport" },
     "referralCode": { "from": "https", "to": null },
     "referralLink": { "from": "https://www.fdj.fr/inscription/fdj?parrain=32FD2-A5E51-3A9D9&campaign=codeparrain", "to": null },
@@ -50,7 +50,101 @@
   "phenix": {
     "partnerReward": {
       "from": "0,50 € sur votre premier panier anti-gaspi",
-      "to": "1 € en points pour le filleul (0,50\u00A0€ pour le parrain)"
+      "to": "1 € en points pour le filleul (0,50\u00a0€ pour le parrain)"
+    }
+  },
+  "hello-bank": {
+    "partnerReward": {
+      "from": ["Jusqu'à 310€ offerts", "Jusqu'à 330€ offerts"],
+      "to": "Jusqu'à 330 € offerts"
+    }
+  },
+  "boursobank": {
+    "partnerReward": {
+      "from": ["Jusqu'à 300€", "Jusqu'à 260€"],
+      "to": "Jusqu'à 300 €"
+    }
+  },
+  "revolut": {
+    "partnerReward": {
+      "from": "0 €",
+      "to": "Aucun avantage filleul"
+    },
+    "parrainioReward": {
+      "from": ["Jusqu'à 100€ (50% de ma prime)", "40€"],
+      "to": "40 €"
+    }
+  },
+  "n26": {
+    "partnerReward": {
+      "from": "0 €",
+      "to": "Aucun avantage filleul"
+    }
+  },
+  "bnp": {
+    "partnerReward": {
+      "from": "Jusqu'à 160€",
+      "to": "Jusqu'à 160 €"
+    },
+    "parrainioReward": {
+      "from": "15€",
+      "to": "15 €"
+    }
+  },
+  "assurancevie-com": {
+    "partnerReward": {
+      "from": "50€ offerts",
+      "to": "50 € offerts"
+    }
+  },
+  "betclic": {
+    "partnerReward": {
+      "from": "10 à 50€ en fonction de l'offre + Jusqu'à 100€ remboursés en freebets si votre 1er pari est perdant.",
+      "to": "10 à 50 € selon l'offre + jusqu'à 100 € remboursés en freebets si le premier pari est perdant."
+    },
+    "parrainioReward": {
+      "from": "2,5€ à 12,5€ sur un paris",
+      "to": "2,5 € à 12,5 € sur un pari"
+    }
+  },
+  "betsson": {
+    "partnerReward": {
+      "from": ["10€ offerts + 1er paris remboursé jusqu'à 100€ en freebets si perdant", "10€  offerts + 1er paris remboursé jusqu'à 100€ en freebets si perdant"],
+      "to": "10 € offerts + premier pari remboursé jusqu'à 100 € en freebets s'il est perdant"
+    }
+  },
+  "honeygain": {
+    "partnerReward": {
+      "from": ["Voir l'offre", "Aucun", ""],
+      "to": "3 $ à l'inscription"
+    },
+    "verificationNote": {
+      "from": null,
+      "to": "Le programme Honeygain crédite 3 $ au filleul qui s'inscrit avec un lien ou un code. Le parrain reçoit jusqu'à 25 % des gains de trafic du filleul en mode Honeygain, dans la limite de 5 $ par filleul : ce n'est pas une prime distincte versée à 20 $."
+    }
+  },
+  "actalia": {
+    "partnerReward": {
+      "from": ["Aucun", "Voir l'offre", ""],
+      "to": "Bon d'achat pour le parrain"
+    },
+    "verificationNote": {
+      "from": null,
+      "to": "L'annonce Actalia ne précise ni le montant du bon d'achat ni l'avantage du filleul. Le montant n'est donc pas affiché comme un chiffre."
+    }
+  },
+  "instant-gaming": {
+    "partnerReward": {
+      "from": ["", "Aucun", "Voir l'offre"],
+      "to": "Commissions pour le parrain"
+    },
+    "parrainioReward": {
+      "from": "1 % de commission sur les achats des filleuls ; 0,25 % de commission sur les ventes des filleuls",
+      "to": null
+    },
+    "verificationNote": {
+      "from": null,
+      "to": "Le programme Instant Gaming fonctionne par lien de recommandation. Le filleul ne reçoit pas de prime fixe ; les commissions éventuelles rémunèrent le parrain."
     }
   }
 }

@@ -5,11 +5,13 @@ import corrections from "@/data/verified-offer-corrections.json";
  * d'administration, qui prime normalement sur les fichiers Git).
  *
  * Chaque correction est conditionnée à la valeur publiée : elle ne s'applique
- * que si le champ contient encore exactement l'ancienne valeur obsolète. Dès
- * qu'un administrateur publie une autre valeur, la correction ne fait plus
- * rien — aucune donnée de gestion n'est figée dans le code.
+ * que si le champ contient encore exactement l'une des anciennes valeurs
+ * obsolètes indiquées. Dès qu'un administrateur publie une autre valeur, la
+ * correction ne fait plus rien — aucune donnée de gestion n'est figée dans le
+ * code.
  */
-type Correction = { from: string | null; to: string | null };
+type CorrectionFrom = string | null | Array<string | null>;
+type Correction = { from: CorrectionFrom; to: string | null };
 type Corrections = Record<string, Record<string, Correction> | string>;
 
 const CORRECTIONS = corrections as unknown as Corrections;
@@ -57,7 +59,8 @@ export function applyVerifiedCorrections<T extends { slug: string }>(offer: T): 
 
   for (const [field, rule] of Object.entries(rules)) {
     if (!rule || typeof rule !== "object" || !("from" in rule)) continue;
-    if (next[field] === rule.from) {
+    const expected = Array.isArray(rule.from) ? rule.from : [rule.from];
+    if (expected.includes(next[field] as string | null)) {
       next[field] = rule.to;
       changed = true;
     }

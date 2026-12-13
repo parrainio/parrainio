@@ -10,7 +10,8 @@ type OfferRewardsProps = {
   compact?: boolean;
 };
 
-/* Zéro explicitement défini dans les données (« 0 € », « 0,00 € ») : affiché tel quel. */
+/* Zéro explicitement défini dans les données (« 0 € », « 0,00 € ») : affiché
+   tel quel, sauf si un reversement Parrainio est aussi affiché. */
 export const EXPLICIT_ZERO = /^0(?:[,.]0+)?\s*€$/;
 
 /* Valeurs d'absence / non renseignées : masquées, jamais transformées en 0 €. */
@@ -34,10 +35,14 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
   }
 
   const partner = offer.partnerReward?.trim() ?? "";
-  const showPartner = EXPLICIT_ZERO.test(partner) || (partner !== "" && !ABSENT_PARTNER.test(partner));
   const parrainio = offer.parrainioReward?.trim() ?? "";
   const showParrainio =
     EXPLICIT_ZERO.test(parrainio) || (parrainio !== "" && !ABSENT_PARRAINIO.test(parrainio));
+  // Un « 0 € » filleul n'a pas à être mis en avant lorsqu'un reversement
+  // Parrainio est déjà affiché : cela éviterait une contradiction visuelle.
+  const showPartner = EXPLICIT_ZERO.test(partner)
+    ? !showParrainio
+    : partner !== "" && !ABSENT_PARTNER.test(partner);
   const parrainReversal = isParrainReversal(offer.slug);
   const partnerLabel = /pour le parrain|au parrain/i.test(partner) ? "LE PARRAIN REÇOIT" : "VOUS GAGNEZ";
   const reverseLabel = parrainReversal
