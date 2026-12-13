@@ -7,6 +7,7 @@ import {
 } from "@/data/offers";
 import { getManagedOffer, getManagedOffers } from "@/data/managedOffers";
 import { applyBoostedCampaignToOffer, getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { applyVerifiedCorrections } from "@/lib/offerCorrections";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { adaptCampaignDeep } from "@/lib/offerCampaigns";
 import { offerSeoProfiles } from "@/data/offer-seo";
@@ -70,7 +71,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const baseOffer = slug === "hello-bank"
     ? { ...managedOffer, parrainioReward: selectHelloBankParrainioReward(new Date()) }
     : managedOffer;
-  const offer = await applyBoostedCampaignToOffer(baseOffer);
+  const offer = applyVerifiedCorrections(await applyBoostedCampaignToOffer(baseOffer));
   const seoRewrite = buildOfferSeoRewrite(offer);
 
   return {
@@ -135,7 +136,7 @@ export default async function OfferPage({
   const baseOffer = slug === "hello-bank"
     ? { ...managedOffer, parrainioReward: selectHelloBankParrainioReward(new Date()) }
     : managedOffer;
-  const offer = await applyBoostedCampaignToOffer(baseOffer);
+  const offer = applyVerifiedCorrections(await applyBoostedCampaignToOffer(baseOffer));
   const observatoireOffre = observatoire.offres.find((entry) => entry.slug === offer.slug);
   // Les offres hors observatoire (crypto, courtage) n'ont pas de citation
   // officielle : elles gardent leur retour terrain, sans condition inventée.
