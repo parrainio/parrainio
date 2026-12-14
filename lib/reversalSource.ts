@@ -21,8 +21,11 @@ export const PARRAIN_REVERSAL_SLUGS = new Set<string>([
   "scramble",
 ]);
 
-/** H1 validés le 13/12/2026 : le payeur affiché est Parrainio, le reste du
- * libellé et le bloc de reversement ne changent pas. */
+/** H1 validés le 13/12/2026 : le libellé de la fiche nomme Parrainio comme
+ * payeur. Ce choix éditorial ne prouve pas qui paie réellement : la page
+ * /reversement-parrainage écarte ces offres tant que le payeur Parrainio
+ * n'est pas confirmé par les données publiées. Le reste du libellé et le
+ * bloc de reversement ne changent pas. */
 export const PARRAINIO_H1_SLUGS = new Set<string>([
   "maisons-pierre",
   "housebase",

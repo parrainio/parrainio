@@ -5,3 +5,5 @@
 .button { display:flex; min-height:42px; align-items:center; justify-content:center; border-radius:11px; color:#fff; background:#075846; font-size:.75rem; font-weight:800; text-decoration:none; transition:background .2s ease, transform .2s ease; }
 .button:hover { background:#043f34; transform:translateY(-1px); }
 .section small { display:block; margin-top:9px; color:#899890; font-size:.64rem; line-height:1.45; }
+.moreLink { display:inline-flex; margin-top:10px; color:#075846; font-size:.68rem; font-weight:800; line-height:1.4; text-decoration:underline; text-underline-offset:3px; }
+.moreLink:hover { color:#043f34; }

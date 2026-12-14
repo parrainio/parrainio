@@ -601,7 +601,7 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
             <div className={styles.faqCard}>
               <h2>Questions fréquentes</h2>
               <details open><summary>Comment fonctionne une offre de parrainage ?</summary><p>Inscrivez-vous via le parcours indiqué, respectez les conditions du partenaire, puis faites confirmer votre parrainage auprès de Parrainio.</p></details>
-              <details><summary>Comment fonctionne le reversement Parrainio ?</summary><p>Après confirmation du parrainage, Parrainio reverse jusqu&apos;à 50 % de la commission reçue, selon les conditions de l&apos;offre.</p></details>
+              <details><summary>Comment fonctionne le reversement Parrainio ?</summary><p>Après confirmation du parrainage, Parrainio reverse jusqu&apos;à 50 % de la commission reçue, selon les conditions de l&apos;offre. <Link href="/reversement-parrainage">Le détail du reversement Parrainio</Link>.</p></details>
               <details><summary>Quand reçoit-on le reversement Parrainio ?</summary><p>Le reversement intervient après la validation du parrainage par le partenaire et la confirmation auprès de Parrainio.</p></details>
               <details><summary>Comment choisir la meilleure offre de parrainage ?</summary><p>Comparez la prime, les conditions, le délai de validation et le reversement potentiel avant de vous lancer.</p></details>
             </div>

@@ -18,6 +18,7 @@ export default function ParrainioReverseRequest({
       <p>Vous avez finalisé votre inscription chez le partenaire ? Envoyez-nous votre demande de reverse.</p>
       {showAction ? <Link href={`/demander-ma-reverse/${offerSlug}`} className={styles.button}>Demander ma reverse →</Link> : null}
       <small>Une fois votre parrainage validé, nous vérifions votre demande avant le versement de votre reverse.</small>
+      <Link href="/reversement-parrainage" className={styles.moreLink}>Comment fonctionne le reversement Parrainio ? →</Link>
     </section>
   );
 }

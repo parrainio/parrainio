@@ -39,6 +39,17 @@
   line-height: 1.5;
 }
 
+.intro a {
+  color: #075846;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.intro a:hover {
+  color: #043f34;
+}
+
 .tableWrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

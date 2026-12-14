@@ -68,6 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     { url: `${SITE_URL}/pourquoi-parrainio`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE_URL}/reversement-parrainage`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/avis-clients`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/classement-primes-parrainage`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/parrainage-energie`, changeFrequency: "weekly", priority: 0.7 },

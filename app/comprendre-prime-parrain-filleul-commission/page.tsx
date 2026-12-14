@@ -232,7 +232,8 @@ export default function ComprendreTroisMontantsPage() {
             <p className={styles.mathNote}>
               C’est exactement le genre de raccourci qu’un site de parrainage peut exploiter. Le
               nôtre affiche les deux montants séparément sur chaque fiche, et les CGU précisent
-              l’assiette.
+              l’assiette. Le parcours de demande est décrit sur la page{" "}
+              <Link href="/reversement-parrainage">reversement de parrainage</Link>.
             </p>
           </div>
         </div>

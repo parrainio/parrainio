@@ -62,7 +62,8 @@ export default function CategoryComparisonTable({
         <p className={styles.intro}>
           Les reversements en euros de la catégorie {groupLabel}, classés par
           premier montant annoncé. La prime du partenaire reste distincte et
-          figure sur chaque fiche.
+          figure sur chaque fiche.{" "}
+          <Link href="/reversement-parrainage">Comment Parrainio reverse une part de sa commission ?</Link>
         </p>
       </div>
 
