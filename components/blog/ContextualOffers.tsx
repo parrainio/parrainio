@@ -19,14 +19,16 @@ type ContextualOffersProps = {
   context: BlogOfferContext;
   category?: { href: string; label: string } | null;
   comparator?: ComparatorLink | null;
+  duel?: ComparatorLink | null;
 };
 
 export default function ContextualOffers({
   context,
   category = null,
   comparator = null,
+  duel = null,
 }: ContextualOffersProps) {
-  if (context.offers.length === 0 && !category && !comparator) return null;
+  if (context.offers.length === 0 && !category && !comparator && !duel) return null;
 
   return (
     <aside className={styles.module} aria-label={context.label}>
@@ -65,7 +67,7 @@ export default function ContextualOffers({
       <Link href="/offres" className={styles.moduleLink}>
         Voir toutes les offres →
       </Link>
-      {(category || comparator) && (
+      {(category || comparator || duel) && (
         <div className={styles.contextLinks}>
           {category ? (
             <Link href={category.href} className={styles.contextLink}>
@@ -78,6 +80,11 @@ export default function ContextualOffers({
           {comparator ? (
             <Link href={comparator.href} className={styles.contextLink}>
               {comparator.label} →
+            </Link>
+          ) : null}
+          {duel ? (
+            <Link href={duel.href} className={styles.contextLink}>
+              {duel.label} →
             </Link>
           ) : null}
         </div>

@@ -585,6 +585,17 @@ export default async function OfferPage({
                 comparator={editorialLinks.comparator}
               />
 
+              {(offer.slug === "boursobank" || offer.slug === "fortuneo") && (
+                <p className={styles.seoDate}>
+                  <Link
+                    href="/comparatif/boursobank-vs-fortuneo"
+                    className={styles.hubLinkInline}
+                  >
+                    Comparer BoursoBank et Fortuneo : quel compte choisir&nbsp;?
+                  </Link>
+                </p>
+              )}
+
               {/* Related offers */}
               {relatedOffers.length > 0 && (
                 <div className={styles.relatedBlock}>

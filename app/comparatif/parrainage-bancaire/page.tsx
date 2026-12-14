@@ -229,6 +229,13 @@ export default async function ComparatifParrainageBancairePage() {
               La contrepartie du parrain est propre à chaque partenaire et
               varie selon la campagne : elle est détaillée sur chaque fiche.
             </li>
+            <li>
+              <strong>Duel ciblé :</strong>{" "}
+              <Link href="/comparatif/boursobank-vs-fortuneo">
+                BoursoBank ou Fortuneo ? Comparer les deux banques
+              </Link>
+              .
+            </li>
           </ul>
         </div>
       </section>

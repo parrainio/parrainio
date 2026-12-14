@@ -326,7 +326,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
   const editorialContext = getArticleEditorialLinks(article.slug);
   const contextModule =
     offerContext ??
-    (editorialContext.category || editorialContext.comparator
+    (editorialContext.category || editorialContext.comparator || editorialContext.duel
       ? { label: "Pour aller plus loin", offers: [] }
       : null);
   const faq = extractFaq(article.body);
@@ -435,6 +435,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
                   context={contextModule}
                   category={editorialContext.category}
                   comparator={editorialContext.comparator}
+                  duel={editorialContext.duel ?? null}
                 />
               )}
             </div>
@@ -448,6 +449,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
                 context={contextModule}
                 category={editorialContext.category}
                 comparator={editorialContext.comparator}
+                duel={editorialContext.duel ?? null}
               />
             )}
           </div>

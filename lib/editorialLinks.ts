@@ -328,6 +328,14 @@ const OFFER_GUIDES: Record<string, [string, string]> = {
 export type ArticleEditorialContext = {
   category: { href: string; label: string } | null;
   comparator: ComparatorLink | null;
+  /** Duel ciblé proposé en plus du comparateur de catégorie. */
+  duel?: ComparatorLink | null;
+};
+
+const DUEL_BOURSO_FORTUNEO: ComparatorLink = {
+  href: "/comparatif/boursobank-vs-fortuneo",
+  label: "Comparer BoursoBank et Fortuneo",
+  description: "Primes, cartes, frais et reversement Parrainio : le duel bancaire 2026.",
 };
 
 const ARTICLE_CONTEXT: Record<string, ArticleEditorialContext> = {
@@ -350,6 +358,7 @@ const ARTICLE_CONTEXT: Record<string, ArticleEditorialContext> = {
   "cumuler-primes-bienvenue-bancaires": {
     category: { href: "/categories/banque-finance", label: "Banque & Finance" },
     comparator: COMPARATORS["Banque & Finance"] ?? null,
+    duel: DUEL_BOURSO_FORTUNEO,
   },
   "besoin-argent-cadeaux-noel": {
     category: { href: "/categories/banque-finance", label: "Banque & Finance" },
@@ -378,6 +387,7 @@ const ARTICLE_CONTEXT: Record<string, ArticleEditorialContext> = {
   "reprise-prime-parrainage-cloture-compte": {
     category: { href: "/categories/banque-finance", label: "Banque & Finance" },
     comparator: COMPARATORS["Banque & Finance"] ?? null,
+    duel: DUEL_BOURSO_FORTUNEO,
   },
   "code-promo-ou-code-parrainage-difference": {
     category: { href: "/codes-parrainage", label: "Codes de parrainage" },
@@ -390,6 +400,7 @@ const ARTICLE_CONTEXT: Record<string, ArticleEditorialContext> = {
   "changer-de-banque-prime-parrainage": {
     category: { href: "/categories/banque-finance", label: "Banque & Finance" },
     comparator: COMPARATORS["Banque & Finance"] ?? null,
+    duel: DUEL_BOURSO_FORTUNEO,
   },
   "comment-economiser-au-quotidien": {
     category: { href: "/categories/autres-bons-plans", label: "Autres bons plans" },

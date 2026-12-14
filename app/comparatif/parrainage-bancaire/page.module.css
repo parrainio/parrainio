@@ -35,6 +35,7 @@
 .transparency ul { margin:0; padding:0; list-style:none; display:grid; gap:9px; }
 .transparency li { position:relative; padding-left:24px; color:var(--muted); font-size:.86rem; line-height:1.6; }
 .transparency li::before { content:"✓"; position:absolute; left:0; top:0; color:#398268; font-weight:800; }
+.transparency a { color:var(--green); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 
 .section { padding:78px 0; background:#fffdfa; }
 .sectionAlt { padding:78px 0; background:#f5f8f5; }
