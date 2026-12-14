@@ -24,6 +24,8 @@ export type Review = {
 
 type ReviewFile = {
   reviews: Review[];
+  /** Marqueur écrit après la première fusion des avis éditoriaux. */
+  editorialSeeded?: boolean;
 };
 
 const dataDir = join(process.cwd(), "data");
@@ -33,6 +35,8 @@ const VALID_STATUSES: ReviewStatus[] = ["pending", "approved", "rejected"];
 // ── Seed reviews (imported verbatim from the owner's screenshot) ──────────────
 
 type SeedReview = {
+  /** Identifiant stable pour les avis éditoriaux récents ; sinon seed-<index>. */
+  id?: string;
   pseudo: string;
   date: string; // DD-MM-YYYY as provided
   rating: number;
@@ -83,7 +87,50 @@ const SEED_REVIEWS: SeedReview[] = [
     rating: 10,
     text: "Parrain fiable qui tient ses engagements je recommande !",
   },
+  {
+    id: "seed-raphsss-2026-12-06",
+    pseudo: "Raphsss",
+    date: "06-12-2026",
+    rating: 10,
+    text: "Très bien, réponse et transaction rapide, merci",
+  },
+  {
+    id: "seed-virginmct-2026-11-19",
+    pseudo: "VirginMCT",
+    date: "19-11-2026",
+    rating: 10,
+    text:
+      "Mathieu est un super parrain, sérieux, fiable, réactif et extrêmement sympathique ! Il prend le temps de tout vous expliquer et répond à la moindre de vos questions très rapidement. Quant à la rétrocession d'une partie de sa cagnotte de parrainage, elle m'a été versée dans les plus brefs délais. Pour résumer : tout s'est merveilleusement bien passé. Vous pouvez donc faire appel à lui en toute confiance, je vous le recommande sans la moindre hésitation !",
+  },
+  {
+    id: "seed-partagell1-2026-10-24",
+    pseudo: "Partagell1",
+    date: "24-10-2026",
+    rating: 10,
+    text: "Fiable et réactif",
+  },
+  {
+    id: "seed-neman-2026-09-17",
+    pseudo: "Neman",
+    date: "17-09-2026",
+    rating: 10,
+    text: "Très satisfait de mes échanges avec Mathieu qui est très réactif et respecte ses engagements.",
+  },
 ];
+
+/**
+ * Avis éditoriaux du 14/12/2026 fournis par le propriétaire (capture d'écran).
+ * Le KV reste prioritaire. Tant qu'il n'a pas été réécrit par l'application
+ * (marqueur `editorialSeeded`), ces quatre avis sont fusionnés s'ils manquent.
+ * La première écriture (modération, suppression…) pose le marqueur : une
+ * suppression est alors définitive et une liste vide reste vide.
+ */
+const GUARANTEED_EDITORIAL_REVIEW_IDS = new Set([
+  "seed-raphsss-2026-12-06",
+  "seed-virginmct-2026-11-19",
+  "seed-partagell1-2026-10-24",
+  "seed-neman-2026-09-17",
+]);
 
 /** DD-MM-YYYY (as provided by the owner) → ISO YYYY-MM-DD */
 function seedDateToIso(date: string): string {
@@ -93,7 +140,7 @@ function seedDateToIso(date: string): string {
 
 function seedReviews(): Review[] {
   return SEED_REVIEWS.map((seed, index) => ({
-    id: `seed-${index + 1}`,
+    id: seed.id ?? `seed-${index + 1}`,
     pseudo: seed.pseudo,
     rating: seed.rating,
     text: seed.text,
@@ -152,8 +199,30 @@ async function readAllReviews(): Promise<Review[]> {// 1. KV : dès qu'une liste
 //    no-store, interdits pendant le rendu (React #441).
   const stored = (await getAdminReviewsCached()) as ReviewFile | null;
   if (stored && Array.isArray((stored as ReviewFile).reviews)) {
-    // Drop the temporary migration flag if it ever gets persisted.
-    return normalizeReviewFile(stored).map(({ featured: _featured, ...review }) => review);
+    // normalizeReviewFile reconstruit chaque avis sans le drapeau de
+    // migration temporaire `featured`.
+    const storedReviews = normalizeReviewFile(stored);
+    // Liste volontairement vide (purge) ou fusion déjà faite : aucune
+    // réinjection. Le marqueur est posé par writeAllReviews à la première
+    // écriture (modération, suppression, soumission).
+    if (storedReviews.length === 0 || stored.editorialSeeded === true) {
+      return storedReviews;
+    }
+    // Garantit la publication des 4 avis éditoriaux même si le KV a été créé
+    // avant leur ajout (seed idempotent : une clé existante n'est jamais
+    // réécrite). Aucun doublon : un avis déjà stocké par id, ou par
+    // pseudo + date (import manuel avec un id rev-*), n'est pas réinjecté.
+    const storedIds = new Set(storedReviews.map((review) => review.id));
+    const storedKeys = new Set(
+      storedReviews.map((review) => `${review.pseudo.trim().toLowerCase()}|${review.date}`),
+    );
+    const missingEditorial = seedReviews().filter(
+      (review) =>
+        GUARANTEED_EDITORIAL_REVIEW_IDS.has(review.id) &&
+        !storedIds.has(review.id) &&
+        !storedKeys.has(`${review.pseudo.trim().toLowerCase()}|${review.date}`),
+    );
+    return [...storedReviews, ...missingEditorial];
   }
 
   // 2. Fallback Git : data/reviews.json matérialise le contenu initial.
@@ -172,14 +241,23 @@ async function readAllReviews(): Promise<Review[]> {// 1. KV : dès qu'une liste
 
 /** Écrit la liste complète. Retourne false si le KV est indisponible (l'appelant décide). */
 async function writeAllReviews(reviews: Review[]): Promise<boolean> {
-  const persisted = await writeAdminKvJson(ADMIN_KV_KEYS.reviews, { reviews });
+  // editorialSeeded : après cette écriture, les 4 avis éditoriaux ne sont plus
+  // fusionnés. Une suppression ou un rejet reste donc définitif.
+  const persisted = await writeAdminKvJson(ADMIN_KV_KEYS.reviews, {
+    reviews,
+    editorialSeeded: true,
+  });
   if (persisted) return true;
   // Repli fichier (local uniquement). Sur Vercel le FS est en lecture seule :
   // l'écriture lèverait EROFS (crash Server Action / API — surface client
   // React #441). persisted=false informe l'appelant (admin/API).
   if (!process.env.VERCEL_ENV) {
     mkdirSync(dataDir, { recursive: true });
-    writeFileSync(reviewsPath, `${JSON.stringify({ reviews }, null, 2)}\n`, "utf8");
+    writeFileSync(
+      reviewsPath,
+      `${JSON.stringify({ reviews, editorialSeeded: true }, null, 2)}\n`,
+      "utf8",
+    );
   }
   return false;
 }

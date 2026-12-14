@@ -62,6 +62,42 @@
       "offerSlug": null,
       "date": "2026-05-05",
       "status": "approved"
+    },
+    {
+      "id": "seed-raphsss-2026-12-06",
+      "pseudo": "Raphsss",
+      "rating": 10,
+      "text": "Très bien, réponse et transaction rapide, merci",
+      "offerSlug": null,
+      "date": "2026-12-06",
+      "status": "approved"
+    },
+    {
+      "id": "seed-virginmct-2026-11-19",
+      "pseudo": "VirginMCT",
+      "rating": 10,
+      "text": "Mathieu est un super parrain, sérieux, fiable, réactif et extrêmement sympathique ! Il prend le temps de tout vous expliquer et répond à la moindre de vos questions très rapidement. Quant à la rétrocession d'une partie de sa cagnotte de parrainage, elle m'a été versée dans les plus brefs délais. Pour résumer : tout s'est merveilleusement bien passé. Vous pouvez donc faire appel à lui en toute confiance, je vous le recommande sans la moindre hésitation !",
+      "offerSlug": null,
+      "date": "2026-11-19",
+      "status": "approved"
+    },
+    {
+      "id": "seed-partagell1-2026-10-24",
+      "pseudo": "Partagell1",
+      "rating": 10,
+      "text": "Fiable et réactif",
+      "offerSlug": null,
+      "date": "2026-10-24",
+      "status": "approved"
+    },
+    {
+      "id": "seed-neman-2026-09-17",
+      "pseudo": "Neman",
+      "rating": 10,
+      "text": "Très satisfait de mes échanges avec Mathieu qui est très réactif et respecte ses engagements.",
+      "offerSlug": null,
+      "date": "2026-09-17",
+      "status": "approved"
     }
   ]
 }
