@@ -262,6 +262,11 @@ const COMPARATORS: Partial<Record<OfferCategory, ComparatorLink>> = {
     label: "Comparer les offres énergie",
     description: "Primes de parrainage et changements de fournisseur.",
   },
+  Immobilier: {
+    href: "/comparatif/parrainage-immobilier",
+    label: "Comparer les offres immobilières",
+    description: "Promoteurs, agences et investissement : primes, reversements et conditions.",
+  },
 };
 
 /** Correspondances explicites pour les offres à fort trafic ou à fort montant. */
@@ -421,6 +426,10 @@ const ARTICLE_CONTEXT: Record<string, ArticleEditorialContext> = {
   "parrainage-energie": {
     category: { href: "/categories/energie", label: "Énergie" },
     comparator: COMPARATORS.Énergie ?? null,
+  },
+  "courtier-immobilier-parrainage": {
+    category: null,
+    comparator: COMPARATORS.Immobilier ?? null,
   },
 };
 

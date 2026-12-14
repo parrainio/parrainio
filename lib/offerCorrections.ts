@@ -4,15 +4,25 @@ import corrections from "@/data/verified-offer-corrections.json";
  * Corrections vérifiées appliquées après la fusion des sources (dont le KV
  * d'administration, qui prime normalement sur les fichiers Git).
  *
- * Chaque correction est conditionnée à la valeur publiée : elle ne s'applique
- * que si le champ contient encore exactement l'une des anciennes valeurs
- * obsolètes indiquées. Dès qu'un administrateur publie une autre valeur, la
- * correction ne fait plus rien — aucune donnée de gestion n'est figée dans le
- * code.
+ * Deux formes de règle, toujours limitées au slug qui les porte :
+ *  - `from` / `to` : remplace une valeur exacte (ou l'une des valeurs listées).
+ *    Dès qu'un administrateur publie une autre valeur, la règle ne fait rien.
+ *  - `whenAnyContains` / `to` : remplace un champ texte ou un tableau dès que
+ *    son contenu contient le marqueur. La règle est idempotente : une valeur
+ *    déjà corrigée ne contient plus le marqueur. Les tableaux sont recopiés à
+ *    chaque lecture pour ne pas être partagés entre requêtes.
+ *
+ * Aucune correction n'écrit dans le KV : elle ne s'applique qu'à la lecture.
  */
 type CorrectionFrom = string | null | Array<string | null>;
-type Correction = { from: CorrectionFrom; to: string | null };
-type Corrections = Record<string, Record<string, Correction> | string>;
+type CorrectionRule = {
+  /** Valeur exacte à remplacer, ou liste de valeurs acceptées. */
+  from?: CorrectionFrom;
+  /** Remplace le champ dès que son contenu contient ce marqueur. */
+  whenAnyContains?: string;
+  to: unknown;
+};
+type Corrections = Record<string, Record<string, CorrectionRule> | string>;
 
 const CORRECTIONS = corrections as unknown as Corrections;
 
@@ -32,6 +42,18 @@ const EMAIL_LIKE_CODE = /@|mail\s*:/i;
 const PUBLIC_REFERRAL_CODES: Record<string, string> = {
   "direct-assurance": "DIRECTPARRAIN",
 };
+
+/** Égalité JSON stricte : conserve le comportement exact des règles `from`,
+ *  y compris quand le champ est un tableau (étapes d'une fiche). */
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Une valeur de remplacement ne doit pas être partagée entre deux lectures :
+ *  un tableau corrigé (étapes, conditions) est recopié à chaque application. */
+function cloneRuleValue(value: unknown): unknown {
+  return Array.isArray(value) ? JSON.parse(JSON.stringify(value)) : value;
+}
 
 export function applyVerifiedCorrections<T extends { slug: string }>(offer: T): T {
   const rules = CORRECTIONS[String(offer.slug)];
@@ -58,10 +80,26 @@ export function applyVerifiedCorrections<T extends { slug: string }>(offer: T): 
   }
 
   for (const [field, rule] of Object.entries(rules)) {
-    if (!rule || typeof rule !== "object" || !("from" in rule)) continue;
+    if (!rule || typeof rule !== "object") continue;
+
+    /* Remplacement par marqueur : couvre un champ texte comme un tableau
+       (étapes). La règle ne s'applique que si la valeur contient encore le
+       marqueur : une valeur déjà corrigée reste intacte. */
+    if (typeof rule.whenAnyContains === "string" && rule.whenAnyContains.length > 0) {
+      const current = next[field];
+      if (current === null || current === undefined) continue;
+      const text = typeof current === "string" ? current : JSON.stringify(current);
+      if (text.includes(rule.whenAnyContains)) {
+        next[field] = cloneRuleValue(rule.to);
+        changed = true;
+      }
+      continue;
+    }
+
+    if (!("from" in rule)) continue;
     const expected = Array.isArray(rule.from) ? rule.from : [rule.from];
-    if (expected.includes(next[field] as string | null)) {
-      next[field] = rule.to;
+    if (expected.some((value) => sameJson(value, next[field]))) {
+      next[field] = cloneRuleValue(rule.to);
       changed = true;
     }
   }

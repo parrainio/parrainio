@@ -590,29 +590,29 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
       "Lien de parrainage Condate : coffret Relais & Châteaux d'une valeur de 500 €. Le lien se demande au parrain. Conditions et étapes sur Parrainio.",
     h1: "Lien de parrainage Condate : coffret Relais & Châteaux d'une valeur de 500 €",
     introduction:
-      "Condate est une agence immobilière, présente ici dans la catégorie Immobilier. Le parrainage fonctionne par mise en relation : le filleul contacte le parrain, qui transmet ensuite le dossier à Condate. L'annonce affiche un coffret Relais et Châteaux d'une valeur de 500 €. Le reversement prévu correspond à 50 % de la récompense du parrain, avec un plafond indiqué à 550 €. Les deux montants ne se déduisent pas simplement l'un de l'autre : il faut se référer aux conditions du programme.",
+      "Condate est une agence immobilière, présente ici dans la catégorie Immobilier. Le parrainage fonctionne par mise en relation : le filleul contacte le parrain, qui transmet ensuite le dossier à Condate. Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 50 % de la commission réellement perçue. L'annonce affiche aussi un coffret Relais et Châteaux d'une valeur de 500 €, offert par Condate au filleul. Ces montants suivent des circuits distincts et ne s'additionnent pas.",
     summary: [
-      "Coffret Relais et Châteaux affiché : 500 €.",
-      "Reversement : 50 % de la récompense du parrain.",
-      "Plafond du reversement indiqué : 550 €.",
+      "Coffret Relais et Châteaux offert par Condate : 500 €.",
+      "Récompense du parrain : 5 % des honoraires HT, plafonnés à 5 000 €.",
+      "Reversement Parrainio : 50 % de la commission réellement perçue.",
+      "Aucun montant fixe de reversement n'est annoncé.",
       "Aucun lien public : le parrain transmet le dossier.",
-      "Le calcul exact doit être confirmé avec Condate.",
     ],
     whyChoose: {
       heading: "Pourquoi consulter le parrainage Condate ?",
       paragraphs: [
         "Condate accompagne des projets de vente immobilière. Le parrainage y ajoute un avantage en nature, un coffret Relais et Châteaux, et un reversement en espèces pour le filleul. Les deux éléments ne relèvent pas du même circuit et ne sont pas versés au même moment.",
-        "Le plafond de 550 € annoncé pour le reversement ne correspond pas à 50 % du coffret de 500 €. Cette différence montre que la base de calcul est la récompense réellement versée au parrain, qui peut varier selon la transaction. Il faut donc vérifier le montant avant de compter sur le plafond.",
+        "Le reversement ne se calcule pas sur la valeur du coffret. Il correspond à 50 % de la commission que Parrainio perçoit réellement, elle-même égale à 5 % des honoraires HT de la transaction. Le montant dépend donc du prix de vente : aucun plafond fixe de reversement n'est annoncé.",
       ],
     },
     audience:
       "L'offre s'adresse à un propriétaire qui envisage de vendre un bien avec une agence du réseau Condate. Elle ne concerne pas un achat, une location ou une simple demande d'estimation. Le parrain doit être contacté avant toute démarche directe auprès d'une agence.",
     referralExplanation:
-      "Le filleul contacte le parrain, qui transmet le dossier à Condate dans le cadre du parrainage. L'agence prend ensuite le relais pour étudier la vente. La récompense du parrain est calculée selon les conditions du programme, et le filleul reçoit un reversement correspondant à 50 % de cette récompense, dans la limite de 550 €. Le coffret Relais et Châteaux de 500 € est l'avantage affiché par l'annonce.",
+      "Le filleul contacte le parrain, qui transmet le dossier à Condate dans le cadre du parrainage. L'agence prend ensuite le relais pour étudier la vente. Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 50 % de la commission réellement perçue. Le coffret Relais et Châteaux de 500 € est un avantage distinct, offert par Condate.",
     practicalInformation: [
       "Le parrain transmet le dossier à Condate.",
       "Le coffret affiché vaut 500 €.",
-      "Le reversement est plafonné à 550 € selon l'annonce.",
+      "Le reversement Parrainio est de 50 % de la commission perçue.",
       "Le calcul repose sur la récompense du parrain.",
       "Aucun lien public n'est fourni.",
     ],
@@ -620,23 +620,23 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
       "Contacter le parrain avant toute démarche auprès de Condate.",
       "Accepter que le parrain transmette le dossier à l'agence.",
       "Le projet doit aboutir à une vente accompagnée par Condate.",
-      "Le reversement correspond à 50 % de la récompense du parrain, avec un plafond indiqué à 550 €.",
-      "Le montant exact de la récompense doit être confirmé avec l'agence : il n'est pas détaillé dans l'annonce.",
+      "Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €.",
+      "Le reversement Parrainio est égal à 50 % de la commission réellement perçue : aucun montant fixe n'est annoncé.",
     ],
     earnings:
-      "Coffret Relais et Châteaux d'une valeur de 500 € selon l'annonce. Reversement : 50 % de la récompense du parrain, plafonné à 550 €. Ces deux montants ne s'additionnent pas : le coffret est l'avantage affiché, le reversement est calculé sur la récompense effectivement versée au parrain.",
+      "Coffret Relais et Châteaux d'une valeur de 500 € offert par Condate au filleul après la signature de l'acte. Reversement Parrainio : 50 % de la commission réellement perçue, elle-même calculée sur 5 % des honoraires HT plafonnés à 5 000 €. Ces deux avantages ne s'additionnent pas : ils ne relèvent pas du même circuit.",
     rewardTiming:
       "L'annonce ne donne pas de délai précis. Le reversement suit la récompense du parrain, elle-même liée à la vente. Il faut demander à Condate le calendrier exact, notamment pour le coffret et pour le versement en espèces.",
     faq: [
       {
         question: "Le coffret de 500 € est-il versé au filleul ou au parrain ?",
         answer:
-          "L'annonce présente le coffret Relais et Châteaux de 500 € comme l'avantage affiché de l'offre. Le filleul reçoit, lui, un reversement de 50 % de la récompense du parrain, plafonné à 550 €. Il faut confirmer avec Condate à qui chaque avantage est destiné.",
+          "Le coffret Relais et Châteaux de 500 € est offert par Condate au filleul après la signature de l'acte de vente. Le reversement est versé séparément par Parrainio : il correspond à 50 % de la commission qu'il perçoit réellement.",
       },
       {
-        question: "Pourquoi le plafond de 550 € dépasse-t-il la moitié de 500 € ?",
+        question: "Le reversement a-t-il un plafond fixe ?",
         answer:
-          "Parce que le reversement ne se calcule pas sur la valeur du coffret, mais sur la récompense réellement versée au parrain. Cette base peut dépasser 500 € selon la transaction. L'annonce ne détaille pas ce calcul : le montant doit être vérifié au cas par cas.",
+          "Non. Le reversement correspond à 50 % de la commission que Parrainio perçoit réellement. Cette commission est égale à 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Le montant du reversement dépend donc du prix de vente : il ne peut pas être annoncé à l'avance.",
       },
       {
         question: "Comment être parrainé par Condate ?",

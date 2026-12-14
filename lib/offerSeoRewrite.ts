@@ -1,5 +1,5 @@
 import type { Offer } from "@/data/offers";
-import { h1NamesParrainio, isParrainReversal } from "./reversalSource";
+import { h1NamesParrainio, isParrainLabelled } from "./reversalSource";
 
 /**
  * Réécriture SEO des fiches d'offres.
@@ -515,7 +515,7 @@ function benefitLabel(offer: Offer): string {
   const raw = normalize(offer.parrainioReward ?? "");
   const byParrain =
     !h1NamesParrainio(offer.slug) &&
-    (isParrainReversal(offer.slug) || /par le parrain/i.test(raw));
+    (isParrainLabelled(offer.slug) || /par le parrain/i.test(raw));
   return `${reverse} reversés ${byParrain ? "par le parrain" : "par Parrainio"}`;
 }
 
@@ -623,7 +623,7 @@ function titleDetails(offer: Offer): string[] {
     if (reverse && !/reversés/.test(benefit) && !reverseAlreadyInBenefit) {
       const reversePhrase = /par le parrain/i.test(reverse)
         ? reverse
-        : `${reverse} ${isParrainReversal(offer.slug) && !h1NamesParrainio(offer.slug) ? "par le parrain" : "reversés"}`;
+        : `${reverse} ${isParrainLabelled(offer.slug) && !h1NamesParrainio(offer.slug) ? "par le parrain" : "reversés"}`;
       details.push(`${benefit} et ${reversePhrase}`);
     }
     if (range) details.push(`jusqu'à ${range[2]}`);

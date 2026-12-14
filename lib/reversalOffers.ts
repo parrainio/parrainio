@@ -4,7 +4,7 @@ import { applyVerifiedCorrections } from "@/lib/offerCorrections";
 import { adaptCampaignDeep } from "@/lib/offerCampaigns";
 import { reverseValue } from "@/lib/offerFilters";
 import { formatProductNames } from "@/lib/productNames";
-import { isParrainReversal } from "@/lib/reversalSource";
+import { isParrainioFunded, reversalPayerPending } from "@/lib/reversalSource";
 
 /**
  * Sélection des offres qui affichent un reversement Parrainio.
@@ -18,10 +18,10 @@ import { isParrainReversal } from "@/lib/reversalSource";
  *  - les offres dont la période d'enregistrement annoncée est close ;
  *  - les valeurs d'absence déjà masquées par le bloc de récompense des fiches
  *    (« Aucun », « Non communiqué », « 0 € »…) ;
- *  - les offres dont le reversement est versé par le parrain du programme
- *    partenaire, et non par Parrainio : le libellé « par le parrain »,
- *    « reversement personnel » ou « par mes soins » est une preuve de payeur
- *    tiers, pas une simple formulation à réécrire.
+ *  - les offres dont le financement du reversement par Parrainio n'est pas
+ *    encore vérifié. Depuis la règle du 14/12/2026, un libellé « par le
+ *    parrain » ne suffit plus à écarter une offre : le parrain, c'est
+ *    Parrainio. Les offres vérifiées figurent dans PARRAINIO_FUNDED_SLUGS.
  */
 const ABSENT_REVERSAL =
   /^(?:aucun(?:e)?(?:\s.*)?|rien(?:\s.*)?|non communiqué(?:e)?|voir l'offre|0(?:[.,]0+)?\s*(?:€|%)|.*termin[ée].*)$/i;
@@ -31,9 +31,11 @@ const ABSENT_PARTNER =
   /^(?:aucun(?:e)?(?:\s+avantage(?:\s+filleul)?)?(?:\s+annoncé(?:\s+en\s+france)?)?|voir l'offre|0(?:[.,]0+)?\s*€)$/i;
 
 /**
- * Texte qui attribue explicitement le reversement à un parrain tiers.
- * La recherche est limitée à la phrase : une récompense versée AU parrain
- * (« le parrain reçoit 100 points ») ne doit pas déclencher l'exclusion.
+ * Texte qui attribue le reversement au parrain. Depuis la règle du 14/12/2026,
+ * ce parrain est Parrainio : le test ne s'applique donc qu'aux offres dont le
+ * financement n'a pas été vérifié. La recherche est limitée à la phrase : une
+ * récompense versée AU parrain (« le parrain reçoit 100 points ») ne doit pas
+ * déclencher l'exclusion.
  */
 const THIRD_PARTY_PAYER =
   /\brevers\w*[^.]{0,120}\bpar le parrain\b|\bpar le parrain\b[^.]{0,120}\brevers\w*|\breversement personnel\b|\bpar mes soins\b|\ble parrain\b[^.]{0,60}\brevers\w*|\bje\s+(?:vous\s+)?reverse\b|\bma prime\b/i;
@@ -75,6 +77,13 @@ const FR_MONTHS: Record<string, number> = {
 function compareReversals(a: ManagedOffer, b: ManagedOffer): number {
   return (reverseValue(b) ?? -1) - (reverseValue(a) ?? -1) || a.name.localeCompare(b.name, "fr");
 }
+
+/** Précision affichée sous le montant quand le libellé peut laisser croire à
+ *  un cumul. Texte de lecture : aucun montant n'est recalculé. Partagé avec le
+ *  comparateur immobilier pour que les deux pages disent la même chose. */
+export const REVERSAL_CUMUL_NOTES: Record<string, string> = {
+  comeca: "Les 20 € offerts sont déjà compris dans les 520 €.",
+};
 
 /** Reversement tel qu'il est rendu sur la fiche (noms produits). */
 export function formatReversalLabel(offer: ManagedOffer): string {
@@ -129,14 +138,14 @@ export async function getReversalOffers(now = new Date()): Promise<ManagedOffer[
     .filter((offer) => !EDITORIAL_EXCLUSIONS.has(offer.slug))
     .filter((offer) => !registrationPeriodEnded(offer, now))
     .filter((offer) => {
-      // Marqueur métier : le reversement est documenté comme venant du parrain.
-      if (isParrainReversal(offer.slug)) return false;
+      // Financement par Parrainio non vérifié pour cette offre.
+      if (reversalPayerPending(offer.slug)) return false;
       const reward = offer.parrainioReward?.trim() ?? "";
       if (reward.length === 0 || ABSENT_REVERSAL.test(reward)) return false;
-      // Un payeur tiers explicite ne peut pas être présenté comme Parrainio,
-      // même si le H1 de la fiche a été harmonisé. La preuve peut se trouver
-      // dans le libellé du reversement, la description, les conditions ou les
-      // étapes : on lit tout le texte publié de l'offre.
+      // Garde-fou pour les offres non vérifiées : « le parrain » y désigne
+      // bien Parrainio, mais le financement n'est pas confirmé. La preuve peut
+      // se trouver dans le libellé du reversement, la description, les
+      // conditions ou les étapes : on lit tout le texte publié de l'offre.
       const publishedText = [
         reward,
         offer.partnerReward ?? "",
@@ -144,7 +153,7 @@ export async function getReversalOffers(now = new Date()): Promise<ManagedOffer[
         ...(offer.conditions ?? []),
         ...(offer.steps ?? []).flatMap((step) => [step.title, step.description]),
       ].join(" ");
-      if (THIRD_PARTY_PAYER.test(publishedText)) return false;
+      if (!isParrainioFunded(offer.slug) && THIRD_PARTY_PAYER.test(publishedText)) return false;
       return true;
     })
     .sort(compareReversals);

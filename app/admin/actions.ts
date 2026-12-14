@@ -227,6 +227,8 @@ export async function saveOfferAction(slug: string, payload: OfferSavePayload) {
   revalidatePath(`/offres/${slug}`);
   revalidatePath("/offres");
   revalidatePath("/classement-primes-parrainage");
+  revalidatePath("/comparatif/parrainage-immobilier");
+  revalidatePath("/reversement-parrainage");
   revalidatePath(`/categories/${existing.categoryGroup}`);
   revalidatePath("/");
   revalidatePath("/sitemap.xml");
@@ -345,6 +347,8 @@ export async function saveBoostedSelectionAction(payload: BoostedSelectionPayloa
   revalidatePath("/classement-primes-parrainage");
   revalidatePath("/comparatif/parrainage-bancaire");
   revalidatePath("/comparatif/parrainage-crypto");
+  revalidatePath("/comparatif/parrainage-immobilier");
+  revalidatePath("/reversement-parrainage");
   revalidatePath("/offres/[slug]", "page");
   revalidatePath("/categories/[slug]", "page");
 
@@ -376,6 +380,8 @@ export async function saveBoostedCampaignAction(settings: BoostedCampaignSetting
   revalidatePath("/classement-primes-parrainage");
   revalidatePath("/comparatif/parrainage-bancaire");
   revalidatePath("/comparatif/parrainage-crypto");
+  revalidatePath("/comparatif/parrainage-immobilier");
+  revalidatePath("/reversement-parrainage");
   revalidatePath("/offres-boostees");
   revalidatePath("/offres/[slug]", "page");
   return { ok: true };

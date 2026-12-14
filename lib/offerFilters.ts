@@ -261,6 +261,8 @@ const DERIVED_PREDICATES: Record<ConditionKey, (offer: Offer) => boolean> = {
      on calcule la MOYENNE des deux bornes pour le classement (105 € dans l'exemple).
    - Si le texte décrit des récompenses CUMULABLES (« 10 € + 200 € », « 80 € et 50 € »),
      on conserve le CUMUL (210 € dans l'exemple) car ces montants peuvent réellement s'ajouter.
+   - Si le texte donne un TOTAL suivi de sa décomposition entre parenthèses
+     (« 520 € (500 € + 20 €) »), on retient le TOTAL (520 €), pas la somme.
    - Sinon, on retient la valeur € la plus élevée RÉELLEMENT ÉCRITE (« jusqu'à 160 € » → 160).
    - Les seuils d'achat (« 10 € dès 40 € d'achat ») ne sont pas des récompenses : ignorés.
    - Un pourcentage sans € ne compte pas. */
@@ -275,6 +277,19 @@ function rewardEuroMax(text: string | null | undefined): number | null {
     if (Number.isFinite(low) && Number.isFinite(high) && low < high) {
       return (low + high) / 2;
     }
+  }
+
+  // Total suivi de sa décomposition : « 520 € (500 € + 20 €) » vaut 520 €.
+  // La condition est stricte (le libellé se termine après la parenthèse) pour
+  // ne pas tronquer « 400 € (appartement) / 600 € (maison) » à 400 €.
+  const breakdown = text.match(
+    /^\s*(\d[\d\s]*(?:[,.]\d+)?)\s*(?:€|euros)\s*\([^)]*\)\s*$/i,
+  );
+  if (breakdown) {
+    const total = Number.parseFloat(
+      breakdown[1].replace(/[\u00a0\u202f\s]/g, "").replace(",", "."),
+    );
+    if (Number.isFinite(total)) return total;
   }
 
   // Détection de récompenses cumulables : presence de "+", " avec ", "puis " entre montants

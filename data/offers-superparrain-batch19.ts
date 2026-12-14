@@ -8,10 +8,11 @@
  * égal au reversement personnel Super-Parrain, sans calcul ni plafond. Les
  * offres sans reversement portent parrainioReward: null (aucun bloc affiché).
  *
- * Condate et Trèfle Immobilier : la prime parrain retenue est celle de
- * l'annonce Super-Parrain. La valeur de la page officielle est conservée dans
- * un bloc « Note de vérification » distinct (`verificationNote`), rendu sur la
- * fiche, sans mélange des deux montants.
+ * Condate : le libellé du reversement suit le fonctionnement confirmé le
+ * 14/12/2026. Le parrain perçoit 5 % des honoraires HT de la transaction,
+ * plafonnés à 5 000 €. Parrainio reverse 50 % de la commission réellement
+ * perçue : aucun montant fixe n'est annoncé. Le coffret Relais & Châteaux de
+ * 500 € est un avantage distinct, versé par Condate au filleul.
  */
 import type { Offer } from "./offers";
 
@@ -323,13 +324,13 @@ export const superParrainBatch19Offers: Offer[] = [
     categoryGroup: "Immobilier",
     bonus: "Un coffret Relais & Châteaux d’une valeur de 500 €",
     partnerReward: "Un coffret Relais & Châteaux d’une valeur de 500 €",
-    parrainioReward: "50 % de la prime, soit jusqu'à 550 €",
+    parrainioReward: "50 % de la commission réellement perçue",
     offerStatus: "active",
     referralCode: null,
     referralLink: null,
     officialWebsiteUrl: null,
-    description: "Programme de parrainage Condate (Immobilier). Pour le filleul : Un coffret Relais & Châteaux d’une valeur de 500 €. Pour le parrain : une récompense calculée sur les honoraires HT de la transaction, plafonnée à 550 € (annonce Super-Parrain). Les modalités de parrainage sont précisées sur cette fiche. Le parrain reverse au filleul 50 % de la prime, soit jusqu'à 550 €, montant identique à celui affiché sur Super-Parrain.",
-    verificationNote: "La page officielle du programme indique 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. La prime parrain retenue pour cette offre est celle de l'annonce Super-Parrain : une récompense calculée sur les honoraires HT de la transaction, plafonnée à 550 €.",
+    description: "Programme de parrainage Condate (Immobilier). Pour le filleul : un coffret Relais & Châteaux d’une valeur de 500 €, offert par Condate après la signature de l’acte de vente. Pour le parrain : 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 50 % de la commission qu’il perçoit réellement : le montant dépend des honoraires de la transaction, aucun montant fixe n’est annoncé.",
+    verificationNote: "La page officielle du programme indique 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Le reversement Parrainio correspond à 50 % de la commission réellement perçue. Aucun plafond de reversement en euros n’est publié : le montant dépend de chaque transaction.",
     color: "#665b50",
     logoLetter: "C",
     logo: "https://www.super-parrain.com/images/offers/2025/04/23/condate-680903ff65f89.jpeg",
@@ -339,12 +340,15 @@ export const superParrainBatch19Offers: Offer[] = [
     sourceUrl: "https://www.super-parrain.com/offres/condate/parrainage-condate/annonces/mathieu-m",
     partnerBonusLabel: "Un coffret Relais & Châteaux d’une valeur de 500 €",
     steps: [
-      { title: "Étape 1", description: "Je vous reverse 50 % de ma récompense de parrain, soit jusqu'à 550 € en cash !" },
-      { title: "Étape 2", description: "Jusqu'à 550€ d'avantages au total !" },
-      { title: "Étape 3", description: "Je transmets votre dossier à Condate dans le cadre du parrainage." },
+      { title: "Étape 1", description: "Demandez l’enregistrement du parrainage avant toute démarche auprès de Condate." },
+      { title: "Étape 2", description: "Après la signature de l’acte de vente, Condate offre le coffret Relais & Châteaux de 500 € au filleul." },
+      { title: "Étape 3", description: "Parrainio reverse 50 % de la commission réellement perçue, selon les honoraires HT de la transaction." },
     ],
     conditions: [
       "Aucun lien public dans l'annonce : contact préalable du parrain obligatoire.",
+      "Le parrainage porte sur une transaction immobilière finalisée : l’acte de vente doit être signé.",
+      "Le parrain reçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €.",
+      "Le reversement Parrainio est égal à 50 % de la commission réellement perçue : aucun montant fixe n’est garanti.",
     ],
     publicationDate: null,
     lastVerifiedAt: "2026-12-07",

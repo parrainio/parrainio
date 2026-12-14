@@ -5,7 +5,14 @@ import SiteFooter from "@/components/SiteFooter";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
-import { formatReversalLabel, getReversalSelection, hasPartnerReward } from "@/lib/reversalOffers";
+import {
+  REVERSAL_CUMUL_NOTES,
+  formatReversalLabel,
+  getReversalOffers,
+  hasPartnerReward,
+  pickReversalSelection,
+} from "@/lib/reversalOffers";
+import { isParrainioFunded } from "@/lib/reversalSource";
 import styles from "./page.module.css";
 
 /**
@@ -75,7 +82,7 @@ const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: "Qui verse l’argent ?",
     answer:
-      "Pour les offres retenues sur cette page, Parrainio. Le partenaire verse la prime prévue par son offre, puis Parrainio reverse une part de sa propre commission. Le reversement n’est pas prélevé sur la prime du filleul. Quand les données publiées de l’offre attribuent le complément à un parrain tiers, l’offre n’est pas retenue dans la sélection ci-dessus, même si sa fiche reste consultable.",
+      "Pour les offres retenues sur cette page, Parrainio. Le partenaire verse la prime prévue par son offre, puis Parrainio reverse une part de sa propre commission. Le reversement n’est pas prélevé sur la prime du filleul. Quand une annonce parle du « parrain », il s’agit de Parrainio : il n’y a pas de parrain tiers. Une offre n’est retenue que si son reversement est confirmé comme financé par Parrainio et si ses conditions le permettent.",
   },
   {
     question: "Pourquoi Parrainio reverse-t-il une partie de sa commission ?",
@@ -90,7 +97,7 @@ const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: "Toutes les offres permettent-elles un reversement ?",
     answer:
-      "Non. Cette page ne retient que les offres dont les données publiées contiennent un reversement Parrainio chiffré en euros, sans mention d’un parrain tiers. Certaines annonces prévoient un avantage versé par le parrain du programme partenaire : ce n’est pas un reversement Parrainio, et elles ne figurent pas dans la sélection. Une fiche peut conserver un ancien libellé au nom de Parrainio alors que ses conditions mentionnent un parrain tiers : dans ce cas, l’offre n’est pas retenue ici. Une période d’enregistrement close, ou un reversement versé en crédits de jeu, l’exclut aussi. Les conditions de l’offre font foi.",
+      "Non. Cette page ne retient que les offres dont le reversement est confirmé comme financé par Parrainio : le partenaire lui verse une commission, puis il en reverse une part. Les offres sans reversement réel, celles dont la période d’enregistrement est close, celles dont le parrainage est terminé et celles dont le reversement est versé en crédits de jeu sont écartées ; leur fiche reste consultable. Une offre dont le financement par Parrainio n’est pas encore vérifié reste aussi hors sélection. Les conditions de l’offre font foi.",
   },
   {
     question: "Quand reçoit-on son argent ?",
@@ -152,6 +159,11 @@ const COMPARATOR_LINKS = [
     label: "Offres eSIM",
     text: "Forfaits data, parrainage et avantages des opérateurs eSIM.",
   },
+  {
+    href: "/comparatif/parrainage-immobilier",
+    label: "Parrainage immobilier",
+    text: "Promoteurs, agences et investissement : primes, reversements et conditions.",
+  },
 ];
 
 const GUIDE_LINKS = [
@@ -178,7 +190,40 @@ function ArrowIcon() {
 }
 
 export default async function ReversementParrainagePage() {
-  const selection = await getReversalSelection(12, 2);
+  /* Une seule lecture des données : la sélection de 12 et la liste immobilière
+     partagent la même source (KV en priorité, repli JSON), les mêmes filtres
+     de statut et de période. Aucune offre n'est comptée deux fois. */
+  const reversalOffers = await getReversalOffers();
+  const selection = pickReversalSelection(reversalOffers, 12, 2);
+  const selectionSlugs = new Set(selection.map((offer) => offer.slug));
+  const immobilierOffers = reversalOffers.filter(
+    (offer) => offer.categoryGroup === "Immobilier" && isParrainioFunded(offer.slug),
+  );
+  const immobilierFeaturedOffers = immobilierOffers.filter((offer) =>
+    selectionSlugs.has(offer.slug),
+  );
+  const immobilierOthers = immobilierOffers.filter(
+    (offer) => !selectionSlugs.has(offer.slug),
+  );
+  const immobilierFeatured = immobilierFeaturedOffers.length;
+  const immobilierCountLabel = `${immobilierOffers.length} offre${
+    immobilierOffers.length > 1 ? "s" : ""
+  } éligible${immobilierOffers.length > 1 ? "s" : ""}`;
+  const immobilierIntro =
+    immobilierOffers.length > 1
+      ? `${immobilierOffers.length} offres immobilières actives sont financées par Parrainio.`
+      : "1 offre immobilière active est financée par Parrainio.";
+  const immobilierOthersPhrase =
+    immobilierOthers.length > 1
+      ? `les ${immobilierOthers.length} autres sont listées ci-dessous`
+      : "l’autre est listée ci-dessous";
+  /* Union des offres réellement affichées : les 12 de la sélection, puis les
+     offres immobilières qui n'y figurent pas encore. Le filtre par slug garde
+     l'absence de doublon si les deux listes évoluent. */
+  const itemListOffers = [...selection, ...immobilierOthers].filter(
+    (offer, index, list) =>
+      list.findIndex((candidate) => candidate.slug === offer.slug) === index,
+  );
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -213,9 +258,10 @@ export default async function ReversementParrainagePage() {
       },
       {
         "@type": "ItemList",
-        name: "Offres avec un reversement Parrainio",
-        numberOfItems: selection.length,
-        itemListElement: selection.map((offer, index) => ({
+        name: "Offres avec un reversement Parrainio présentées sur cette page",
+        itemListOrder: "https://schema.org/ItemListUnordered",
+        numberOfItems: itemListOffers.length,
+        itemListElement: itemListOffers.map((offer, index) => ({
           "@type": "ListItem",
           position: index + 1,
           name: offer.name,
@@ -403,8 +449,9 @@ export default async function ReversementParrainagePage() {
               les plus élevés, puis complète avec les deux montants les plus élevés restants. Elle
               est calculée à partir des fiches : montants, primes et conditions sont ceux publiés au
               moment de la consultation. Les offres dont la période d’enregistrement est close, dont
-              le complément est versé par un parrain tiers ou dont le reversement est versé en
-              crédits de jeu sont écartées ; leur fiche reste consultable.
+              le reversement n’est pas confirmé comme financé par Parrainio ou dont le
+              reversement est versé en crédits de jeu sont écartées ; leur fiche reste
+              consultable.
             </p>
           </div>
 
@@ -435,6 +482,9 @@ export default async function ReversementParrainagePage() {
                     {offer.partnerReward}
                   </p>
                 ) : null}
+                {REVERSAL_CUMUL_NOTES[offer.slug] ? (
+                  <p className={styles.offerCumul}>{REVERSAL_CUMUL_NOTES[offer.slug]}</p>
+                ) : null}
                 <p className={styles.offerCondition}>{offer.conditions?.[0] ?? "Conditions détaillées sur la fiche."}</p>
                 <Link href={`/offres/${offer.slug}`} className={styles.offerCta}>
                   Voir la fiche <span aria-hidden="true">→</span>
@@ -446,11 +496,87 @@ export default async function ReversementParrainagePage() {
           <p className={styles.note}>
             Un reversement peut dépendre d’un palier, d’un pourcentage ou d’un plafond : la fiche et
             ses conditions font foi. Les offres terminées, celles dont la période d’enregistrement
-            est close, celles dont le complément vient d’un parrain tiers et celles dont le
-            reversement est versé en crédits de jeu ou en paris ne sont pas retenues.
+            est close, celles dont le reversement n’est pas confirmé comme financé par
+            Parrainio et celles dont le reversement est versé en crédits de jeu ou en paris ne
+            sont pas retenues.
             Pour comparer les primes, consultez le <Link href="/classement-primes-parrainage">classement des primes de parrainage</Link>{" "}
             ou <Link href="/offres">l’ensemble des offres</Link>.
           </p>
+
+          {immobilierOthers.length > 0 && (
+            <div className={styles.immoBlock}>
+              <div className={styles.immoHead}>
+                <div>
+                  <p className={styles.kicker}>Immobilier</p>
+                  <h3>Nos reversements immobiliers</h3>
+                </div>
+                <span className={styles.immoCount}>{immobilierCountLabel}</span>
+              </div>
+              <p className={styles.immoIntro}>
+                {immobilierIntro}{" "}
+                {immobilierFeatured > 0
+                  ? `${immobilierFeatured} ${
+                      immobilierFeatured > 1 ? "figurent" : "figure"
+                    } déjà dans la sélection ci-dessus ; ${immobilierOthersPhrase}.`
+                  : "Toutes sont listées ci-dessous."}{" "}
+                Chaque montant est celui publié sur la fiche. Les périodes
+                d’enregistrement closes et les parrainages terminés sont
+                exclus.
+              </p>
+              {immobilierFeaturedOffers.length > 0 && (
+                <p className={styles.immoFeatured}>
+                  Déjà dans la sélection :{" "}
+                  {immobilierFeaturedOffers.map((offer, index) => (
+                    <span key={offer.slug}>
+                      {index > 0 ? " · " : null}
+                      <Link href={`/offres/${offer.slug}`}>{offer.name}</Link>
+                    </span>
+                  ))}
+                </p>
+              )}
+              <ul className={styles.immoList}>
+                {immobilierOthers.map((offer) => (
+                  <li key={offer.slug} className={styles.immoItem}>
+                    <OfferLogo
+                      name={offer.name}
+                      logo={offer.logo}
+                      color={offer.color}
+                      logoLetter={offer.logoLetter}
+                      size={38}
+                    />
+                    <div className={styles.immoBody}>
+                      <h4>
+                        <Link href={`/offres/${offer.slug}`}>{offer.name}</Link>
+                      </h4>
+                      <p className={styles.immoReverse}>
+                        <span>Parrainio reverse</span>
+                        <strong>{formatReversalLabel(offer)}</strong>
+                      </p>
+                      {REVERSAL_CUMUL_NOTES[offer.slug] ? (
+                        <p className={styles.immoCumul}>
+                          {REVERSAL_CUMUL_NOTES[offer.slug]}
+                        </p>
+                      ) : null}
+                      {hasPartnerReward(offer) ? (
+                        <p className={styles.immoPartner}>
+                          Prime partenaire : {offer.partnerReward}
+                        </p>
+                      ) : null}
+                      <p className={styles.immoCondition}>
+                        {offer.conditions?.[0] ?? "Conditions détaillées sur la fiche."}
+                      </p>
+                      <Link
+                        href={`/offres/${offer.slug}`}
+                        className={styles.immoCta}
+                      >
+                        Voir la fiche <span aria-hidden="true">→</span>
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 

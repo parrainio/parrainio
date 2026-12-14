@@ -52,7 +52,7 @@ import OfferChangeAlert from "@/components/OfferChangeAlert";
 import FavoriteButton from "@/components/FavoriteButton";
 import OfferRewards from "@/components/OfferRewards";
 import OfferIllustration from "@/components/OfferIllustration";
-import { h1NamesParrainio, isParrainReversal } from "@/lib/reversalSource";
+import { h1NamesParrainio, reversalPayerPending } from "@/lib/reversalSource";
 import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
 import ParrainioReverseRequest from "@/components/ParrainioReverseRequest";
 import OfferDelayNotice from "@/components/OfferDelayNotice";
@@ -302,7 +302,7 @@ export default async function OfferPage({
                     <li><b>01</b><span><strong>{offer.referralCodeBlock ? offer.referralCodeBlock.stepTitle : referralUrl ? "OUVREZ LE LIEN" : offer.referralCode ? "COPIEZ LE CODE" : "DEMANDEZ LE LIEN"}</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.stepHint : referralUrl ? "Commencez le parcours depuis le lien de cette fiche." : offer.referralCode ? "Utilisez le code indiqué dans le parcours du partenaire." : "Demandez les modalités avant de commencer."}</small></span></li>
                     <li><b>02</b><span><strong>INSCRIVEZ-VOUS</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.signupHint : offer.referralCode ? "Suivez le parcours et saisissez le code demandé par le partenaire." : "Continuez le parcours commencé depuis le lien."}</small></span></li>
                     <li><b>03</b><span><strong>VALIDEZ VOTRE COMPTE</strong><small>Réalisez les conditions de l&apos;offre.</small></span></li>
-                    <li><b>04</b><span><strong>{offer.parrainioReward ? (isParrainReversal(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : "ATTENDEZ LE VERSEMENT PARTENAIRE"}</strong></span></li>
+                    <li><b>04</b><span><strong>{offer.parrainioReward ? (reversalPayerPending(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : "ATTENDEZ LE VERSEMENT PARTENAIRE"}</strong></span></li>
                   </ol>
                 </div>}
               </div>
@@ -417,7 +417,7 @@ export default async function OfferPage({
                       </>
                     ) : null}
                   </div>
-                  {offer.parrainioReward && !isTerminated && !isParrainReversal(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
+                  {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
                   {observatoireOffre || terrainOffre ? (
                     <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                   ) : null}
@@ -763,7 +763,7 @@ export default async function OfferPage({
                     </>
                   ) : null}
                 </div>
-                {offer.parrainioReward && !isTerminated && !isParrainReversal(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
+                {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
                 {observatoireOffre || terrainOffre ? (
                   <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                 ) : null}
