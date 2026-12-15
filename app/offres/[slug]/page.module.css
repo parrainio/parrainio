@@ -145,6 +145,11 @@
 /* Note du bloc « code + information complémentaire » (ex. Direct Assurance). */
 .referralCodeNote { margin:0 0 10px; color:#4d6156; font-size:.82rem; line-height:1.45; }
 .codeActionsRow { min-width:0; }
+.officialCodeActions .codeRow > div:first-child,
+.officialCodeRow > div:first-child { flex:1 1 auto; min-width:0; }
+.officialCodeActions .codeRow strong,
+.officialCodeRow strong { overflow-wrap:anywhere; }
+.officialCodeRow > button { flex:none; }
 .codeActionColumn { display:flex; flex-direction:column; align-items:stretch; gap:4px; }
 .officialReferralLink { display:block; min-width:0; color:var(--green); font-size:.68rem; font-weight:800; text-align:center; text-decoration:none; white-space:nowrap; }
 .officialReferralLink:hover { color:var(--orange); }
@@ -152,6 +157,10 @@
 .primaryButton { display:flex; min-height:46px; align-items:center; justify-content:center; gap:8px; border-radius:12px; color:#fff; background:var(--orange); box-shadow:0 8px 18px rgba(239,135,62,.18); font-size:.8rem; font-weight:800; text-decoration:none; transition:.2s ease; }
 .primaryButton:hover { background:#d9722f; transform:translateY(-2px); }
 .primaryButton svg { stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; }
+.officialPartnerAction { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.officialPartnerHint { margin:0; color:#536d64; font-size:.75rem; line-height:1.45; }
+.officialPartnerHint strong { color:var(--green); }
+.officialPartnerDisclosure { margin:0; color:#789087; font-size:.64rem; line-height:1.4; }
 .sidebarFeatured { margin-top:10px; padding-top:10px; border-top:1px solid #e8eee9; }
 .sidebarFeaturedLabel { display:block; margin-bottom:11px; color:var(--orange); font-size:.7rem; font-weight:800; }
 .sidebarFeaturedList { display:flex; flex-wrap:wrap; gap:6px; }

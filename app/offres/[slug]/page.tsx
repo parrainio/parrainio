@@ -41,6 +41,7 @@ import { getFeaturedOfferSlugsServer } from "@/lib/featuredOffersServer";
 import { classifyReferralMechanism, getHubLinkAnchor } from "@/lib/referralMechanism";
 import { buildOfferSeoRewrite } from "@/lib/offerSeoRewrite";
 import { getBemoveCopyTrackingUrl } from "@/lib/bemoveTracking";
+import { getVerifiedOfficialDestination } from "@/data/verifiedOfficialDestinations";
 import CopyTextButton from "@/components/CopyTextButton";
 import OfferLogo from "@/components/OfferLogo";
 import ReferralRequestForm from "@/components/ReferralRequestForm";
@@ -167,6 +168,20 @@ export default async function OfferPage({
     !isTerminated && !referralUrl && offer.referralCode && lot18Profiles[offer.slug]
       ? offer.officialWebsiteUrl
       : null;
+  // Offres sans lien de parrainage personnel mais avec un code et une
+  // destination officielle vérifiée : le CTA ouvre le site du partenaire sans
+  // être présenté comme un lien suivi. Hors liste, le comportement existant
+  // reste inchangé.
+  const verifiedOfficialDestination =
+    !isTerminated && !referralUrl && offer.referralCode
+      ? getVerifiedOfficialDestination(offer.slug)
+      : null;
+  const officialOnlyDestination = verifiedOfficialDestination
+    ? {
+        ...verifiedOfficialDestination,
+        url: offer.officialWebsiteUrl ?? verifiedOfficialDestination.url,
+      }
+    : null;
   const relatedOffers = getRelatedOffers(offer, await getManagedOffers(), 3);
   const categoryHub = getCategoryHubForGroup(offer.categoryGroup);
   // Fil d'Ariane (même pattern que hubs/blog/comparatifs) :
@@ -276,7 +291,7 @@ export default async function OfferPage({
                     name={offer.name}
                     size={40}
                   />
-                  {(referralUrl || offer.officialWebsiteUrl) && (
+                  {(referralUrl || (offer.officialWebsiteUrl && !officialOnlyDestination)) && (
                     <a
                       href={referralUrl ?? offer.officialWebsiteUrl ?? undefined}
                       className={styles.officialLink}
@@ -339,7 +354,7 @@ export default async function OfferPage({
                       <p className={styles.referralCodeNote}>{offer.referralCodeBlock.note.intro} <strong>{offer.referralCodeBlock.note.emphasis}</strong>{offer.referralCodeBlock.note.rest}</p>
                     ) : null}
                     {!isTerminated && !referralUrl && offer.referralCode && (offer.officialWebsiteUrl || offer.referralCodeBlock) ? (
-                      <div className={styles.codeActionsRow}>
+                      <div className={`${styles.codeActionsRow}${officialOnlyDestination ? ` ${styles.officialCodeActions}` : ""}`}>
                         <div className={styles.codeRow}>
                           <div><span>{offer.referralCodeBlock?.codeLabel ?? "Votre code de parrainage"}</span><strong>{offer.referralCode}</strong></div>
                           <div className={styles.codeActionColumn}>
@@ -359,7 +374,7 @@ export default async function OfferPage({
                         ) : null}
                       </div>
                     ) : !isTerminated && offer.referralCode ? (
-                      <div className={styles.codeRow}>
+                      <div className={`${styles.codeRow}${officialOnlyDestination ? ` ${styles.officialCodeRow}` : ""}`}>
                         <div><span>Votre code de parrainage</span><strong>{offer.referralCode}</strong></div>
                         <CopyTextButton value={offer.referralCode} label="Copier le code" copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
                       </div>
@@ -395,6 +410,19 @@ export default async function OfferPage({
                       <div className={styles.referralContact}>
                         <strong>{seoProfile.referralContact.heading}</strong>
                         <small>{seoProfile.referralContact.note ?? contactNote}</small>
+                      </div>
+                    ) : null}
+                    {officialOnlyDestination ? (
+                      <div className={styles.officialPartnerAction}>
+                        <a className={styles.primaryButton} href={officialOnlyDestination.url} rel="noopener noreferrer" target="_blank">
+                          Accéder au site officiel <ArrowIcon />
+                        </a>
+                        <p className={styles.officialPartnerHint}>
+                          <strong>Comment utiliser le code :</strong> {officialOnlyDestination.codeUsage}
+                        </p>
+                        <p className={styles.officialPartnerDisclosure}>
+                          Ce lien ouvre le site officiel du partenaire ; ce n&apos;est pas un lien de parrainage suivi.
+                        </p>
                       </div>
                     ) : null}
                     {referralUrl ? <a className={styles.primaryButton} href={referralUrl} rel="noreferrer" target="_blank">En profiter <ArrowIcon /></a> : codeDestinationUrl ? <a className={styles.primaryButton} href={codeDestinationUrl} rel="noreferrer" target="_blank">Consulter le programme et saisir le code <ArrowIcon /></a> : null}
@@ -662,7 +690,7 @@ export default async function OfferPage({
                     <p className={styles.referralCodeNote}>{offer.referralCodeBlock.note.intro} <strong>{offer.referralCodeBlock.note.emphasis}</strong>{offer.referralCodeBlock.note.rest}</p>
                   ) : null}
                     {!isTerminated && !referralUrl && offer.referralCode && (offer.officialWebsiteUrl || offer.referralCodeBlock) ? (
-                    <div className={styles.codeActionsRow}>
+                    <div className={`${styles.codeActionsRow}${officialOnlyDestination ? ` ${styles.officialCodeActions}` : ""}`}>
                       <div className={styles.codeRow}>
                         <div>
                           <span>{offer.referralCodeBlock?.codeLabel ?? "Votre code de parrainage"}</span>
@@ -688,7 +716,7 @@ export default async function OfferPage({
                       ) : null}
                     </div>
                   ) : !isTerminated && offer.referralCode ? (
-                    <div className={styles.codeRow}>
+                    <div className={`${styles.codeRow}${officialOnlyDestination ? ` ${styles.officialCodeRow}` : ""}`}>
                       <div>
                         <span>Votre code de parrainage</span>
                         <strong>{offer.referralCode}</strong>
@@ -732,6 +760,25 @@ export default async function OfferPage({
                     <div className={styles.referralContact}>
                       <strong>{seoProfile.referralContact.heading}</strong>
                       <small>{seoProfile.referralContact.note ?? contactNote}</small>
+                    </div>
+                  ) : null}
+
+                  {officialOnlyDestination ? (
+                    <div className={styles.officialPartnerAction}>
+                      <a
+                        className={styles.primaryButton}
+                        href={officialOnlyDestination.url}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        Accéder au site officiel <ArrowIcon />
+                      </a>
+                      <p className={styles.officialPartnerHint}>
+                        <strong>Comment utiliser le code :</strong> {officialOnlyDestination.codeUsage}
+                      </p>
+                      <p className={styles.officialPartnerDisclosure}>
+                        Ce lien ouvre le site officiel du partenaire ; ce n&apos;est pas un lien de parrainage suivi.
+                      </p>
                     </div>
                   ) : null}
 
