@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const paymentCoordinate = clean(body.paymentCoordinate, 500);
     const message = clean(body.message, 2000);
 
-    if (!offer || !firstName || !lastName || !emailPattern.test(email) || !["RIB", "PayPal", "Autre"].includes(paymentMethod)) {
+    if (!offer || !firstName || !lastName || !emailPattern.test(email) || (paymentMethod !== "" && !["RIB", "PayPal", "Autre"].includes(paymentMethod))) {
       return NextResponse.json({ error: "Veuillez vérifier les champs obligatoires." }, { status: 400 });
     }
 
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     }
 
     const smtpStartedAt = performance.now();
-    const result = await mailer.transporter.sendMail({ from: mailer.from, to: PARRAINIO_CONTACT_EMAIL, replyTo: email, subject: `Nouvelle demande de reverse Parrainio — ${offer.name}`, text: `Nouvelle demande de reverse Parrainio\n\nOffre : ${offer.name}\n\nPrénom : ${firstName}\nNom : ${lastName}\nAdresse e-mail : ${email}\nNuméro de contrat / référence : ${reference || "Non renseigné"}\nMode de paiement : ${paymentMethod}\nCoordonnées de paiement : ${paymentCoordinate || "Non renseignées"}\nMessage : ${message || "Aucun message"}` });
+    const result = await mailer.transporter.sendMail({ from: mailer.from, to: PARRAINIO_CONTACT_EMAIL, replyTo: email, subject: `Nouvelle demande de reverse Parrainio — ${offer.name}`, text: `Nouvelle demande de reverse Parrainio\n\nOffre : ${offer.name}\n\nPrénom : ${firstName}\nNom : ${lastName}\nAdresse e-mail : ${email}\nNuméro de contrat / référence : ${reference || "Non renseigné"}\nMode de paiement : ${paymentMethod || "Non renseigné"}\nCoordonnées de paiement : ${paymentCoordinate || "Non renseignées"}\nMessage : ${message || "Aucun message"}` });
     smtpMs = performance.now() - smtpStartedAt;
     if (!result.accepted.some((recipient: unknown) => String(recipient).toLowerCase() === PARRAINIO_CONTACT_EMAIL)) {
       return timedJson({ error: "Le service mail n’a pas accepté votre demande." }, 502);

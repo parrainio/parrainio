@@ -4,6 +4,8 @@ import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
 import styles from "./page.module.css";
 
+const ESSENTIAL_CONDITIONS_COUNT = 2;
+
 type ReverseRequestFormProps = {
   offerSlug: string;
   offerName: string;
@@ -38,18 +40,40 @@ export default function ReverseRequestForm({
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("RIB");
+  const [showAllConditions, setShowAllConditions] = useState(false);
   const submitting = useRef(false);
+  const optionalDetailsRef = useRef<HTMLDetailsElement>(null);
   const delayVerifiedLabel = formatDate(reverseDelayVerifiedAt);
   const verifiedLabel = formatDate(verifiedAt);
+  const essentialConditions = conditions.slice(0, ESSENTIAL_CONDITIONS_COUNT);
+  const visibleConditions = showAllConditions ? conditions : essentialConditions;
+  const hasMoreConditions = conditions.length > essentialConditions.length;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
     setError("");
+    const form = new FormData(event.currentTarget);
+    const detailsOpen = optionalDetailsRef.current?.open ?? false;
+    const paymentMethodValue = detailsOpen ? String(form.get("paymentMethod") ?? "") : "";
+    const paymentCoordinateValue = detailsOpen ? String(form.get("paymentCoordinate") ?? "") : "";
+    if (detailsOpen && paymentCoordinateValue.trim() && !paymentMethodValue.trim()) {
+      setError("Choisissez un mode de paiement avant d’indiquer vos coordonnées de paiement.");
+      optionalDetailsRef.current?.querySelector<HTMLInputElement>('input[name="paymentMethod"]')?.focus();
+      return;
+    }
     submitting.current = true;
     setSending(true);
-    const form = new FormData(event.currentTarget);
+
+    // Bloc facultatif fermé : aucune donnée optionnelle ni mode de paiement n'est envoyé.
+    const optionalFields = detailsOpen
+      ? {
+          reference: form.get("reference"),
+          paymentMethod: paymentMethodValue,
+          paymentCoordinate: paymentCoordinateValue,
+          message: form.get("message"),
+        }
+      : {};
 
     try {
       const response = await fetch("/api/reverse-request", {
@@ -60,11 +84,8 @@ export default function ReverseRequestForm({
           firstName: form.get("firstName"),
           lastName: form.get("lastName"),
           email: form.get("email"),
-          reference: form.get("reference"),
-          paymentMethod: form.get("paymentMethod"),
-          paymentCoordinate: form.get("paymentCoordinate"),
-          message: form.get("message"),
           website: form.get("website"),
+          ...optionalFields,
         }),
       });
 
@@ -106,9 +127,6 @@ export default function ReverseRequestForm({
     <>
       <span className={styles.kicker}>Parrainio · {offerName}</span>
       <h1>Demander ma reverse Parrainio</h1>
-      <p className={styles.intro}>
-        Inscription chez {offerName} finalisée ? Demandez votre reversement Parrainio.
-      </p>
 
       <section className={styles.offerSummary} aria-labelledby="reverse-offer-summary">
         <div className={styles.summaryHeading}>
@@ -123,12 +141,21 @@ export default function ReverseRequestForm({
         {conditions.length > 0 ? (
           <div className={styles.summaryBlock}>
             <span>Conditions principales</span>
-            <ul>
-              {conditions.map((condition) => <li key={condition}>{condition}</li>)}
+            <ul id="reverse-conditions-list">
+              {visibleConditions.map((condition) => <li key={condition}>{condition}</li>)}
             </ul>
-            <Link href={`/offres/${offerSlug}#${offerSlug}-essential`} className={styles.summaryMore}>
-              Voir toutes les conditions →
-            </Link>
+            {hasMoreConditions ? (
+              <button
+                type="button"
+                className={styles.conditionsToggle}
+                aria-expanded={showAllConditions}
+                aria-controls="reverse-conditions-list"
+                onClick={() => setShowAllConditions((value) => !value)}
+              >
+                <span>{showAllConditions ? "Réduire les conditions" : "Voir toutes les conditions"}</span>
+                <span className={styles.conditionsToggleIcon} aria-hidden="true">{showAllConditions ? "−" : "+"}</span>
+              </button>
+            ) : null}
           </div>
         ) : null}
         {reverseDelay ? (
@@ -163,21 +190,18 @@ export default function ReverseRequestForm({
         <p className={styles.optionalIntro}>
           Facultatif : vous pouvez compléter ces informations avant d’envoyer, ou nous les transmettre plus tard.
         </p>
-        <details className={styles.optionalFields}>
-          <summary>
-            Informations complémentaires
-            <span>RIB par défaut</span>
-          </summary>
+        <details ref={optionalDetailsRef} className={styles.optionalFields}>
+          <summary>Informations complémentaires</summary>
           <div className={styles.optionalFieldsBody}>
             <label>
               Numéro de contrat / référence (optionnel)
               <input name="reference" autoComplete="off" />
             </label>
             <fieldset>
-              <legend>Mode de paiement</legend>
-              <label className={styles.choice}><input type="radio" name="paymentMethod" value="RIB" checked={paymentMethod === "RIB"} onChange={() => setPaymentMethod("RIB")} />RIB</label>
-              <label className={styles.choice}><input type="radio" name="paymentMethod" value="PayPal" checked={paymentMethod === "PayPal"} onChange={() => setPaymentMethod("PayPal")} />PayPal</label>
-              <label className={styles.choice}><input type="radio" name="paymentMethod" value="Autre" checked={paymentMethod === "Autre"} onChange={() => setPaymentMethod("Autre")} />Autre</label>
+              <legend>Mode de paiement (optionnel)</legend>
+              <label className={styles.choice}><input type="radio" name="paymentMethod" value="RIB" />RIB</label>
+              <label className={styles.choice}><input type="radio" name="paymentMethod" value="PayPal" />PayPal</label>
+              <label className={styles.choice}><input type="radio" name="paymentMethod" value="Autre" />Autre</label>
             </fieldset>
             <label>
               Coordonnées de paiement (optionnel)

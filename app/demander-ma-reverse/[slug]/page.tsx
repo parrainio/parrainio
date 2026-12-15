@@ -38,7 +38,7 @@ export default async function ReverseRequestPage({ params }: ReverseRequestPageP
   const reverseAmount = offer.parrainioReward?.trim()
     ? formatProductNames(offer.parrainioReward)
     : null;
-  const conditions = (offer.conditions ?? []).filter(Boolean).slice(0, 3);
+  const conditions = (offer.conditions ?? []).filter(Boolean);
   const reverseDelay = observatoireOffre?.reversementParrainio?.delai ?? null;
   const reverseDelayVerifiedAt = observatoireOffre?.reversementParrainio?.verifieLe ?? null;
   const verifiedAt = offer.lastVerifiedAt ?? observatoireOffre?.verifieLe ?? null;
