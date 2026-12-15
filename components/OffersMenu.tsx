@@ -8,6 +8,7 @@ type OffersMenuProps = {
   categories: string[];
   hubSlugByCategory: Record<string, string>;
   active?: boolean;
+  disablePrefetch?: boolean;
 };
 
 /**
@@ -18,7 +19,8 @@ type OffersMenuProps = {
  * Mobile: the arrow is the explicit tap target (no long-press), « Offres »
  * remains a normal link.
  */
-export default function OffersMenu({ categories, hubSlugByCategory, active }: OffersMenuProps) {
+export default function OffersMenu({ categories, hubSlugByCategory, active, disablePrefetch = false }: OffersMenuProps) {
+  const linkPrefetch = disablePrefetch ? false : undefined;
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -98,7 +100,7 @@ export default function OffersMenu({ categories, hubSlugByCategory, active }: Of
       }}
     >
       <div className={styles.offersItem}>
-        <Link href="/offres" className={`${styles.offersLink} ${active ? styles.active : ""}`}>Voir les offres</Link>
+        <Link href="/offres" prefetch={linkPrefetch} className={`${styles.offersLink} ${active ? styles.active : ""}`}>Voir les offres</Link>
         <button
           ref={triggerRef}
           type="button"
@@ -119,7 +121,7 @@ export default function OffersMenu({ categories, hubSlugByCategory, active }: Of
           {categories.map((category) => {
             const hubSlug = hubSlugByCategory[category];
             const href = hubSlug ? `/categories/${hubSlug}` : `/offres?category=${encodeURIComponent(category)}#offres`;
-            return <Link key={category} href={href} onClick={() => setOpen(false)}>{category}</Link>;
+            return <Link key={category} href={href} prefetch={linkPrefetch} onClick={() => setOpen(false)}>{category}</Link>;
           })}
         </div>
       </div>

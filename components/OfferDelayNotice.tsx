@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { OffreObservatoire } from "@/lib/observatoireConditions";
+import { adaptCampaignText } from "@/lib/offerCampaigns";
 import {
   NATURE_CONSERVATION_LABEL,
   NATURE_REPRISE_TERRAIN_LABEL,
@@ -44,7 +45,7 @@ export default function OfferDelayNotice({
       {offre ? (
         <p className={styles.block}>
           <span className={styles.label}>Délai publié par {offre.nom}</span>
-          <span className={styles.value}>{offre.delaiVersement.resume}</span>
+          <span className={styles.value}>{adaptCampaignText(offre.delaiVersement.resume, offre.slug)}</span>
         </p>
       ) : null}
 

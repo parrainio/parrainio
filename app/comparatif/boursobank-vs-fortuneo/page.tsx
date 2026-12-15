@@ -436,7 +436,7 @@ export default async function BoursobankVsFortuneoPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <PublicHeaderServer active="how" />
+      <PublicHeaderServer active="how" disablePrefetch />
 
       <section className={styles.hero}>
         <div className={styles.container}>
@@ -1161,6 +1161,7 @@ export default async function BoursobankVsFortuneoPage() {
       <section className={styles.section}>
         <div className={styles.container}>
           <EditorialLinks
+            disablePrefetch
             contained
             eyebrow="Pour aller plus loin"
             title="Comparer, vérifier, puis choisir"
@@ -1205,7 +1206,7 @@ export default async function BoursobankVsFortuneoPage() {
         </div>
       </section>
 
-      <SiteFooter />
+      <SiteFooter disablePrefetch />
     </main>
   );
 }

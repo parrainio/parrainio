@@ -10,6 +10,7 @@ type EditorialLinksProps = {
   intro?: string;
   eyebrow?: string;
   contained?: boolean;
+  disablePrefetch?: boolean;
 };
 
 /**
@@ -27,8 +28,10 @@ export default function EditorialLinks({
   intro,
   eyebrow = "Ressources Parrainio",
   contained = false,
+  disablePrefetch = false,
 }: EditorialLinksProps) {
   if (guides.length === 0 && !comparator && !categoryLink) return null;
+  const linkPrefetch = disablePrefetch ? false : undefined;
 
   return (
     <section className={styles.section} aria-labelledby="editorial-links-title">
@@ -49,6 +52,7 @@ export default function EditorialLinks({
                 <Link
                   key={guide.slug}
                   href={`/blog/${guide.slug}`}
+                  prefetch={linkPrefetch}
                   className={styles.guide}
                 >
                   <span className={styles.guideText}>
@@ -61,7 +65,7 @@ export default function EditorialLinks({
                 </Link>
               ))}
               {categoryLink ? (
-                <Link href={categoryLink.href} className={styles.categoryLink}>
+                <Link href={categoryLink.href} prefetch={linkPrefetch} className={styles.categoryLink}>
                   {categoryLink.label}
                   <span aria-hidden="true"> →</span>
                 </Link>
@@ -69,7 +73,7 @@ export default function EditorialLinks({
             </div>
 
             {comparator ? (
-              <Link href={comparator.href} className={styles.comparator}>
+              <Link href={comparator.href} prefetch={linkPrefetch} className={styles.comparator}>
                 <span className={styles.comparatorKicker}>Comparateur</span>
                 <strong>{comparator.label}</strong>
                 <span className={styles.comparatorText}>{comparator.description}</span>

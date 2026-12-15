@@ -38,8 +38,12 @@ const RULES: Record<string, CampaignRule> = {
         to: "campagne cartes du 1er au 30 novembre 2026, désormais terminée",
       },
       {
-        from: "La campagne cartes de novembre est valable jusqu’au 30 novembre 2026",
-        to: "La campagne cartes de novembre était valable jusqu’au 30 novembre 2026",
+        from: "La campagne cartes de novembre est valable jusqu’au 30 novembre 2026 ;",
+        to: "La campagne cartes publiée sur cette fiche court du 1er au 31 décembre 2026 ;",
+      },
+      {
+        from: "Les parcours Bourse, CTO et assurance-vie ont des conditions et calendriers distincts ; la campagne Bourse observée du 10 au 20 novembre est terminée.",
+        to: "Les parcours Bourse, CTO et assurance-vie ont des conditions et calendriers distincts et suivent leurs propres campagnes.",
       },
       {
         from: "pendant la campagne du 1er au 30 novembre 2026",

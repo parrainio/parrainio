@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./PublicHeader.module.css";
 
-type Parcours1000MenuProps = { active?: boolean };
+type Parcours1000MenuProps = { active?: boolean; disablePrefetch?: boolean };
 
-export default function Parcours1000Menu({ active }: Parcours1000MenuProps) {
+export default function Parcours1000Menu({ active, disablePrefetch = false }: Parcours1000MenuProps) {
+  const linkPrefetch = disablePrefetch ? false : undefined;
   const rootRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,6 +82,7 @@ export default function Parcours1000Menu({ active }: Parcours1000MenuProps) {
     >
       <Link
         href="/gagner-1000-euros"
+        prefetch={linkPrefetch}
         className={`${styles.parcoursLink} ${styles.parcoursLinkMain}`}
         aria-current={active ? "page" : undefined}
       >
@@ -103,11 +105,11 @@ export default function Parcours1000Menu({ active }: Parcours1000MenuProps) {
         <span aria-hidden="true">▾</span>
       </button>
       <div id={menuId} className={styles.parcoursDropdown} style={dropdownPosition} hidden={!open}>
-        <Link href="/parcours-a" onClick={() => setOpen(false)}>
+        <Link href="/parcours-a" prefetch={linkPrefetch} onClick={() => setOpen(false)}>
           <span>Parcours A</span>
           <small>Le parcours classique</small>
         </Link>
-        <Link href="/parcours-b" onClick={() => setOpen(false)}>
+        <Link href="/parcours-b" prefetch={linkPrefetch} onClick={() => setOpen(false)}>
           <span>Parcours B</span>
           <small>Le parcours alternatif</small>
         </Link>

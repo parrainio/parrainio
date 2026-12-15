@@ -274,5 +274,14 @@
         "Le reversement Parrainio est égal à 50 % de la commission réellement perçue : aucun montant fixe n’est garanti."
       ]
     }
+  },
+  "fortuneo": {
+    "partnerReward": {
+      "from": [
+        "80 € (Fosfo) à 150 € (Gold)",
+        "80 € (Fosfo) à 150 € (Gold) pour le filleul — campagne du 1er au 30/11/2026"
+      ],
+      "to": "90 € (Fosfo) à 150 € (Gold)"
+    }
   }
 }
