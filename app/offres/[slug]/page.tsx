@@ -417,7 +417,7 @@ export default async function OfferPage({
                       </>
                     ) : null}
                   </div>
-                  {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
+                  {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} /> : null}
                   {observatoireOffre || terrainOffre ? (
                     <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                   ) : null}
@@ -774,7 +774,7 @@ export default async function OfferPage({
                     </>
                   ) : null}
                 </div>
-                {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} showAction={false} /> : null}
+                {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} /> : null}
                 {observatoireOffre || terrainOffre ? (
                   <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                 ) : null}

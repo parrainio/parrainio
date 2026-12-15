@@ -64,7 +64,7 @@ const STEPS = [
   {
     number: "04",
     title: "Envoyer la demande de reversement",
-    text: "Depuis la fiche, le bouton « Demander ma reverse » ouvre un formulaire propre à l’offre. Il faut indiquer vos coordonnées et, si vous l’avez, la référence de votre dossier.",
+    text: "Depuis la fiche, le lien « Déjà parrainé ? Demander ma reverse » ouvre un formulaire propre à l’offre. Il faut indiquer vos coordonnées et, si vous l’avez, la référence de votre dossier.",
   },
   {
     number: "05",
@@ -605,10 +605,10 @@ export default async function ReversementParrainagePage() {
                 </p>
               </li>
               <li>
-                <h3>Ouvrez la fiche et cliquez sur « Demander ma reverse »</h3>
+                <h3>Ouvrez la fiche et cliquez sur « Déjà parrainé ? Demander ma reverse »</h3>
                 <p>
-                  Le lien figure dans le bloc Parrainio de la fiche. Le formulaire est propre à
-                  l’offre.
+                  Le lien figure après le code ou le lien de parrainage et le bouton d’inscription,
+                  dans la fiche. Le formulaire est propre à l’offre.
                 </p>
               </li>
               <li>

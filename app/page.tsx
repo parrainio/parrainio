@@ -5,8 +5,7 @@ import { getManagedOffers } from "@/data/managedOffers";
 import { extractEurosAmount, computePotentialAdvantage } from "@/lib/eurosAmount";
 import PublicHeader from "@/components/PublicHeader";
 import OfferLogo from "@/components/OfferLogo";
-import OfferRewards from "@/components/OfferRewards";
-import { ABSENT_PARRAINIO, EXPLICIT_ZERO } from "@/components/OfferRewards";
+import OfferRewards, { canRequestReverse } from "@/components/OfferRewards";
 import FAQ from "@/components/FAQ";
 import OfferSearchResults from "@/components/OfferSearchResults";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -47,12 +46,6 @@ export default async function Home() {
     partnerReward: boursobank.partnerReward.trim(),
     parrainioReward: boursobank.parrainioReward,
   };
-  const heroReverse = heroRewards.parrainioReward?.trim() ?? "";
-  const heroHasRequestableReverse =
-    heroReverse !== "" &&
-    !EXPLICIT_ZERO.test(heroReverse) &&
-    !ABSENT_PARRAINIO.test(heroReverse) &&
-    !/^(?:non communiqué|voir l'offre)$/i.test(heroReverse);
   const heroRewardsColumns = [
     { label: "VOUS GAGNEZ", display: heroRewards.partnerReward },
     heroRewards.parrainioReward
@@ -115,9 +108,10 @@ export default async function Home() {
                 <div className={styles.marketingDivider} />
                 <small className={styles.marketingLabel}>Une vraie offre, en clair</small>
                 <strong className={styles.marketingAmount}>{marketingAmountText} <small>€</small></strong>
-                <div className={styles.marketingRows}>{heroRewardsColumns.map(({ label, display }) => <div key={label}><span>{label}</span><strong>{display}</strong>{label === "PARRAINIO REVERSE EN PLUS" && heroHasRequestableReverse ? <Link href={`/demander-ma-reverse/${boursobank.slug}`} className={styles.marketingReverseCta}>Demander ma reverse →</Link> : null}</div>)}</div>
+                <div className={styles.marketingRows}>{heroRewardsColumns.map(({ label, display }) => <div key={label}><span>{label}</span><strong>{display}</strong></div>)}</div>
                 {marketingTotalText ? <div className={styles.marketingTotal}><span>Avantage potentiel</span><strong>Jusqu&apos;à {marketingTotalText}</strong></div> : null}
                 <Link href={`/offres/${boursobank.slug}`} className={styles.marketingCta}>En profiter →</Link>
+                {canRequestReverse(boursobank) ? <Link href={`/demander-ma-reverse/${boursobank.slug}`} className={styles.marketingReverseLink}>Déjà parrainé ? Demander ma reverse →</Link> : null}
               </div>
               <div className={styles.marketingCoin} aria-hidden="true">€</div>
             </div>

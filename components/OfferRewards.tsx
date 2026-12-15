@@ -20,6 +20,25 @@ const ABSENT_PARTNER =
 export const ABSENT_PARRAINIO =
   /^(?:aucun(?:e)?(?:\s+(?:bonus\s+)?parrainio(?:\s+bonus)?)?(?:\s+pour\s+cette\s+offre)?|rien(?:\s+pour\s+cette\s+fois)?)$/i;
 
+type ReverseEligibleOffer = Pick<Offer, "parrainioReward" | "offerStatus">;
+
+/**
+ * Vrai si l'offre peut proposer une demande de reversement.
+ * La règle est partagée par les fiches, les cartes et la carte hero.
+ */
+export function canRequestReverse(offer: ReverseEligibleOffer) {
+  if (offer.offerStatus === "terminated") return false;
+  const parrainio = offer.parrainioReward?.trim() ?? "";
+  const showParrainio =
+    EXPLICIT_ZERO.test(parrainio) || (parrainio !== "" && !ABSENT_PARRAINIO.test(parrainio));
+  return (
+    showParrainio &&
+    !EXPLICIT_ZERO.test(parrainio) &&
+    !/^(?:non communiqué|voir l'offre)$/i.test(parrainio) &&
+    !/^aucun(?:e)?(?:\s+reversement)?(?:\s+parrainio(?:\s+bonus)?)?(?:\s+pour\s+cette\s+offre)?$/i.test(parrainio)
+  );
+}
+
 export default function OfferRewards({ offer, compact = false }: OfferRewardsProps) {
   // Une offre terminée ne doit jamais afficher une prime comme encore
   // disponible : le bloc devient un statut, sans montant ni reversement.
@@ -47,11 +66,7 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
   const reverseLabel = offer.isCampaignBoosted
     ? "50 % DE NOTRE COMMISSION REVERSÉE · DURÉE LIMITÉE"
     : "PARRAINIO REVERSE EN PLUS";
-  const canRequestReverse =
-    showParrainio &&
-    !EXPLICIT_ZERO.test(parrainio) &&
-    !/^(?:non communiqué|voir l'offre)$/i.test(parrainio) &&
-    !/^aucun(?:e)?(?:\s+reversement)?(?:\s+parrainio(?:\s+bonus)?)?(?:\s+pour\s+cette\s+offre)?$/i.test(parrainio);
+  const requestable = canRequestReverse(offer);
 
   return (
     <div className={`${styles.rewards} ${compact ? styles.compact : ""}`}>
@@ -66,14 +81,14 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
           <span>{reverseLabel}</span>
           <div className={styles.reverseAmountRow}>
             <strong>{formatProductNames(getReverseAmount(offer as Offer)).replace(/par le parrain/i, h1NamesParrainio(offer.slug) ? "par Parrainio" : "par le parrain")}</strong>
-            {canRequestReverse ? (
-              <Link href={`/demander-ma-reverse/${offer.slug}`} className={styles.reverseRequest}>
-                Demander ma reverse →
-              </Link>
-            ) : null}
           </div>
         </div>
       )}
+      {compact && requestable ? (
+        <Link href={`/demander-ma-reverse/${offer.slug}`} className={styles.compactReverseLink}>
+          Déjà parrainé ? Demander ma reverse →
+        </Link>
+      ) : null}
     </div>
   );
 }

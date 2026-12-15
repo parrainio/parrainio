@@ -220,7 +220,7 @@ export default function PourquoiParrainioPage() {
               <div>
                 <h3>Demandez le reversement après votre parcours</h3>
                 <p>
-                  Depuis la fiche de l’offre, ouvrez « Demander ma reverse » une fois les étapes du
+                  Depuis la fiche de l’offre, ouvrez « Déjà parrainé ? Demander ma reverse » une fois les étapes du
                   partenaire effectuées. Le formulaire demande votre prénom, votre nom et votre adresse
                   e-mail. La référence du contrat est facultative ; le mode de paiement est à choisir,
                   et ses coordonnées peuvent être transmises plus tard si nécessaire.

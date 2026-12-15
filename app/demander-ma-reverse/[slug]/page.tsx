@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getManagedOffer } from "@/data/managedOffers";
+import { formatProductNames } from "@/lib/productNames";
+import { observatoire } from "@/lib/observatoireConditions";
 import { SITE_URL } from "@/lib/siteUrl";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import ReverseRequestForm from "./ReverseRequestForm";
@@ -32,12 +34,29 @@ export default async function ReverseRequestPage({ params }: ReverseRequestPageP
 
   if (!offer) notFound();
 
+  const observatoireOffre = observatoire.offres.find((entry) => entry.slug === offer.slug);
+  const reverseAmount = offer.parrainioReward?.trim()
+    ? formatProductNames(offer.parrainioReward)
+    : null;
+  const conditions = (offer.conditions ?? []).filter(Boolean).slice(0, 3);
+  const reverseDelay = observatoireOffre?.reversementParrainio?.delai ?? null;
+  const reverseDelayVerifiedAt = observatoireOffre?.reversementParrainio?.verifieLe ?? null;
+  const verifiedAt = offer.lastVerifiedAt ?? observatoireOffre?.verifieLe ?? null;
+
   return (
     <main className={styles.page}>
       <PublicHeaderServer />
       <section className={styles.wrapper}>
         <div className={styles.card}>
-          <ReverseRequestForm offerSlug={offer.slug} offerName={offer.name} />
+          <ReverseRequestForm
+            offerSlug={offer.slug}
+            offerName={offer.name}
+            reverseAmount={reverseAmount}
+            conditions={conditions}
+            reverseDelay={reverseDelay}
+            reverseDelayVerifiedAt={reverseDelayVerifiedAt}
+            verifiedAt={verifiedAt}
+          />
         </div>
       </section>
       <Link href={`/offres/${offer.slug}`} className={styles.notice}>Retour à l’offre</Link>

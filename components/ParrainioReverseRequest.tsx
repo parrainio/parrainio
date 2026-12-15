@@ -15,8 +15,8 @@ export default function ParrainioReverseRequest({
   return (
     <section className={styles.section} aria-label={`Demande de reverse pour l'offre ${offerSlug}`}>
       <div className={styles.heading}><CheckIcon />Parrainage terminé ?</div>
-      <p>Vous avez finalisé votre inscription chez le partenaire ? Envoyez-nous votre demande de reverse.</p>
-      {showAction ? <Link href={`/demander-ma-reverse/${offerSlug}`} className={styles.button}>Demander ma reverse →</Link> : null}
+      <p>Vous avez finalisé votre inscription chez le partenaire ? Demandez votre reverse Parrainio.</p>
+      {showAction ? <Link href={`/demander-ma-reverse/${offerSlug}`} className={styles.button}>Déjà parrainé ? Demander ma reverse →</Link> : null}
       <small>Une fois votre parrainage validé, nous vérifions votre demande avant le versement de votre reverse.</small>
       <Link href="/reversement-parrainage" className={styles.moreLink}>Comment fonctionne le reversement Parrainio ? →</Link>
     </section>
