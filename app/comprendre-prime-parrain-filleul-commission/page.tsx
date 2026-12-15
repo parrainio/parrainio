@@ -28,9 +28,9 @@ const exemples = [
   },
   {
     offre: "Fortuneo",
-    primeFilleul: "80 € (Fosfo) ou 150 € (Gold) pendant la campagne de novembre",
-    primePartenaire: "80 € (Fosfo) ou 120 € (Gold), selon la carte",
-    reversement: "17,50 € (Fosfo) à 27 € (Gold)",
+    primeFilleul: "90 € (Fosfo) ou 150 € (Gold) pendant la campagne de décembre 2026",
+    primePartenaire: "90 € (Fosfo) ou 150 € (Gold), selon la carte",
+    reversement: "20 € (Fosfo) à 27 € (Gold)",
   },
   {
     offre: "Hello bank!",
@@ -170,8 +170,9 @@ export default function ComprendreTroisMontantsPage() {
             <p className={styles.kicker}>Exemples réels</p>
             <h2>Trois offres, trois montants <em>qui ne se comparent pas</em></h2>
             <p>
-              Montants affichés sur nos fiches au 20 octobre 2026. Ils ne s’additionnent pas : chaque
-              colonne répond à une question différente.
+              Montants affichés sur nos fiches à leur date de vérification ; l’exemple Fortuneo reflète la
+              campagne de décembre 2026. Ils ne s’additionnent pas : chaque colonne répond à une question
+              différente.
             </p>
           </div>
           <div className={styles.tableWrap}>

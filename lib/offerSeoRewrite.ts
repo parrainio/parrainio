@@ -85,10 +85,10 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   fortuneo: {
     title: "Code parrainage Fortuneo : 90 € Fosfo, 150 € Gold",
     description:
-      "Code de parrainage Fortuneo : 90 € avec Fosfo ou 150 € avec Gold pour le filleul, après un versement de 300 € sous 6 jours. Parrainio reverse 17,50 € ou 27 €.",
+      "Code de parrainage Fortuneo : 90 € avec Fosfo ou 150 € avec Gold pour le filleul, après un versement de 300 € sous 6 jours. Parrainio reverse 20 € ou 27 €.",
     h1: "Code de parrainage Fortuneo : de 90 € à 150 €",
     lead:
-      "Le code de parrainage Fortuneo se saisit dans le dossier d'ouverture. La prime filleul est de 90 € avec la carte Fosfo ou de 150 € avec la carte Gold, sous réserve d'un premier versement de 300 € dans les 6 jours. Parrainio reverse 17,50 € avec Fosfo ou 27 € avec Gold.",
+      "Le code de parrainage Fortuneo se saisit dans le dossier d'ouverture. La prime filleul est de 90 € avec la carte Fosfo ou de 150 € avec la carte Gold, sous réserve d'un premier versement de 300 € dans les 6 jours. Parrainio reverse 20 € avec Fosfo ou 27 € avec Gold.",
   },
   atland: {
     title: "Parrainage Atland : jusqu'à 600 € reversés par Parrainio",

@@ -13,7 +13,7 @@ const PRODUCT_DISPLAY_LABELS: Record<string, string> = {
 
 /**
  * Met en forme une chaîne de reversement pour l'affichage public :
- * « FOSFO : 17,50 € ; GOLD : 27 € » → « Fosfo : 17,50 € ; Gold : 27 € ».
+ * « FOSFO : 20 € ; GOLD : 27 € » → « Fosfo : 20 € ; Gold : 27 € ».
  * Les montants sont recopiés tels quels depuis la source de vérité.
  */
 export function formatProductNames(text: string | null | undefined): string {
@@ -25,7 +25,7 @@ export type ProductReverse = { label: string; amount: string };
 
 /**
  * Parse strict d'une donnée reversement multi-produits :
- * « FOSFO : 17,50 € ; GOLD : 27 € » → [{ label: "Fosfo", amount: "17,50 €" },
+ * « FOSFO : 20 € ; GOLD : 27 € » → [{ label: "Fosfo", amount: "20 €" },
  * { label: "Gold", amount: "27 €" }].
  *
  * AUCUN calcul, fusion ou invention : les montants sont recopiés verbatim.

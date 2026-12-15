@@ -282,6 +282,15 @@
         "80 € (Fosfo) à 150 € (Gold) pour le filleul — campagne du 1er au 30/11/2026"
       ],
       "to": "90 € (Fosfo) à 150 € (Gold)"
+    },
+    "parrainioReward": {
+      "from": [
+        "FOSFO : 17,50 € ; GOLD : 27 €",
+        "Fosfo : 17,50 € ; Gold : 27 €",
+        "FOSFO: 17,50 € ; GOLD: 27 €",
+        "17,50 € (Fosfo) à 27 € (Gold)"
+      ],
+      "to": "FOSFO : 20 € ; GOLD : 27 €"
     }
   }
 }

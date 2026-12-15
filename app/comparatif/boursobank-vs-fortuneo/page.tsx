@@ -263,7 +263,7 @@ function buildTableRows(campaign: CampaignState, boursoReverse: string): DuelRow
     ),
     fortuneo: (
       <>
-        <strong>17,50 € en Fosfo, 27 € en Gold</strong>, reversés par Parrainio
+        <strong>20 € en Fosfo, 27 € en Gold</strong>, reversés par Parrainio
         après réception de sa commission. Montant séparé de la prime Fortuneo.
       </>
     ),
@@ -580,7 +580,7 @@ export default async function BoursobankVsFortuneoPage() {
                 </div>
                 <div>
                   <dt>Reversement Parrainio</dt>
-                  <dd className={styles.reverseAmount}>17,50 € · 27 €</dd>
+                  <dd className={styles.reverseAmount}>20 € · 27 €</dd>
                   <small>Financé par Parrainio, séparé de la prime bancaire</small>
                 </div>
                 <div>
@@ -746,7 +746,7 @@ export default async function BoursobankVsFortuneoPage() {
                 )}
               </p>
               <p className={styles.parrainioReverse}>
-                Parrainio reverse <strong>17,50 €</strong> en Fosfo ou{" "}
+                Parrainio reverse <strong>20 €</strong> en Fosfo ou{" "}
                 <strong>27 €</strong> en Gold.
               </p>
               <ul>
@@ -1008,7 +1008,7 @@ export default async function BoursobankVsFortuneoPage() {
             <div>
               <strong>Reversement Parrainio</strong>
               <p>
-                {boursoReverse} chez BoursoBank, 17,50 € ou 27 € chez Fortuneo. Ces montants
+                {boursoReverse} chez BoursoBank, 20 € ou 27 € chez Fortuneo. Ces montants
                 sont financés par Parrainio et restent séparés de la prime
                 bancaire.
               </p>
@@ -1090,7 +1090,7 @@ export default async function BoursobankVsFortuneoPage() {
                   ? "Fortuneo affiche 90 € en Fosfo ou 150 € en Gold jusqu'au 31/12/2026."
                   : "La campagne de parrainage Fortuneo de décembre 2026 est terminée ; vérifiez le montant habituel sur la fiche."}{" "}
                 Le reversement Parrainio est un circuit séparé : {boursoReverse} chez
-                BoursoBank, 17,50 € ou 27 € chez Fortuneo, après réception de sa
+                BoursoBank, 20 € ou 27 € chez Fortuneo, après réception de sa
                 commission. Il ne s&apos;ajoute pas à la prime bancaire et ne
                 doit pas être additionné avec elle.
               </p>

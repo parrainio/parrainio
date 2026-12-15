@@ -487,6 +487,7 @@ export const offers: Offer[] = [
   createOffer("sfr", "RED by SFR", "Téléphonie & Internet", "Jusqu'à 15 €", "R"),
   {
     ...createOffer("fortuneo", "Fortuneo", "Banque", "90 € (Fosfo) à 150 € (Gold)", "F"),
+    parrainioReward: "FOSFO : 20 € ; GOLD : 27 €",
     referralCode: "14342765",
   },
   createOffer("poulpeo", "Poulpeo", "Cashback", "5 €", "P"),

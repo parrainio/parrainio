@@ -1,7 +1,7 @@
 {
   "fortuneo": {
     "partnerReward": "90 € (Fosfo) à 150 € (Gold)",
-    "parrainioReward": "FOSFO : 17,50 € ; GOLD : 27 €",
+    "parrainioReward": "FOSFO : 20 € ; GOLD : 27 €",
     "referralCode": "14342765",
     "conditions": [
       "Première souscription éligible à Fortuneo (nouveau client, jamais de compte individuel ou joint chez Fortuneo).",
@@ -11,10 +11,10 @@
       "Effectuer au moins une opération de paiement par carte par mois calendaire pour la gratuité de la carte.",
       "Le versement initial doit provenir d’un compte bancaire ouvert au nom du filleul dans l’EEE."
     ],
-    "lastUpdated": "2026-11-28T08:39:45.597Z",
+    "lastUpdated": "2026-12-15T08:41:08.000Z",
     "officialWebsiteUrl": "https://www.fortuneo.fr/parrainage/cartes-bancaires",
     "description": "Ouvrez un compte Fortuneo via le code de parrainage puis effectuez le versement demandé dans le délai prévu.",
-    "lastVerifiedAt": "2026-11-22",
+    "lastVerifiedAt": "2026-12-15",
     "researchSource": "https://parrainage.co/offers/121569",
     "steps": [],
     "name": "Fortuneo",
