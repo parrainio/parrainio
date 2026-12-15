@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { SVGProps } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getOfferReferralUrl } from "@/data/offers";
 import type { ManagedOffer } from "@/data/managedOffers";
 import OfferRewards from "@/components/OfferRewards";
@@ -24,7 +25,7 @@ import { SITE_URL } from "@/lib/siteUrl";
 import styles from "./page.module.css";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 
-type CatalogInitialParams = {
+type CatalogFilterParams = {
   q?: string;
   category?: string;
   prime?: string;
@@ -146,7 +147,7 @@ function parseConditionLabel(raw: string): string | null {
 }
 
 function parseCatalogFilters(
-  raw: CatalogInitialParams,
+  raw: CatalogFilterParams,
   offers: ManagedOffer[],
   hubSlugByCategory: Record<string, string>,
 ): CatalogFiltersState {
@@ -161,6 +162,26 @@ function parseCatalogFilters(
 function catalogCategoryValue(category: string, hubSlugByCategory: Record<string, string>): string {
   if (category === "Toutes") return "";
   return CATEGORY_URL_SLUGS[category] ?? hubSlugByCategory[category] ?? category;
+}
+
+function parseCatalogFiltersFromSearchParams(
+  searchParams: URLSearchParams,
+  offers: ManagedOffer[],
+  hubSlugByCategory: Record<string, string>,
+): CatalogFiltersState {
+  return parseCatalogFilters({
+    q: searchParams.get("q") ?? "",
+    category: searchParams.get("category") ?? "",
+    prime: searchParams.get("prime") ?? "",
+    condition: searchParams.get("condition") ?? "",
+  }, offers, hubSlugByCategory);
+}
+
+function catalogFiltersSignature(
+  filters: CatalogFiltersState,
+  hubSlugByCategory: Record<string, string>,
+): string {
+  return buildCatalogQueryParams(new URLSearchParams(), filters, hubSlugByCategory).toString();
 }
 
 function buildCatalogQueryParams(
@@ -186,11 +207,24 @@ function buildCatalogQueryParams(
   return next;
 }
 
+/* Écrit l'URL courante sans rechargement et sans nouvelle entrée d'historique.
+   Les paramètres non liés aux filtres (UTM, etc.) et le hash sont conservés. */
+function syncCatalogUrl(filters: CatalogFiltersState, hubSlugByCategory: Record<string, string>) {
+  if (typeof window === "undefined") return;
+  const current = new URLSearchParams(window.location.search);
+  const next = buildCatalogQueryParams(current, filters, hubSlugByCategory);
+  const nextQuery = next.toString();
+  const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+  const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (nextUrl !== currentUrl) {
+    window.history.replaceState(null, "", nextUrl);
+  }
+}
+
 type OffersCatalogProps = {
   offers: ManagedOffer[];
   hubSlugByCategory: Record<string, string>;
   campaign: Awaited<ReturnType<typeof getActiveBoostedCampaign>>;
-  initialParams?: CatalogInitialParams;
   /** Slot serveur : le header est rendu côté serveur et passé en nœud React. */
   header: React.ReactNode;
 };
@@ -252,16 +286,60 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   );
 }
 
-export default function OffersCatalog({ offers, hubSlugByCategory, campaign, header, initialParams = {} }: OffersCatalogProps) {
-  const [filters, setFilters] = useState<CatalogFiltersState>(() => parseCatalogFilters(initialParams, offers, hubSlugByCategory));
+export default function OffersCatalog({ offers, hubSlugByCategory, campaign, header }: OffersCatalogProps) {
+  /* L'URL est la source de vérité des filtres. L'état initial est relu depuis
+     useSearchParams() à chaque montage (chargement direct, lien, arbre restauré
+     par Next après Retour/Avancer), jamais depuis des props serveur en cache
+     qui peuvent décrire une URL antérieure. */
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.toString();
+  const urlFilters = useMemo(
+    () => parseCatalogFiltersFromSearchParams(new URLSearchParams(urlQuery), offers, hubSlugByCategory),
+    [urlQuery, offers, hubSlugByCategory],
+  );
+  const urlFiltersSignature = useMemo(
+    () => catalogFiltersSignature(urlFilters, hubSlugByCategory),
+    [urlFilters, hubSlugByCategory],
+  );
+  const [filters, setFilters] = useState<CatalogFiltersState>(() => parseCatalogFiltersFromSearchParams(new URLSearchParams(urlQuery), offers, hubSlugByCategory));
   const [visibleCount, setVisibleCount] = useState(OFFERS_BATCH_SIZE);
-  const userChangedFiltersRef = useRef(false);
+  const [prevUrlFiltersSignature, setPrevUrlFiltersSignature] = useState(urlFiltersSignature);
+  /* Signatures d'URL écrites localement dont la confirmation par
+     useSearchParams() est encore attendue (frappe rapide ou clic successif). */
+  const [pendingUrlFiltersSignatures, setPendingUrlFiltersSignatures] = useState<string[]>([]);
+  const filtersSignature = useMemo(
+    () => catalogFiltersSignature(filters, hubSlugByCategory),
+    [filters, hubSlugByCategory],
+  );
   const { search, category: activeCategory, primeLabel: activePrime, conditionLabel: activeCondition } = filters;
 
+  /* Synchronisation continue avec les changements d'URL faits par Next sans
+     remontage ni popstate (ex. lien d'en-tête « Voir les offres » depuis un
+     catalogue filtré). Une transition intermédiaire issue de nos propres
+     modifications locales est ignorée ; tout autre changement d'URL aligne
+     l'état local, les filtres et la pagination sur l'URL. */
+  if (urlFiltersSignature !== prevUrlFiltersSignature) {
+    setPrevUrlFiltersSignature(urlFiltersSignature);
+    if (urlFiltersSignature === filtersSignature) {
+      if (pendingUrlFiltersSignatures.length > 0) setPendingUrlFiltersSignatures([]);
+    } else if (!pendingUrlFiltersSignatures.includes(urlFiltersSignature)) {
+      setPendingUrlFiltersSignatures([]);
+      setVisibleCount(OFFERS_BATCH_SIZE);
+      setFilters(urlFilters);
+    }
+  }
+
   function updateFilters(updater: (current: CatalogFiltersState) => CatalogFiltersState) {
-    userChangedFiltersRef.current = true;
+    const nextFilters = updater(filters);
+    const nextSignature = catalogFiltersSignature(nextFilters, hubSlugByCategory);
+    if (nextSignature !== urlFiltersSignature) {
+      setPendingUrlFiltersSignatures((pending) =>
+        pending.includes(nextSignature) ? pending : [...pending, nextSignature],
+      );
+    }
     setVisibleCount(OFFERS_BATCH_SIZE);
-    setFilters(updater);
+    setFilters(nextFilters);
+    syncCatalogUrl(nextFilters, hubSlugByCategory);
   }
 
   const setSearch = (value: string) => updateFilters((current) => ({ ...current, search: value }));
@@ -270,34 +348,16 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
   const setActiveCondition = (label: string | null) => updateFilters((current) => ({ ...current, conditionLabel: label }));
   const resetFilters = () => updateFilters(() => ({ ...DEFAULT_CATALOG_FILTERS }));
 
-  /* Synchronise l'URL (q, category, prime, condition) sans recharger la page.
-     Les autres paramètres présents dans l'URL sont conservés. */
-  useEffect(() => {
-    if (typeof window === "undefined" || !userChangedFiltersRef.current) return;
-    userChangedFiltersRef.current = false;
-    const current = new URLSearchParams(window.location.search);
-    const next = buildCatalogQueryParams(current, filters, hubSlugByCategory);
-    const nextQuery = next.toString();
-    const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl !== currentUrl) {
-      window.history.replaceState(null, "", nextUrl);
-    }
-  }, [filters, hubSlugByCategory]);
-
-  /* Retour / avance du navigateur : relit l'URL et restaure les filtres. */
+  /* Retour / avance du navigateur : relit l'URL et restaure les filtres.
+     Si Next remonte l'arbre en cache, l'état initial relu via useSearchParams()
+     ci-dessus applique déjà la même URL. */
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
-      userChangedFiltersRef.current = false;
+      setPendingUrlFiltersSignatures([]);
       setVisibleCount(OFFERS_BATCH_SIZE);
-      setFilters(parseCatalogFilters({
-        q: params.get("q") ?? "",
-        category: params.get("category") ?? "",
-        prime: params.get("prime") ?? "",
-        condition: params.get("condition") ?? "",
-      }, offers, hubSlugByCategory));
+      setFilters(parseCatalogFiltersFromSearchParams(params, offers, hubSlugByCategory));
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);

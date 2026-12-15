@@ -35,13 +35,11 @@ export default async function OffresPage({ searchParams }: OffresPageProps) {
   );
   const firstParam = (value: string | string[] | undefined) =>
     Array.isArray(value) ? value[0] ?? "" : value ?? "";
-  const initialParams = {
-    q: firstParam(resolvedSearchParams.q),
-    category: firstParam(resolvedSearchParams.category),
-    prime: firstParam(resolvedSearchParams.prime),
-    condition: firstParam(resolvedSearchParams.condition),
-  };
-  const catalogKey = `${initialParams.q}|${initialParams.category}|${initialParams.prime}|${initialParams.condition}`;
+  const q = firstParam(resolvedSearchParams.q);
+  const category = firstParam(resolvedSearchParams.category);
+  const prime = firstParam(resolvedSearchParams.prime);
+  const condition = firstParam(resolvedSearchParams.condition);
+  const catalogKey = `${q}|${category}|${prime}|${condition}`;
 
   return (
     <>
@@ -50,7 +48,6 @@ export default async function OffresPage({ searchParams }: OffresPageProps) {
         offers={offers}
         campaign={campaign}
         hubSlugByCategory={hubSlugByCategory}
-        initialParams={initialParams}
         header={<PublicHeader active="offers" campaignActive={Boolean(campaign)} />}
       />
     </>
