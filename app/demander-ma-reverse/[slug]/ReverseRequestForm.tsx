@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
 import styles from "./page.module.css";
 
-const ESSENTIAL_CONDITIONS_COUNT = 2;
+const PREVIEW_CONDITIONS_COUNT = 2;
 
 type ReverseRequestFormProps = {
   offerSlug: string;
@@ -45,9 +45,9 @@ export default function ReverseRequestForm({
   const optionalDetailsRef = useRef<HTMLDetailsElement>(null);
   const delayVerifiedLabel = formatDate(reverseDelayVerifiedAt);
   const verifiedLabel = formatDate(verifiedAt);
-  const essentialConditions = conditions.slice(0, ESSENTIAL_CONDITIONS_COUNT);
-  const visibleConditions = showAllConditions ? conditions : essentialConditions;
-  const hasMoreConditions = conditions.length > essentialConditions.length;
+  const previewConditions = conditions.slice(0, PREVIEW_CONDITIONS_COUNT);
+  const visibleConditions = showAllConditions ? conditions : previewConditions;
+  const hasMoreConditions = conditions.length > previewConditions.length;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,6 +60,11 @@ export default function ReverseRequestForm({
     if (detailsOpen && paymentCoordinateValue.trim() && !paymentMethodValue.trim()) {
       setError("Choisissez un mode de paiement avant d’indiquer vos coordonnées de paiement.");
       optionalDetailsRef.current?.querySelector<HTMLInputElement>('input[name="paymentMethod"]')?.focus();
+      return;
+    }
+    if (detailsOpen && paymentMethodValue.trim() && !paymentCoordinateValue.trim()) {
+      setError("Renseignez vos coordonnées de paiement pour le mode sélectionné.");
+      optionalDetailsRef.current?.querySelector<HTMLInputElement>('input[name="paymentCoordinate"]')?.focus();
       return;
     }
     submitting.current = true;
@@ -140,7 +145,7 @@ export default function ReverseRequestForm({
         ) : null}
         {conditions.length > 0 ? (
           <div className={styles.summaryBlock}>
-            <span>Conditions principales</span>
+            <span>À vérifier avant de commencer</span>
             <ul id="reverse-conditions-list">
               {visibleConditions.map((condition) => <li key={condition}>{condition}</li>)}
             </ul>

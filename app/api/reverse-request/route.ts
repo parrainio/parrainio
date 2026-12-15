@@ -3,6 +3,7 @@ import { getManagedOffer } from "@/data/managedOffers";
 import { createParrainioMailer, PARRAINIO_CONTACT_EMAIL } from "@/lib/parrainioMailer";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PAYMENT_METHODS = ["RIB", "PayPal", "Autre"];
 const clean = (value: unknown, max = 2000) => String(value ?? "").trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
 
 export async function POST(request: Request) {
@@ -33,8 +34,18 @@ export async function POST(request: Request) {
     const paymentCoordinate = clean(body.paymentCoordinate, 500);
     const message = clean(body.message, 2000);
 
-    if (!offer || !firstName || !lastName || !emailPattern.test(email) || (paymentMethod !== "" && !["RIB", "PayPal", "Autre"].includes(paymentMethod))) {
+    if (!offer || !firstName || !lastName || !emailPattern.test(email)) {
       return NextResponse.json({ error: "Veuillez vérifier les champs obligatoires." }, { status: 400 });
+    }
+
+    if (paymentMethod !== "" && !PAYMENT_METHODS.includes(paymentMethod)) {
+      return NextResponse.json({ error: "Mode de paiement invalide." }, { status: 400 });
+    }
+    if (paymentCoordinate !== "" && paymentMethod === "") {
+      return NextResponse.json({ error: "Choisissez un mode de paiement avant d’indiquer vos coordonnées de paiement." }, { status: 400 });
+    }
+    if (paymentMethod !== "" && paymentCoordinate === "") {
+      return NextResponse.json({ error: "Renseignez vos coordonnées de paiement pour le mode sélectionné." }, { status: 400 });
     }
 
     const mailer = createParrainioMailer();
