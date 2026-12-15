@@ -367,8 +367,22 @@ export type CatalogFilters = {
 
 /* ── Recherche plein texte et pertinence ────────────────────────────────────
    La recherche examine le nom, le slug, les catégories, la description, les
-   avantages et les étapes/conditions de l'offre. Des synonymes simples et
+   avantages, les étapes et les conditions de l'offre. Des synonymes simples et
    explicites couvrent les requêtes usuelles, sans IA ni appel externe.
+
+   Hiérarchie de pertinence :
+   - nom exact : poids très fort ;
+   - catégorie : poids très fort ;
+   - description et avantages : poids fort ;
+   - étapes : poids faible ;
+   - conditions : poids très faible.
+
+   Une offre doit toujours trouver au moins une correspondance dans un champ
+   fort (nom, slug, catégorie, description ou avantage). Les étapes et les
+   conditions ne peuvent donc jamais faire remonter seules une offre. Pour les
+   requêtes génériques (cashback, shopping, banque, investissement, immobilier,
+   énergie, réduction, argent, prime…), les étapes et conditions sont ignorées.
+
    Aucune donnée d'offre n'est modifiée : seuls des scores de tri sont calculés. */
 
 type SearchField = {
@@ -379,13 +393,12 @@ type SearchField = {
 type OfferSearchEntry = {
   name: SearchField;
   slug: SearchField;
-  category: SearchField;
   categoryGroup: SearchField;
   categoryOnly: SearchField;
   description: SearchField;
   rewards: SearchField;
-  details: SearchField;
-  all: SearchField;
+  steps: SearchField;
+  conditions: SearchField;
 };
 
 const SEARCH_STOP_WORDS = new Set([
@@ -395,18 +408,24 @@ const SEARCH_STOP_WORDS = new Set([
 ]);
 
 /* Synonymes de requêtes : chaque clé est comparée aux mots saisis (singulier
-   ou pluriel simple). Les termes restent volontairement proches du champ
-   lexical des offres pour éviter les résultats hors sujet. */
+   ou pluriel simple). Les termes restent proches du champ lexical des offres.
+   Les mots ambigus sont volontairement écartés :
+   - « bourse » n'est pas synonyme d'investissement (La Bourse aux Livres) ;
+   - « magasin » n'est pas synonyme de shopping (missions ou paiements en magasin) ;
+   - « promo » et « promotion » ne matchent que le mot entier, jamais « promoteur »
+     ni « promotionnel ». */
 const SEARCH_SYNONYMS: Record<string, string[]> = {
   cashback: ["cashback", "cash back"],
   banque: ["banque", "bancaire", "neobanque", "compte bancaire", "carte bancaire"],
   energie: ["energie", "electricite", "gaz", "photovoltaique", "panneaux solaires", "chauffage"],
   immobilier: ["immobilier", "immobiliere", "immobiliers", "agence immobiliere", "diagnostics immobiliers", "credit immobilier", "gestion locative"],
-  shopping: ["shopping", "boutique", "e-commerce", "commerce en ligne", "achat en ligne", "courses", "magasin", "vetements"],
-  investissement: ["investissement", "investir", "investisseur", "placement", "bourse", "etf", "crypto", "cryptomonnaie", "epargne"],
-  reduction: ["reduction", "reductions", "remise", "remises", "promo", "promotion", "code promo", "coupon", "bons plans", "bon plan"],
-  promo: ["promo", "promos", "code promo", "reduction", "remise", "coupon", "bons plans"],
-  prime: ["prime", "primes", "bonus", "recompense", "recompenses", "avantage", "gains"],
+  shopping: ["shopping", "boutique", "e-commerce", "commerce en ligne", "achat en ligne", "courses", "vetements"],
+  investissement: ["investissement", "investir", "investisseur", "placement", "etf", "crypto", "cryptomonnaie", "epargne"],
+  reduction: ["reduction", "remise", "promo", "promotion", "code promo", "coupon"],
+  promo: ["promo", "code promo", "reduction", "remise", "coupon"],
+  promotion: ["promo", "promotion", "reduction", "remise", "coupon", "code promo"],
+  promotionnel: ["promotionnel", "promotion", "promo", "code promo", "reduction", "remise", "coupon"],
+  prime: ["prime", "bonus", "recompense", "gains"],
   argent: ["argent", "gain", "gains", "gagner", "remuneration", "recompense", "cashback", "economies", "economiser"],
   parrainage: ["parrainage", "parrain", "filleul", "invitation", "referral"],
   epargne: ["epargne", "livret", "assurance-vie", "placement"],
@@ -415,6 +434,41 @@ const SEARCH_SYNONYMS: Record<string, string[]> = {
   voyage: ["voyage", "hotel", "vol", "location", "mobilite", "transport"],
   jeux: ["jeux", "paris", "paris sportifs", "gaming", "sport"],
 };
+
+/* Requêtes génériques ou de catégorie : seuls les champs forts comptent.
+   Les conditions et les étapes ne peuvent ni les qualifier ni les booster. */
+const STRONG_ONLY_QUERY_KEYS = new Set([
+  "cashback",
+  "shopping",
+  "banque",
+  "investissement",
+  "immobilier",
+  "energie",
+  "reduction",
+  "argent",
+  "prime",
+  "epargne",
+  "crypto",
+  "mobile",
+  "voyage",
+  "jeux",
+]);
+
+const SEARCH_WEIGHTS = {
+  nameExact: 1000,
+  nameToken: 200,
+  namePhrase: 250,
+  slugExact: 200,
+  slugToken: 50,
+  categoryGroup: 450,
+  categoryOnly: 330,
+  description: 120,
+  descriptionPhrase: 30,
+  rewards: 90,
+  rewardsPhrase: 20,
+  steps: 12,
+  conditions: 3,
+} as const;
 
 function normalizeSearchField(value: string) {
   return value
@@ -433,7 +487,6 @@ function makeSearchField(value: string): SearchField {
 function singularSearchToken(token: string) {
   if (SEARCH_SYNONYMS[token]) return token;
   if (token.endsWith("s") && SEARCH_SYNONYMS[token.slice(0, -1)]) return token.slice(0, -1);
-  if (token.endsWith("x") && SEARCH_SYNONYMS[token.slice(0, -1)]) return token.slice(0, -1);
   return token;
 }
 
@@ -447,15 +500,32 @@ function searchVariantsForToken(token: string): string[] {
   return Array.from(variants);
 }
 
+/* Correspondance mot à mot, au singulier/pluriel simple près. Aucun préfixe
+   arbitraire : « promo » ne matche plus « promoteur », ni « promotion »
+   « promotionnel ». */
+function tokenMatchesWord(token: string, word: string) {
+  if (!token || !word) return false;
+  if (token === word) return true;
+  return token === `${word}s` || word === `${token}s`;
+}
+
 function searchFieldHas(field: SearchField, variant: string): boolean {
-  if (!variant) return false;
-  if (variant.includes(" ")) {
-    return ` ${field.text} `.includes(` ${variant} `);
+  const words = variant.split(" ").filter(Boolean);
+  if (words.length === 0) return false;
+  if (words.length === 1) {
+    return field.tokens.some((token) => tokenMatchesWord(token, words[0]));
   }
-  const allowPrefix = variant.length >= 4;
-  return field.tokens.some(
-    (token) => token === variant || (allowPrefix && token.startsWith(variant)),
-  );
+  for (let start = 0; start + words.length <= field.tokens.length; start += 1) {
+    let matches = true;
+    for (let index = 0; index < words.length; index += 1) {
+      if (!tokenMatchesWord(field.tokens[start + index], words[index])) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches) return true;
+  }
+  return false;
 }
 
 const OFFER_SEARCH_CACHE = new WeakMap<Offer, OfferSearchEntry>();
@@ -468,42 +538,44 @@ function getOfferSearchEntry(offer: Offer): OfferSearchEntry {
   const slug = makeSearchField(offer.slug.replace(/[-_]+/g, " "));
   const categoryGroup = makeSearchField(offer.categoryGroup);
   const categoryOnly = makeSearchField(offer.category);
-  const category = makeSearchField(`${offer.categoryGroup} ${offer.category}`);
   const description = makeSearchField(offer.description ?? "");
   const rewards = makeSearchField(
     [offer.bonus, offer.partnerReward, offer.partnerBonusLabel, offer.parrainioReward]
       .filter(Boolean)
       .join(" "),
   );
-  const details = makeSearchField(
-    [
-      ...(offer.steps ?? []).map((step) => `${step.title} ${step.description}`),
-      ...(offer.conditions ?? []),
-    ].join(" "),
+  const steps = makeSearchField(
+    (offer.steps ?? [])
+      .map((step) =>
+        typeof step === "string" ? step : `${step.title} ${step.description}`,
+      )
+      .join(" "),
   );
-  const all = makeSearchField(
-    [name.text, slug.text, category.text, description.text, rewards.text, details.text].join(" "),
-  );
+  const conditions = makeSearchField((offer.conditions ?? []).join(" "));
 
   const entry: OfferSearchEntry = {
     name,
     slug,
-    category,
     categoryGroup,
     categoryOnly,
     description,
     rewards,
-    details,
-    all,
+    steps,
+    conditions,
   };
   OFFER_SEARCH_CACHE.set(offer, entry);
   return entry;
 }
 
+type SearchQueryToken = {
+  variants: string[];
+  strongOnly: boolean;
+};
+
 type SearchQuery = {
   text: string;
   tokens: string[];
-  tokenVariants: string[][];
+  tokenVariants: SearchQueryToken[];
 };
 
 function prepareSearchQuery(search: string): SearchQuery | null {
@@ -513,7 +585,13 @@ function prepareSearchQuery(search: string): SearchQuery | null {
   return {
     text,
     tokens,
-    tokenVariants: tokens.map((token) => searchVariantsForToken(token)),
+    tokenVariants: tokens.map((token) => {
+      const key = singularSearchToken(token);
+      return {
+        variants: searchVariantsForToken(token),
+        strongOnly: STRONG_ONLY_QUERY_KEYS.has(key),
+      };
+    }),
   };
 }
 
@@ -521,44 +599,57 @@ function scoreOfferSearch(entry: OfferSearchEntry, query: SearchQuery): number |
   if (query.tokens.length === 0) return null;
   const fieldHasAny = (field: SearchField, variants: string[]) =>
     variants.some((variant) => searchFieldHas(field, variant));
-
-  if (!query.tokenVariants.every((variants) => fieldHasAny(entry.all, variants))) {
-    return null;
-  }
+  const tokensJoined = query.tokens.join(" ");
 
   let score = 0;
-  const nameExact = entry.name.text === query.text;
-  if (searchFieldHas(entry.name, query.text)) {
-    if (nameExact) score += 1000;
-    else if (entry.name.tokens.includes(query.text)) score += 600;
-    else score += 250;
-  }
-  if (searchFieldHas(entry.slug, query.text)) {
-    score += entry.slug.text === query.text ? 300 : 120;
-  }
+  let hasStrongMatch = false;
 
-  if (query.tokens.length === 1) {
-    const token = query.tokens[0];
-    const categoryMatch = searchFieldHas(entry.categoryGroup, token) || searchFieldHas(entry.categoryOnly, token);
-    if (categoryMatch) {
-      // Requête de catégorie (« cashback », « banque », « énergie »…) : on
-      // conserve l'ordre éditorial du catalogue pour les offres de la catégorie.
-      const nameBonus = nameExact ? 800 : 0;
-      const categoryOnlyBonus = searchFieldHas(entry.categoryOnly, token) ? 20 : 0;
-      return 500 + nameBonus + (nameExact ? 0 : categoryOnlyBonus);
+  for (const item of query.tokenVariants) {
+    const nameMatch = fieldHasAny(entry.name, item.variants);
+    const slugMatch = fieldHasAny(entry.slug, item.variants);
+    const groupMatch = fieldHasAny(entry.categoryGroup, item.variants);
+    const categoryOnlyMatch = fieldHasAny(entry.categoryOnly, item.variants);
+    const descriptionMatch = fieldHasAny(entry.description, item.variants);
+    const rewardsMatch = fieldHasAny(entry.rewards, item.variants);
+    const strongMatch =
+      nameMatch || slugMatch || groupMatch || categoryOnlyMatch || descriptionMatch || rewardsMatch;
+
+    if (item.strongOnly) {
+      if (!strongMatch) return null;
+    } else {
+      const stepsMatch = fieldHasAny(entry.steps, item.variants);
+      const conditionsMatch = fieldHasAny(entry.conditions, item.variants);
+      if (!strongMatch && !stepsMatch && !conditionsMatch) return null;
+      if (stepsMatch) score += SEARCH_WEIGHTS.steps;
+      if (conditionsMatch) score += SEARCH_WEIGHTS.conditions;
     }
+
+    if (!strongMatch) continue;
+    hasStrongMatch = true;
+
+    if (nameMatch) score += SEARCH_WEIGHTS.nameToken;
+    if (slugMatch) score += SEARCH_WEIGHTS.slugToken;
+    if (groupMatch) score += SEARCH_WEIGHTS.categoryGroup;
+    else if (categoryOnlyMatch) score += SEARCH_WEIGHTS.categoryOnly;
+    if (descriptionMatch) score += SEARCH_WEIGHTS.description;
+    if (rewardsMatch) score += SEARCH_WEIGHTS.rewards;
   }
 
-  if (searchFieldHas(entry.categoryGroup, query.text) || searchFieldHas(entry.categoryOnly, query.text)) {
-    score += 300;
+  /* Une offre ne peut jamais être qualifiée uniquement par ses étapes ou
+     ses conditions : il faut au moins un champ fort. */
+  if (!hasStrongMatch) return null;
+
+  if (entry.name.text === query.text) {
+    score += SEARCH_WEIGHTS.nameExact;
+  } else if (query.tokens.length > 1 && searchFieldHas(entry.name, tokensJoined)) {
+    score += SEARCH_WEIGHTS.namePhrase;
   }
-  for (const variants of query.tokenVariants) {
-    if (fieldHasAny(entry.name, variants)) score += 55;
-    if (fieldHasAny(entry.slug, variants)) score += 25;
-    if (fieldHasAny(entry.category, variants)) score += 45;
-    if (fieldHasAny(entry.description, variants)) score += 15;
-    if (fieldHasAny(entry.rewards, variants)) score += 8;
-    if (fieldHasAny(entry.details, variants)) score += 4;
+  if (entry.slug.text === tokensJoined) {
+    score += SEARCH_WEIGHTS.slugExact;
+  }
+  if (query.tokens.length > 1) {
+    if (searchFieldHas(entry.description, tokensJoined)) score += SEARCH_WEIGHTS.descriptionPhrase;
+    if (searchFieldHas(entry.rewards, tokensJoined)) score += SEARCH_WEIGHTS.rewardsPhrase;
   }
   return score;
 }
