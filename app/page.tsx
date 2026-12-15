@@ -8,6 +8,7 @@ import OfferLogo from "@/components/OfferLogo";
 import OfferRewards, { canRequestReverse } from "@/components/OfferRewards";
 import FAQ from "@/components/FAQ";
 import OfferSearchResults from "@/components/OfferSearchResults";
+import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getCurrentPeriodLabel } from "@/lib/currentPeriod";
 import { applyBoostedCampaign, getActiveBoostedCampaign } from "@/data/boostedCampaign";
@@ -18,6 +19,21 @@ import CookieSettingsLink from "@/components/CookieSettingsLink";
 import styles from "./page.module.css";
 
 type IconName = "arrow" | "check" | "search" | "link" | "gift" | "spark";
+
+const HOME_CATEGORY_ORDER = [
+  "Banque & Finance",
+  "Cashback",
+  "Énergie",
+  "Immobilier",
+  "Shopping & Courses",
+  "Investissement & Crypto",
+  "Récompenses & Applications",
+  "Téléphone & Internet",
+  "Voyage & Mobilité",
+  "Jeux & Paris",
+  "Services numériques",
+  "Autres bons plans",
+];
 
 function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   const common: SVGProps<SVGSVGElement> = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
@@ -37,6 +53,10 @@ export default async function Home() {
     ? campaign.offerSlugs.map((slug) => managedOffers.find((offer) => offer.slug === slug)).filter((offer) => offer !== undefined)
     : [];
   const categories = Array.from(new Set(managedOffers.map((offer) => offer.categoryGroup)));
+  const homeCategories = CATEGORY_HUBS
+    .filter((hub) => (categories as string[]).includes(hub.group))
+    .map((hub) => ({ slug: hub.slug, label: hub.group }))
+    .sort((a, b) => HOME_CATEGORY_ORDER.indexOf(a.label) - HOME_CATEGORY_ORDER.indexOf(b.label));
   const boursobank = managedOffers.find((offer) => offer.slug === "boursobank") ?? managedOffers[0];
   /* Carte hero 100 % pilotée par la même donnée gérée que les fiches
      (seed + overrides admin KV/Git). Aucun montant BoursoBank codé en dur,
@@ -118,6 +138,11 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      <section className={styles.discoverySection} aria-label="Rechercher une offre et parcourir les catégories">
+        <div className={styles.container}>
+          <OfferSearchResults offers={managedOffers} categories={homeCategories} />
+        </div>
+      </section>
       {campaign ? <section className={styles.campaignSection} aria-labelledby="campaign-title"><div className={styles.container}><div className={styles.campaignIntro}><span>{campaign.durationLabel}</span><h2 id="campaign-title">{campaign.headline}</h2><p>Nous reversons la moitié de notre commission sur cinq offres sélectionnées.</p><Link href="/offres-boostees" className={styles.campaignLink}>Découvrir les cinq offres →</Link></div><div className={styles.campaignCards}>{campaignOffers.map((offer) => {
         const referralUrl = getOfferReferralUrl(offer);
         return <article className={styles.campaignCard} key={offer.slug}>
@@ -127,9 +152,7 @@ export default async function Home() {
           <Link href={`/offres/${offer.slug}`} className={styles.campaignCardLink}>Voir l&apos;offre →</Link>
         </article>;
       })}</div></div></section> : null}
-      <section className={styles.categoryBanner} aria-label="Parcourir les offres par catégorie" hidden><div className={styles.container}><div className={styles.categoryBannerInner}><span className={styles.categoryBannerLabel}>Catégories</span><nav className={styles.categoryLinks} aria-label="Catégories d'offres">{categories.map((category) => <Link href={`/offres?category=${encodeURIComponent(category)}#offres`} className={styles.categoryLink} key={category}>{category}</Link>)}</nav></div></div></section>
       <section className={styles.howSection}><div className={styles.container}><div className={styles.howHeader}><h2>Profiter des offres de parrainage, <em>c’est simple.</em></h2></div><div className={styles.howSteps}><div><b>01</b><span>Choisissez une offre</span></div><i>→</i><div><b>02</b><span>Utilisez notre lien ou code de parrainage</span></div><i>→</i><div><b>03</b><span>Validez les conditions</span></div><i>→</i><div><b>04</b><span>Demandez votre reverse</span></div></div></div></section>
-      <section className={styles.compactOffersSection}><div className={styles.container}><OfferSearchResults offers={managedOffers} /><div className={styles.compactOffersHeading}><div><h2>Plus d&apos;offres <em>disponibles.</em></h2></div><Link href="/offres#offres" className={styles.outlineButton}>Voir toutes les offres <Icon name="arrow" size={17} /></Link></div></div></section>
       <FAQ />
       <footer className={styles.footer}>
         <div className={styles.container}>

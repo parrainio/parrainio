@@ -6,7 +6,8 @@ import Link from "next/link";
 import type { Offer } from "@/data/offers";
 import PublicHeader from "@/components/PublicHeader";
 import FavoritesDock from "@/components/FavoritesDock";
-import OfferSearch, { normalizeOfferSearch } from "@/components/OfferSearch";
+import OfferSearch from "@/components/OfferSearch";
+import { filterOffers } from "@/lib/offerFilters";
 import FavoriteButton from "@/components/FavoriteButton";
 import OfferLogo from "@/components/OfferLogo";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
@@ -80,10 +81,10 @@ export default function CategoryHub({
   campaignActive,
 }: CategoryHubProps) {
   const [search, setSearch] = useState("");
-  const filteredOffers = useMemo(() => {
-    const query = normalizeOfferSearch(search);
-    return offers.filter((offer) => !query || normalizeOfferSearch(`${offer.name} ${offer.slug}`).includes(query));
-  }, [offers, search]);
+  const filteredOffers = useMemo(
+    () => filterOffers(offers, { search, primeThreshold: null, condition: null }),
+    [offers, search],
+  );
 
   const jsonLd = {
     "@context": "https://schema.org",

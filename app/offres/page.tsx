@@ -18,20 +18,39 @@ export const metadata: Metadata = {
   openGraph: { url: "/offres", type: "website", siteName: "Parrainio", locale: "fr_FR", images: [OG_IMAGE] },
 };
 
-export default async function OffresPage() {
+type OffresPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function OffresPage({ searchParams }: OffresPageProps) {
   await connection();
-  const [managedOffers, campaign] = await Promise.all([getManagedOffers(), getActiveBoostedCampaign()]);
+  const [managedOffers, campaign, resolvedSearchParams] = await Promise.all([
+    getManagedOffers(),
+    getActiveBoostedCampaign(),
+    searchParams,
+  ]);
   const offers = applyHelloBankReward(applyBoostedCampaign(managedOffers, campaign));
   const hubSlugByCategory = Object.fromEntries(
     CATEGORY_HUBS.map((hub) => [hub.group, hub.slug] as const)
   );
+  const firstParam = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] ?? "" : value ?? "";
+  const initialParams = {
+    q: firstParam(resolvedSearchParams.q),
+    category: firstParam(resolvedSearchParams.category),
+    prime: firstParam(resolvedSearchParams.prime),
+    condition: firstParam(resolvedSearchParams.condition),
+  };
+  const catalogKey = `${initialParams.q}|${initialParams.category}|${initialParams.prime}|${initialParams.condition}`;
 
   return (
     <>
       <OffersCatalog
+        key={catalogKey}
         offers={offers}
         campaign={campaign}
         hubSlugByCategory={hubSlugByCategory}
+        initialParams={initialParams}
         header={<PublicHeader active="offers" campaignActive={Boolean(campaign)} />}
       />
     </>

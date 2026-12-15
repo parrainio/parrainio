@@ -365,20 +365,227 @@ export type CatalogFilters = {
   condition: ConditionKey | null;
 };
 
-export function filterOffers(
-  offers: Offer[],
+/* ── Recherche plein texte et pertinence ────────────────────────────────────
+   La recherche examine le nom, le slug, les catégories, la description, les
+   avantages et les étapes/conditions de l'offre. Des synonymes simples et
+   explicites couvrent les requêtes usuelles, sans IA ni appel externe.
+   Aucune donnée d'offre n'est modifiée : seuls des scores de tri sont calculés. */
+
+type SearchField = {
+  text: string;
+  tokens: string[];
+};
+
+type OfferSearchEntry = {
+  name: SearchField;
+  slug: SearchField;
+  category: SearchField;
+  categoryGroup: SearchField;
+  categoryOnly: SearchField;
+  description: SearchField;
+  rewards: SearchField;
+  details: SearchField;
+  all: SearchField;
+};
+
+const SEARCH_STOP_WORDS = new Set([
+  "de", "du", "des", "la", "le", "les", "un", "une", "en", "et", "ou",
+  "a", "au", "aux", "pour", "par", "sur", "avec", "dans", "d", "l",
+  "the", "of", "and", "mon", "ma", "mes", "son", "sa", "ses",
+]);
+
+/* Synonymes de requêtes : chaque clé est comparée aux mots saisis (singulier
+   ou pluriel simple). Les termes restent volontairement proches du champ
+   lexical des offres pour éviter les résultats hors sujet. */
+const SEARCH_SYNONYMS: Record<string, string[]> = {
+  cashback: ["cashback", "cash back"],
+  banque: ["banque", "bancaire", "neobanque", "compte bancaire", "carte bancaire"],
+  energie: ["energie", "electricite", "gaz", "photovoltaique", "panneaux solaires", "chauffage"],
+  immobilier: ["immobilier", "immobiliere", "immobiliers", "agence immobiliere", "diagnostics immobiliers", "credit immobilier", "gestion locative"],
+  shopping: ["shopping", "boutique", "e-commerce", "commerce en ligne", "achat en ligne", "courses", "magasin", "vetements"],
+  investissement: ["investissement", "investir", "investisseur", "placement", "bourse", "etf", "crypto", "cryptomonnaie", "epargne"],
+  reduction: ["reduction", "reductions", "remise", "remises", "promo", "promotion", "code promo", "coupon", "bons plans", "bon plan"],
+  promo: ["promo", "promos", "code promo", "reduction", "remise", "coupon", "bons plans"],
+  prime: ["prime", "primes", "bonus", "recompense", "recompenses", "avantage", "gains"],
+  argent: ["argent", "gain", "gains", "gagner", "remuneration", "recompense", "cashback", "economies", "economiser"],
+  parrainage: ["parrainage", "parrain", "filleul", "invitation", "referral"],
+  epargne: ["epargne", "livret", "assurance-vie", "placement"],
+  crypto: ["crypto", "cryptomonnaie", "bitcoin", "ethereum", "blockchain"],
+  mobile: ["mobile", "telephone", "forfait", "sim", "internet", "box"],
+  voyage: ["voyage", "hotel", "vol", "location", "mobilite", "transport"],
+  jeux: ["jeux", "paris", "paris sportifs", "gaming", "sport"],
+};
+
+function normalizeSearchField(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function makeSearchField(value: string): SearchField {
+  const text = normalizeSearchField(value);
+  return { text, tokens: text ? text.split(" ") : [] };
+}
+
+function singularSearchToken(token: string) {
+  if (SEARCH_SYNONYMS[token]) return token;
+  if (token.endsWith("s") && SEARCH_SYNONYMS[token.slice(0, -1)]) return token.slice(0, -1);
+  if (token.endsWith("x") && SEARCH_SYNONYMS[token.slice(0, -1)]) return token.slice(0, -1);
+  return token;
+}
+
+function searchVariantsForToken(token: string): string[] {
+  const key = singularSearchToken(token);
+  const variants = new Set<string>([token, key]);
+  for (const synonym of SEARCH_SYNONYMS[key] ?? []) {
+    const normalized = normalizeSearchField(synonym);
+    if (normalized) variants.add(normalized);
+  }
+  return Array.from(variants);
+}
+
+function searchFieldHas(field: SearchField, variant: string): boolean {
+  if (!variant) return false;
+  if (variant.includes(" ")) {
+    return ` ${field.text} `.includes(` ${variant} `);
+  }
+  const allowPrefix = variant.length >= 4;
+  return field.tokens.some(
+    (token) => token === variant || (allowPrefix && token.startsWith(variant)),
+  );
+}
+
+const OFFER_SEARCH_CACHE = new WeakMap<Offer, OfferSearchEntry>();
+
+function getOfferSearchEntry(offer: Offer): OfferSearchEntry {
+  const cached = OFFER_SEARCH_CACHE.get(offer);
+  if (cached) return cached;
+
+  const name = makeSearchField(offer.name);
+  const slug = makeSearchField(offer.slug.replace(/[-_]+/g, " "));
+  const categoryGroup = makeSearchField(offer.categoryGroup);
+  const categoryOnly = makeSearchField(offer.category);
+  const category = makeSearchField(`${offer.categoryGroup} ${offer.category}`);
+  const description = makeSearchField(offer.description ?? "");
+  const rewards = makeSearchField(
+    [offer.bonus, offer.partnerReward, offer.partnerBonusLabel, offer.parrainioReward]
+      .filter(Boolean)
+      .join(" "),
+  );
+  const details = makeSearchField(
+    [
+      ...(offer.steps ?? []).map((step) => `${step.title} ${step.description}`),
+      ...(offer.conditions ?? []),
+    ].join(" "),
+  );
+  const all = makeSearchField(
+    [name.text, slug.text, category.text, description.text, rewards.text, details.text].join(" "),
+  );
+
+  const entry: OfferSearchEntry = {
+    name,
+    slug,
+    category,
+    categoryGroup,
+    categoryOnly,
+    description,
+    rewards,
+    details,
+    all,
+  };
+  OFFER_SEARCH_CACHE.set(offer, entry);
+  return entry;
+}
+
+type SearchQuery = {
+  text: string;
+  tokens: string[];
+  tokenVariants: string[][];
+};
+
+function prepareSearchQuery(search: string): SearchQuery | null {
+  const text = normalizeSearchField(search);
+  if (!text) return null;
+  const tokens = text.split(" ").filter((token) => token && !SEARCH_STOP_WORDS.has(token));
+  return {
+    text,
+    tokens,
+    tokenVariants: tokens.map((token) => searchVariantsForToken(token)),
+  };
+}
+
+function scoreOfferSearch(entry: OfferSearchEntry, query: SearchQuery): number | null {
+  if (query.tokens.length === 0) return null;
+  const fieldHasAny = (field: SearchField, variants: string[]) =>
+    variants.some((variant) => searchFieldHas(field, variant));
+
+  if (!query.tokenVariants.every((variants) => fieldHasAny(entry.all, variants))) {
+    return null;
+  }
+
+  let score = 0;
+  const nameExact = entry.name.text === query.text;
+  if (searchFieldHas(entry.name, query.text)) {
+    if (nameExact) score += 1000;
+    else if (entry.name.tokens.includes(query.text)) score += 600;
+    else score += 250;
+  }
+  if (searchFieldHas(entry.slug, query.text)) {
+    score += entry.slug.text === query.text ? 300 : 120;
+  }
+
+  if (query.tokens.length === 1) {
+    const token = query.tokens[0];
+    const categoryMatch = searchFieldHas(entry.categoryGroup, token) || searchFieldHas(entry.categoryOnly, token);
+    if (categoryMatch) {
+      // Requête de catégorie (« cashback », « banque », « énergie »…) : on
+      // conserve l'ordre éditorial du catalogue pour les offres de la catégorie.
+      const nameBonus = nameExact ? 800 : 0;
+      const categoryOnlyBonus = searchFieldHas(entry.categoryOnly, token) ? 20 : 0;
+      return 500 + nameBonus + (nameExact ? 0 : categoryOnlyBonus);
+    }
+  }
+
+  if (searchFieldHas(entry.categoryGroup, query.text) || searchFieldHas(entry.categoryOnly, query.text)) {
+    score += 300;
+  }
+  for (const variants of query.tokenVariants) {
+    if (fieldHasAny(entry.name, variants)) score += 55;
+    if (fieldHasAny(entry.slug, variants)) score += 25;
+    if (fieldHasAny(entry.category, variants)) score += 45;
+    if (fieldHasAny(entry.description, variants)) score += 15;
+    if (fieldHasAny(entry.rewards, variants)) score += 8;
+    if (fieldHasAny(entry.details, variants)) score += 4;
+  }
+  return score;
+}
+
+export function filterOffers<T extends Offer>(
+  offers: T[],
   { search, primeThreshold, condition }: CatalogFilters,
-): Offer[] {
-  const query = normalizeOfferSearch(search);
-  return offers.filter((offer) => {
+): T[] {
+  const filtered = offers.filter((offer) => {
     if (primeThreshold !== null) {
       // Les filtres de montant portent sur l'AVANTAGE TOTAL (prime + reverse).
       const total = NON_PRIME_SLUGS.has(offer.slug) ? null : getTotalBenefit(offer);
       if (total === null || total <= primeThreshold) return false;
     }
     if (condition !== null && !CONDITION_PREDICATES[condition](offer)) return false;
-    if (!query) return true;
-    const searchable = normalizeOfferSearch(`${offer.name} ${offer.slug} ${offer.categoryGroup} ${offer.category}`);
-    return searchable.includes(query);
+    return true;
   });
+
+  const query = prepareSearchQuery(search);
+  if (!query) return filtered;
+  if (query.tokens.length === 0) return [];
+
+  const scored: { offer: T; score: number }[] = [];
+  for (const offer of filtered) {
+    const score = scoreOfferSearch(getOfferSearchEntry(offer), query);
+    if (score !== null) scored.push({ offer, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map((item) => item.offer);
 }

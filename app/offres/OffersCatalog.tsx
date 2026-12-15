@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { SVGProps } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getOfferReferralUrl } from "@/data/offers";
 import type { ManagedOffer } from "@/data/managedOffers";
 import OfferRewards from "@/components/OfferRewards";
@@ -24,10 +24,173 @@ import { SITE_URL } from "@/lib/siteUrl";
 import styles from "./page.module.css";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 
+type CatalogInitialParams = {
+  q?: string;
+  category?: string;
+  prime?: string;
+  condition?: string;
+};
+
+type CatalogFiltersState = {
+  search: string;
+  category: string;
+  primeLabel: string | null;
+  conditionLabel: string | null;
+};
+
+const OFFERS_BATCH_SIZE = 24;
+
+const DEFAULT_CATALOG_FILTERS: CatalogFiltersState = {
+  search: "",
+  category: "Toutes",
+  primeLabel: null,
+  conditionLabel: null,
+};
+
+/* Valeurs courtes et lisibles dans l'URL ; les anciennes valeurs (catégorie
+   complète, catégorie héritée, slug de hub) restent toutes acceptées. */
+const CATEGORY_URL_SLUGS: Record<string, string> = {
+  "Banque & Finance": "banque",
+  Cashback: "cashback",
+  "Énergie": "energie",
+  Immobilier: "immobilier",
+  "Shopping & Courses": "shopping",
+  "Investissement & Crypto": "investissement",
+  "Récompenses & Applications": "recompenses",
+  "Téléphone & Internet": "telephone",
+  "Voyage & Mobilité": "voyage",
+  "Jeux & Paris": "jeux",
+  "Services numériques": "services",
+  "Autres bons plans": "autres",
+};
+
+const CATEGORY_PARAM_ALIASES: Record<string, string> = {
+  banque: "Banque & Finance",
+  banquefinance: "Banque & Finance",
+  finance: "Banque & Finance",
+  cashback: "Cashback",
+  energie: "Énergie",
+  immobilier: "Immobilier",
+  shopping: "Shopping & Courses",
+  shoppingcourses: "Shopping & Courses",
+  courses: "Shopping & Courses",
+  investissement: "Investissement & Crypto",
+  investissementcrypto: "Investissement & Crypto",
+  investir: "Investissement & Crypto",
+  epargne: "Investissement & Crypto",
+  crypto: "Investissement & Crypto",
+  recompenses: "Récompenses & Applications",
+  recompensesapplications: "Récompenses & Applications",
+  applications: "Récompenses & Applications",
+  telephone: "Téléphone & Internet",
+  telephoneinternet: "Téléphone & Internet",
+  telephonie: "Téléphone & Internet",
+  internet: "Téléphone & Internet",
+  voyage: "Voyage & Mobilité",
+  voyagemobilite: "Voyage & Mobilité",
+  mobilite: "Voyage & Mobilité",
+  jeux: "Jeux & Paris",
+  jeuxparis: "Jeux & Paris",
+  paris: "Jeux & Paris",
+  services: "Services numériques",
+  servicesnumeriques: "Services numériques",
+  numerique: "Services numériques",
+  web: "Services numériques",
+  webnumerique: "Services numériques",
+  autres: "Autres bons plans",
+  autresbonsplans: "Autres bons plans",
+  bonsplans: "Autres bons plans",
+};
+
+function compactCategoryKey(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function resolveCategoryFilter(raw: string, offers: ManagedOffer[], hubSlugByCategory: Record<string, string>): string | null {
+  const key = compactCategoryKey(raw);
+  if (!key) return null;
+  const availableGroups: string[] = Array.from(new Set<string>(offers.map((offer) => offer.categoryGroup)));
+  const exactGroup = availableGroups.find((group) => compactCategoryKey(group) === key);
+  if (exactGroup) return exactGroup;
+  for (const [group, slug] of Object.entries(hubSlugByCategory)) {
+    if (availableGroups.includes(group) && compactCategoryKey(slug) === key) return group;
+  }
+  const aliasGroup = CATEGORY_PARAM_ALIASES[key];
+  if (aliasGroup && availableGroups.includes(aliasGroup)) return aliasGroup;
+  const legacyCategory = offers.find((offer) => compactCategoryKey(offer.category) === key);
+  if (legacyCategory) return legacyCategory.categoryGroup;
+  return null;
+}
+
+function parsePrimeLabel(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const numeric = Number(trimmed);
+  const byValue = PRIME_THRESHOLDS.find((threshold) => threshold.value === numeric);
+  if (byValue) return byValue.label;
+  const key = compactCategoryKey(trimmed);
+  return PRIME_THRESHOLDS.find((threshold) => compactCategoryKey(threshold.label) === key)?.label ?? null;
+}
+
+function parseConditionLabel(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const byKey = CONDITION_OPTIONS.find((option) => option.key === trimmed);
+  if (byKey) return byKey.label;
+  const key = compactCategoryKey(trimmed);
+  return CONDITION_OPTIONS.find((option) => compactCategoryKey(option.label) === key)?.label ?? null;
+}
+
+function parseCatalogFilters(
+  raw: CatalogInitialParams,
+  offers: ManagedOffer[],
+  hubSlugByCategory: Record<string, string>,
+): CatalogFiltersState {
+  return {
+    search: (raw.q ?? "").trim(),
+    category: resolveCategoryFilter(raw.category ?? "", offers, hubSlugByCategory) ?? "Toutes",
+    primeLabel: parsePrimeLabel(raw.prime ?? ""),
+    conditionLabel: parseConditionLabel(raw.condition ?? ""),
+  };
+}
+
+function catalogCategoryValue(category: string, hubSlugByCategory: Record<string, string>): string {
+  if (category === "Toutes") return "";
+  return CATEGORY_URL_SLUGS[category] ?? hubSlugByCategory[category] ?? category;
+}
+
+function buildCatalogQueryParams(
+  current: URLSearchParams,
+  filters: CatalogFiltersState,
+  hubSlugByCategory: Record<string, string>,
+): URLSearchParams {
+  const next = new URLSearchParams(current);
+  const setOrDelete = (key: string, value: string) => {
+    if (value) next.set(key, value);
+    else next.delete(key);
+  };
+  setOrDelete("q", filters.search.trim());
+  setOrDelete("category", catalogCategoryValue(filters.category, hubSlugByCategory));
+  const prime = filters.primeLabel
+    ? PRIME_THRESHOLDS.find((threshold) => threshold.label === filters.primeLabel)
+    : undefined;
+  setOrDelete("prime", prime ? String(prime.value) : "");
+  const condition = filters.conditionLabel
+    ? CONDITION_OPTIONS.find((option) => option.label === filters.conditionLabel)
+    : undefined;
+  setOrDelete("condition", condition?.key ?? "");
+  return next;
+}
+
 type OffersCatalogProps = {
   offers: ManagedOffer[];
   hubSlugByCategory: Record<string, string>;
   campaign: Awaited<ReturnType<typeof getActiveBoostedCampaign>>;
+  initialParams?: CatalogInitialParams;
   /** Slot serveur : le header est rendu côté serveur et passé en nœud React. */
   header: React.ReactNode;
 };
@@ -89,49 +252,56 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   );
 }
 
-/* Lecture tolérante du paramètre ?category= : reste compatible rendu statique
-   (window absent côté serveur → null). */
-function useRequestedCategory(): string | null {
-  const [value, setValue] = useState<string | null>(null);
-  useEffect(() => {
-    const param = new URLSearchParams(window.location.search).get("category");
-    if (param) setValue(param);
-  }, []);
-  return value;
-}
+export default function OffersCatalog({ offers, hubSlugByCategory, campaign, header, initialParams = {} }: OffersCatalogProps) {
+  const [filters, setFilters] = useState<CatalogFiltersState>(() => parseCatalogFilters(initialParams, offers, hubSlugByCategory));
+  const [visibleCount, setVisibleCount] = useState(OFFERS_BATCH_SIZE);
+  const userChangedFiltersRef = useRef(false);
+  const { search, category: activeCategory, primeLabel: activePrime, conditionLabel: activeCondition } = filters;
 
-function useRequestedPrime(): number | null {
-  const [value, setValue] = useState<number | null>(null);
-  useEffect(() => {
-    const param = new URLSearchParams(window.location.search).get("prime");
-    const prime = param ? Number(param) : null;
-    setValue(PRIME_THRESHOLDS.some((threshold) => threshold.value === prime) ? prime : null);
-  }, []);
-  return value;
-}
+  function updateFilters(updater: (current: CatalogFiltersState) => CatalogFiltersState) {
+    userChangedFiltersRef.current = true;
+    setVisibleCount(OFFERS_BATCH_SIZE);
+    setFilters(updater);
+  }
 
-export default function OffersCatalog({ offers, hubSlugByCategory, campaign, header }: OffersCatalogProps) {
-  const [search, setSearch] = useState("");
-  const [activePrime, setActivePrime] = useState<string | null>(null);
-  const [activeCondition, setActiveCondition] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState("Toutes");
+  const setSearch = (value: string) => updateFilters((current) => ({ ...current, search: value }));
+  const setActiveCategory = (category: string) => updateFilters((current) => ({ ...current, category }));
+  const setActivePrime = (label: string | null) => updateFilters((current) => ({ ...current, primeLabel: label }));
+  const setActiveCondition = (label: string | null) => updateFilters((current) => ({ ...current, conditionLabel: label }));
+  const resetFilters = () => updateFilters(() => ({ ...DEFAULT_CATALOG_FILTERS }));
 
-  /* Deep-link ?category= : appliqué après hydratation pour laisser la page
-     se prérendre entièrement côté serveur (plus de bailout CSR). */
-  const requestedCategory = useRequestedCategory();
+  /* Synchronise l'URL (q, category, prime, condition) sans recharger la page.
+     Les autres paramètres présents dans l'URL sont conservés. */
   useEffect(() => {
-    if (requestedCategory && offers.some((offer) => offer.categoryGroup === requestedCategory)) {
-      setActiveCategory(requestedCategory);
+    if (typeof window === "undefined" || !userChangedFiltersRef.current) return;
+    userChangedFiltersRef.current = false;
+    const current = new URLSearchParams(window.location.search);
+    const next = buildCatalogQueryParams(current, filters, hubSlugByCategory);
+    const nextQuery = next.toString();
+    const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, "", nextUrl);
     }
-  }, [requestedCategory, offers]);
+  }, [filters, hubSlugByCategory]);
 
-  const requestedPrime = useRequestedPrime();
+  /* Retour / avance du navigateur : relit l'URL et restaure les filtres. */
   useEffect(() => {
-    if (requestedPrime !== null) {
-      const threshold = PRIME_THRESHOLDS.find((option) => option.value === requestedPrime);
-      if (threshold) setActivePrime(threshold.label);
-    }
-  }, [requestedPrime]);
+    if (typeof window === "undefined") return;
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      userChangedFiltersRef.current = false;
+      setVisibleCount(OFFERS_BATCH_SIZE);
+      setFilters(parseCatalogFilters({
+        q: params.get("q") ?? "",
+        category: params.get("category") ?? "",
+        prime: params.get("prime") ?? "",
+        condition: params.get("condition") ?? "",
+      }, offers, hubSlugByCategory));
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [offers, hubSlugByCategory]);
 
   const categories = useMemo(() => {
     const uniqueCategories = Array.from(
@@ -181,6 +351,8 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
     () => filterOffers(categoryOffers, { search, primeThreshold, condition: conditionKey }),
     [categoryOffers, conditionKey, primeThreshold, search]
   );
+  const visibleOffers = filteredOffers.slice(0, visibleCount);
+  const remainingCount = filteredOffers.length - visibleOffers.length;
 
   /* Compteurs affichés dans les menus : nombre d'offres éligibles au filtre,
      les autres filtres actifs (recherche, condition) étant également pris
@@ -404,13 +576,6 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
               </h2>
             </div>
 
-            <p className={styles.offersCount}>
-              {filteredOffers.length}{" "}
-              {filteredOffers.length > 1
-                ? "offres présentées"
-                : "offre présentée"}
-            </p>
-
             <Image
               className={styles.offersHeroImage}
               src="/images/illustrations/offres-hero.webp"
@@ -424,69 +589,24 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
           <OfferFilterBar
             search={search}
             onSearchChange={setSearch}
+            categoryLabel={activeCategory}
+            onCategorySelect={setActiveCategory}
+            categories={categories}
             primeLabel={activePrime}
             onPrimeSelect={setActivePrime}
             primeOptions={primeOptions}
             conditionLabel={activeCondition}
             onConditionSelect={setActiveCondition}
             conditionOptions={conditionOptions}
- />
-
-          {/* CATÉGORIES */}
-          <div className={styles.categoryBar}>
-            <div
-              className={styles.categoryScroll}
-              role="tablist"
-              aria-label="Filtrer les offres par catégorie"
-            >
-              {categories.map((category) => {
-                const isActive =
-                  activeCategory === category;
-                const hubSlug =
-                  category !== "Toutes"
-                    ? hubSlugByCategory[category]
-                    : undefined;
-
-                if (hubSlug) {
-                  return (
-                    <Link
-                      key={category}
-                      href={`/categories/${hubSlug}#offres`}
-                      role="tab"
-                      aria-selected={isActive}
-                      className={styles.categoryLink}
-                    >
-                      {category}
-                    </Link>
-                  );
-                }
-
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`${styles.categoryLink} ${
-                      isActive
-                        ? styles.categoryActive
-                        : ""
-                    }`}
-                    onClick={() =>
-                      setActiveCategory(category)
-                    }
-                  >
-                    {category}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+            resultCount={filteredOffers.length}
+            onReset={resetFilters}
+          />
 
           {/* CARTES */}
           {filteredOffers.length > 0 ? (
+            <>
             <div className={styles.offersGrid}>
-              {filteredOffers.map((offer) => (
+              {visibleOffers.map((offer) => (
                 <article
                   className={styles.offerCard}
                   key={offer.slug}
@@ -551,33 +671,44 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
                 </article>
               ))}
             </div>
+            {remainingCount > 0 ? (
+              <div className={styles.loadMore}>
+                <p className={styles.loadMoreStatus}>
+                  {visibleOffers.length} offres affichées sur {filteredOffers.length}
+                </p>
+                <button
+                  type="button"
+                  className={styles.loadMoreButton}
+                  onClick={() => setVisibleCount((count) => count + OFFERS_BATCH_SIZE)}
+                >
+                  Afficher plus d&apos;offres{" "}
+                  <span>({remainingCount} {remainingCount > 1 ? "restantes" : "restante"})</span>
+                </button>
+              </div>
+            ) : null}
+            </>
           ) : (
             <div className={styles.emptyState}>
               <strong>
-                {search
-                  ? "Aucune offre trouvée."
-                  : activePrime || activeCondition
-                    ? "Aucune offre ne correspond à ces critères vérifiés."
-                    : "Aucune offre dans cette catégorie"}
+                {search.trim()
+                  ? `Aucune offre ne correspond à « ${search.trim()} ».`
+                  : activeCategory !== "Toutes" || activePrime || activeCondition
+                    ? "Aucune offre ne correspond à ces critères."
+                    : "Aucune offre disponible pour le moment."}
               </strong>
 
               <span>
-                {activeCondition && !search && !activePrime
+                {conditionKey && !search.trim() && !primeThreshold && activeCategory === "Toutes"
                   ? "Les conditions sont affichées uniquement lorsqu'elles sont vérifiées dans les données de l'offre — aucune offre éligible connue à ce jour."
-                  : "De nouvelles offres arriveront prochainement."}
+                  : "Essayez une autre recherche ou réinitialisez les filtres pour retrouver toutes les offres."}
               </span>
 
               <button
                 type="button"
                 className={styles.emptyLink}
-                onClick={() => {
-                  setActiveCategory("Toutes");
-                  setActivePrime(null);
-                  setActiveCondition(null);
-                  setSearch("");
-                }}
+                onClick={resetFilters}
               >
-                Voir toutes les offres
+                Réinitialiser les filtres
                 <Icon
                   name="arrow"
                   size={16}

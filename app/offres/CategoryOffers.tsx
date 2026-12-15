@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import type { Offer } from "@/data/offers";
 import Link from "next/link";
-import OfferSearch, { normalizeOfferSearch } from "@/components/OfferSearch";
+import OfferSearch from "@/components/OfferSearch";
+import { filterOffers } from "@/lib/offerFilters";
 import OfferLogo from "@/components/OfferLogo";
 import OfferRewards from "@/components/OfferRewards";
 import styles from "./page.module.css";
@@ -12,10 +13,10 @@ type CategoryOffersProps = { offers: Offer[]; category: string };
 
 export default function CategoryOffers({ offers, category }: CategoryOffersProps) {
   const [search, setSearch] = useState("");
-  const filteredOffers = useMemo(() => {
-    const query = normalizeOfferSearch(search);
-    return offers.filter((offer) => !query || normalizeOfferSearch(`${offer.name} ${offer.slug}`).includes(query));
-  }, [offers, search]);
+  const filteredOffers = useMemo(
+    () => filterOffers(offers, { search, primeThreshold: null, condition: null }),
+    [offers, search],
+  );
 
   return <>
     <OfferSearch value={search} onChange={setSearch} />
