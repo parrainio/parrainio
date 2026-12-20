@@ -54,6 +54,7 @@ import FavoriteButton from "@/components/FavoriteButton";
 import OfferRewards from "@/components/OfferRewards";
 import OfferIllustration from "@/components/OfferIllustration";
 import { h1NamesParrainio, reversalPayerPending } from "@/lib/reversalSource";
+import { canRequestReverse } from "@/lib/reverseEligibility";
 import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
 import ParrainioReverseRequest from "@/components/ParrainioReverseRequest";
 import OfferDelayNotice from "@/components/OfferDelayNotice";
@@ -212,6 +213,7 @@ export default async function OfferPage({
   const seoProfile = adaptCampaignDeep(lot22Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot21Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot20Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot19Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot18Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot17Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot16Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot15Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot14Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot13Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot12Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot11Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot10Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot09Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot08Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot07Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot06Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot05Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot02Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(offerSeoProfiles[offer.slug], offer.slug);
   const editorialLinks = getOfferEditorialLinks(offer);
   const parrainOnlyReward = /pour le parrain|au parrain/i.test(offer.partnerReward ?? "");
+  const requestableReverse = canRequestReverse(offer);
   // FAQPage (JSON-LD) : la MÊME donnée `faq` que le rendu visible ci-dessous
   // (seoProfile.faq) — aucune duplication de texte, aucune réécriture.
   // Garde-fous : sans FAQ valide, aucun nœud FAQPage ; une question ou une
@@ -317,7 +319,7 @@ export default async function OfferPage({
                     <li><b>01</b><span><strong>{offer.referralCodeBlock ? offer.referralCodeBlock.stepTitle : referralUrl ? "OUVREZ LE LIEN" : offer.referralCode ? "COPIEZ LE CODE" : "DEMANDEZ LE LIEN"}</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.stepHint : referralUrl ? "Commencez le parcours depuis le lien de cette fiche." : offer.referralCode ? "Utilisez le code indiqué dans le parcours du partenaire." : "Demandez les modalités avant de commencer."}</small></span></li>
                     <li><b>02</b><span><strong>INSCRIVEZ-VOUS</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.signupHint : offer.referralCode ? "Suivez le parcours et saisissez le code demandé par le partenaire." : "Continuez le parcours commencé depuis le lien."}</small></span></li>
                     <li><b>03</b><span><strong>VALIDEZ VOTRE COMPTE</strong><small>Réalisez les conditions de l&apos;offre.</small></span></li>
-                    <li><b>04</b><span><strong>{offer.parrainioReward ? (reversalPayerPending(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : (offer.actionSummaryFinalStep ?? "ATTENDEZ LE VERSEMENT PARTENAIRE")}</strong></span></li>
+                    <li><b>04</b><span><strong>{requestableReverse ? (reversalPayerPending(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : (offer.actionSummaryFinalStep ?? "ATTENDEZ LE VERSEMENT PARTENAIRE")}</strong></span></li>
                   </ol>
                 </div>}
               </div>
@@ -450,7 +452,7 @@ export default async function OfferPage({
                       </>
                     ) : null}
                   </div>
-                  {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} /> : null}
+                  {requestableReverse && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} /> : null}
                   {observatoireOffre || terrainOffre ? (
                     <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                   ) : null}
@@ -831,7 +833,7 @@ export default async function OfferPage({
                     </>
                   ) : null}
                 </div>
-                {offer.parrainioReward && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} /> : null}
+                {requestableReverse && !isTerminated && !reversalPayerPending(offer.slug) ? <ParrainioReverseRequest offerSlug={offer.slug} /> : null}
                 {observatoireOffre || terrainOffre ? (
                   <OfferDelayNotice offre={observatoireOffre} terrain={terrainOffre} />
                 ) : null}
