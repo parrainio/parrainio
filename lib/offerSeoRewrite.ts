@@ -316,6 +316,14 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     lead:
       "Le code de parrainage FidMe s'utilise à l'inscription : 40 fidz sont crédités, puis la récompense dépend de l'usage de l'application et de la campagne.",
   },
+  "filon-btp": {
+    title: "Code promo Filon BTP : -40 % sur la première facture",
+    description:
+      "Code promo Filon BTP : -40 % sur la première facture avec PARRAINIO. Premier mois en mensuel, première année en annuel. Artisans et professionnels du BTP.",
+    h1: "Code de parrainage Filon BTP : -40 % sur la première facture",
+    lead:
+      "Filon BTP est une plateforme de prospection et un logiciel BTP qui repère les chantiers autorisés près de chez vous.",
+  },
 };
 
 function normalize(text: string): string {

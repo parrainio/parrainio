@@ -317,7 +317,7 @@ export default async function OfferPage({
                     <li><b>01</b><span><strong>{offer.referralCodeBlock ? offer.referralCodeBlock.stepTitle : referralUrl ? "OUVREZ LE LIEN" : offer.referralCode ? "COPIEZ LE CODE" : "DEMANDEZ LE LIEN"}</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.stepHint : referralUrl ? "Commencez le parcours depuis le lien de cette fiche." : offer.referralCode ? "Utilisez le code indiqué dans le parcours du partenaire." : "Demandez les modalités avant de commencer."}</small></span></li>
                     <li><b>02</b><span><strong>INSCRIVEZ-VOUS</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.signupHint : offer.referralCode ? "Suivez le parcours et saisissez le code demandé par le partenaire." : "Continuez le parcours commencé depuis le lien."}</small></span></li>
                     <li><b>03</b><span><strong>VALIDEZ VOTRE COMPTE</strong><small>Réalisez les conditions de l&apos;offre.</small></span></li>
-                    <li><b>04</b><span><strong>{offer.parrainioReward ? (reversalPayerPending(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : "ATTENDEZ LE VERSEMENT PARTENAIRE"}</strong></span></li>
+                    <li><b>04</b><span><strong>{offer.parrainioReward ? (reversalPayerPending(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : (offer.actionSummaryFinalStep ?? "ATTENDEZ LE VERSEMENT PARTENAIRE")}</strong></span></li>
                   </ol>
                 </div>}
               </div>
@@ -415,7 +415,7 @@ export default async function OfferPage({
                     {officialOnlyDestination ? (
                       <div className={styles.officialPartnerAction}>
                         <a className={styles.primaryButton} href={officialOnlyDestination.url} rel="noopener noreferrer" target="_blank">
-                          Accéder au site officiel <ArrowIcon />
+                          {officialOnlyDestination.ctaLabel ?? "Accéder au site officiel"} <ArrowIcon />
                         </a>
                         <p className={styles.officialPartnerHint}>
                           <strong>Comment utiliser le code :</strong> {officialOnlyDestination.codeUsage}
@@ -423,6 +423,11 @@ export default async function OfferPage({
                         <p className={styles.officialPartnerDisclosure}>
                           Ce lien ouvre le site officiel du partenaire ; ce n&apos;est pas un lien de parrainage suivi.
                         </p>
+                        {officialOnlyDestination.affiliateDisclosure ? (
+                          <p className={styles.officialPartnerDisclosure}>
+                            {officialOnlyDestination.affiliateDisclosure}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
                     {referralUrl ? <a className={styles.primaryButton} href={referralUrl} rel="noreferrer" target="_blank">En profiter <ArrowIcon /></a> : codeDestinationUrl ? <a className={styles.primaryButton} href={codeDestinationUrl} rel="noreferrer" target="_blank">Consulter le programme et saisir le code <ArrowIcon /></a> : null}
@@ -771,7 +776,7 @@ export default async function OfferPage({
                         rel="noopener noreferrer"
                         target="_blank"
                       >
-                        Accéder au site officiel <ArrowIcon />
+                        {officialOnlyDestination.ctaLabel ?? "Accéder au site officiel"} <ArrowIcon />
                       </a>
                       <p className={styles.officialPartnerHint}>
                         <strong>Comment utiliser le code :</strong> {officialOnlyDestination.codeUsage}
@@ -779,6 +784,11 @@ export default async function OfferPage({
                       <p className={styles.officialPartnerDisclosure}>
                         Ce lien ouvre le site officiel du partenaire ; ce n&apos;est pas un lien de parrainage suivi.
                       </p>
+                      {officialOnlyDestination.affiliateDisclosure ? (
+                        <p className={styles.officialPartnerDisclosure}>
+                          {officialOnlyDestination.affiliateDisclosure}
+                        </p>
+                      ) : null}
                     </div>
                   ) : null}
 

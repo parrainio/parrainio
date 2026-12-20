@@ -16,6 +16,11 @@ export type Offer = {
   bonus: string;
   partnerReward: string;
   parrainioReward: string | null;
+  /** Libellé de l'étape 04 du résumé « Comment en profiter ? » lorsque
+   *  l'offre ne prévoit ni reversement Parrainio ni prime réservée au parrain
+   *  (ex. : réduction sur un abonnement). Sans valeur, le libellé générique
+   *  « ATTENDEZ LE VERSEMENT PARTENAIRE » est conservé. */
+  actionSummaryFinalStep?: string | null;
   isCampaignBoosted?: boolean;
   referralCode: string | null;
   referralLink: string | null;
@@ -779,6 +784,63 @@ export const offers: Offer[] = [
     ...createOffer("kast", "KAST", "Banque", "Jusqu'à environ 373 € de paliers", "K"),
     contactNote:
       "Le lien d'invitation KAST est affiché sur cette fiche ; le parrain y apparaît sous le nom générique « KAST User ».",
+  },
+  // Filon BTP : code public PARRAINIO (espace FirstPromoter Parrainio), sans
+  // lien de parrainage suivi. Aucun reversement Parrainio sur cette offre :
+  // les 30 % de commission récurrente du programme partenaire ne sont pas
+  // reversés aux utilisateurs.
+  {
+    slug: "filon-btp",
+    name: "Filon BTP",
+    category: "Services",
+    categoryGroup: "Services numériques",
+    bonus: "-40 % sur la première facture",
+    partnerReward: "-40 % sur la première facture",
+    parrainioReward: null,
+    actionSummaryFinalStep: "PROFITEZ DE VOTRE RÉDUCTION",
+    offerStatus: "active",
+    referralCode: "PARRAINIO",
+    referralLink: null,
+    officialWebsiteUrl: "https://filonbtp.fr/inscription",
+    description:
+      "Filon BTP est un logiciel BTP qui propose des services pour les professionnels du bâtiment : il aide les artisans, les entrepreneurs et les entreprises du BTP à repérer les chantiers autorisés près de chez eux. Le parrainage Filon BTP passe par le code promo PARRAINIO : profitez de 40 % de réduction sur votre première facture d'abonnement BTP, soit le premier mois en abonnement mensuel et la première année en abonnement annuel.",
+    color: "#5b6660",
+    logoLetter: "F",
+    logo: null,
+    logoVerified: false,
+    contactNote: null,
+    referralUrl: "#",
+    sourceUrl: "https://filonbtp.fr/affiliation",
+    partnerBonusLabel: "-40 % sur la première facture",
+    steps: [
+      {
+        title: "Copiez le code PARRAINIO",
+        description: "Copiez le code promo PARRAINIO affiché sur cette fiche.",
+      },
+      {
+        title: "Accédez au site officiel Filon BTP",
+        description:
+          "Ouvrez la page d'inscription officielle Filon BTP depuis cette fiche.",
+      },
+      {
+        title: "Saisissez le code lors de l'inscription",
+        description:
+          "Créez votre compte, puis renseignez PARRAINIO dans le champ code promo de la page d'abonnement : la remise de 40 % sur la première facture s'affiche avant le paiement.",
+      },
+      {
+        title: "Profitez de votre réduction",
+        description:
+          "La réduction de 40 % s'applique à la première facture : le premier mois en abonnement mensuel, la première année en abonnement annuel, si les conditions sont remplies. Le tarif normal s'applique ensuite.",
+      },
+    ],
+    conditions: [
+      "Offre réservée aux artisans, entrepreneurs, entreprises du bâtiment, professionnels du BTP, formateurs et autres professionnels intéressés par les services de Filon BTP.",
+      "Souscrire un abonnement Filon BTP et saisir le code promo PARRAINIO dans le champ prévu sur la page d'abonnement.",
+      "La réduction de 40 % est limitée à la première facture : le premier mois pour un abonnement mensuel, avec retour au tarif normal dès le deuxième mois ; la première année pour un abonnement annuel, selon la page officielle Filon BTP.",
+      "La remise s'affiche avant le paiement : vérifiez qu'elle est bien appliquée avant de valider l'abonnement.",
+      "Abonnement sans engagement, résiliable en un clic selon les conditions officielles Filon BTP.",
+    ],
+    publicationDate: null,
   },
   ...superParrainBatch18Offers,
   ...superParrainBatch19Offers,

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getManagedOffer } from "@/data/managedOffers";
 import { formatProductNames } from "@/lib/productNames";
 import { observatoire } from "@/lib/observatoireConditions";
+import { canRequestReverse } from "@/lib/reverseEligibility";
 import { SITE_URL } from "@/lib/siteUrl";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import ReverseRequestForm from "./ReverseRequestForm";
@@ -32,7 +33,7 @@ export default async function ReverseRequestPage({ params }: ReverseRequestPageP
   const { slug } = await params;
   const offer = await getManagedOffer(slug);
 
-  if (!offer) notFound();
+  if (!offer || !canRequestReverse(offer)) notFound();
 
   const observatoireOffre = observatoire.offres.find((entry) => entry.slug === offer.slug);
   const reverseAmount = offer.parrainioReward?.trim()

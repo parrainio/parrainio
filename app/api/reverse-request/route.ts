@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getManagedOffer } from "@/data/managedOffers";
 import { createParrainioMailer, PARRAINIO_CONTACT_EMAIL } from "@/lib/parrainioMailer";
+import { canRequestReverse } from "@/lib/reverseEligibility";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PAYMENT_METHODS = ["RIB", "PayPal", "Autre"];
@@ -34,7 +35,13 @@ export async function POST(request: Request) {
     const paymentCoordinate = clean(body.paymentCoordinate, 500);
     const message = clean(body.message, 2000);
 
-    if (!offer || !firstName || !lastName || !emailPattern.test(email)) {
+    if (!offer) {
+      return NextResponse.json({ error: "Veuillez vérifier les champs obligatoires." }, { status: 400 });
+    }
+    if (!canRequestReverse(offer)) {
+      return NextResponse.json({ error: "Aucun reversement Parrainio n’est prévu pour cette offre." }, { status: 400 });
+    }
+    if (!firstName || !lastName || !emailPattern.test(email)) {
       return NextResponse.json({ error: "Veuillez vérifier les champs obligatoires." }, { status: 400 });
     }
 

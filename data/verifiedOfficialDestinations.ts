@@ -8,14 +8,19 @@
  * manuellement par le filleul sur le site ou dans l'application du partenaire.
  *
  * Ce fichier est la source unique de vérité du CTA officiel : URL, texte
- * d'usage et provenance. Une officialWebsiteUrl déjà renseignée par l'admin
+ * d'usage, libellé éventuel du bouton, mention de transparence et provenance.
+ * Une officialWebsiteUrl déjà renseignée par l'admin
  * dans le KV reste prioritaire sur l'URL de secours ci-dessous.
  *
- * Dernière vérification : 15/12/2026.
+ * Dernière vérification : 20/12/2026 (Filon BTP) ; 15/12/2026 pour les autres entrées.
  */
 type VerifiedOfficialDestination = {
   url: string;
   codeUsage: string;
+  /** Libellé du bouton principal propre à l'offre, sinon texte générique. */
+  ctaLabel?: string;
+  /** Mention de transparence propre à l'offre (partenariat affilié), sous le CTA. */
+  affiliateDisclosure?: string;
   provenance: string;
 };
 
@@ -158,6 +163,16 @@ const verifiedOfficialDestinations: Readonly<
       "Créez votre compte et saisissez le code lors de l'inscription, puis vérifiez les points crédités dans votre compte.",
     provenance:
       "Site officiel français The Running Collective (société The Running Collective, Rennes), vérifié le 15/12/2026.",
+  },
+  "filon-btp": {
+    url: "https://filonbtp.fr/inscription",
+    ctaLabel: "Profiter de l'offre Filon BTP",
+    codeUsage:
+      "Créez votre compte Filon BTP, puis saisissez PARRAINIO dans le champ code promo de la page d'abonnement. La remise de 40 % sur la première facture s'affiche avant le paiement (premier mois en mensuel, première année en annuel) ; selon Filon BTP, l'abonnement est alors attribué automatiquement au parrainage.",
+    affiliateDisclosure:
+      "Parrainio est partenaire affilié de Filon BTP : une commission peut être perçue lorsqu'un abonnement est souscrit avec le code PARRAINIO. Cette rémunération n'est pas un reversement destiné à l'utilisateur.",
+    provenance:
+      "Site officiel Filon BTP et page Affiliation (FAQ sur l'utilisation du code et son attribution) consultés le 20/12/2026 ; code PARRAINIO issu de l'espace FirstPromoter de Parrainio.",
   },
 };
 

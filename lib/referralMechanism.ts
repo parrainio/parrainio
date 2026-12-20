@@ -24,6 +24,7 @@ const GENERIC_CODE_SLUGS = new Set([
   "splint-invest",
   "winamax",
   "showroomprive",
+  "filon-btp",
 ]);
 
 // Rattachement documenté par lien d'invitation ou e-mail du parrain

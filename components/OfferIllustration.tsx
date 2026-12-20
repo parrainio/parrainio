@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { HUB_ILLUSTRATIONS } from "@/lib/categoryHubs";
-import { EXPLICIT_ZERO, ABSENT_PARRAINIO } from "@/components/OfferRewards";
+import { EXPLICIT_ZERO, ABSENT_PARRAINIO } from "@/lib/reverseEligibility";
 import styles from "./OfferIllustration.module.css";
 
 /**
