@@ -324,6 +324,14 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     lead:
       "Filon BTP est une plateforme de prospection et un logiciel BTP qui repère les chantiers autorisés près de chez vous.",
   },
+  voissy: {
+    title: "Parrainage Voissy : 1 500 points après confirmation",
+    description:
+      "Parrainage Voissy : 1 500 points de bienvenue après création du compte et confirmation de l'e-mail, via le lien affilié dédié. Sondages rémunérés, sans code.",
+    h1: "Lien de parrainage Voissy : 1 500 points de bienvenue après confirmation de l'e-mail",
+    lead:
+      "Voissy est une plateforme de sondages rémunérés : l'inscription Voissy se fait uniquement via le lien affilié dédié, sans code à saisir, et les 1 500 points de bienvenue sont attribués après la création du compte et la confirmation de l'adresse e-mail.",
+  },
 };
 
 function normalize(text: string): string {

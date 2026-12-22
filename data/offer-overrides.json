@@ -2723,5 +2723,10 @@
     "lastVerifiedAt": "2026-12-20",
     "researchSource": "Espace FirstPromoter Parrainio (code PARRAINIO) ; site officiel Filon BTP et page Affiliation consultés le 20/12/2026.",
     "manualReview": false
+  },
+  "voissy": {
+    "lastVerifiedAt": "2026-12-22",
+    "researchSource": "Informations commerciales transmises par Voissy à Parrainio le 22/12/2026 ; lien affilié dédié fourni par Voissy et vérifié le 22/12/2026 ; logo officiel Voissy (voissy.com).",
+    "manualReview": false
   }
 }

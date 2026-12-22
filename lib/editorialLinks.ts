@@ -319,6 +319,7 @@ const OFFER_GUIDES: Record<string, [string, string]> = {
   weward: ["applications-remunerees-combien-gagner", "comment-economiser-au-quotidien"],
   "macadam-4": ["applications-remunerees-combien-gagner", "comment-economiser-au-quotidien"],
   attapoll: ["sondages-en-ligne-arnaques", "applications-remunerees-combien-gagner"],
+  voissy: ["sondages-en-ligne-arnaques", "applications-remunerees-combien-gagner"],
   swagbucks: ["sondages-en-ligne-arnaques", "applications-remunerees-combien-gagner"],
   freecash: ["applications-remunerees-combien-gagner", "sondages-en-ligne-arnaques"],
   cointiply: ["applications-remunerees-combien-gagner", "sondages-en-ligne-arnaques"],

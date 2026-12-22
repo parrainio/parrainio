@@ -321,4 +321,121 @@ export const offerSeoProfiles: Record<string, OfferSeoProfile> = {
     ],
     researchedAt: "2026-12-20",
   },
+  voissy: {
+    status: "partial",
+    seoTitle: "Parrainage Voissy : 1 500 points après confirmation",
+    metaDescription:
+      "Parrainage Voissy : 1 500 points de bienvenue après création du compte et confirmation de l'e-mail, via le lien affilié dédié. Sondages rémunérés, sans code.",
+    h1: "Lien de parrainage Voissy : 1 500 points de bienvenue après confirmation de l'e-mail",
+    introduction:
+      "Une fois le compte créé et l'adresse e-mail confirmée, vous pouvez répondre gratuitement à des sondages, compléter des questionnaires de profil pour gagner des points supplémentaires, puis échanger ces points contre des récompenses. L'inscription Voissy passe obligatoirement par le lien affilié dédié de cette fiche : aucun code de parrainage n'est nécessaire, et les 1 500 points de bienvenue ne sont jamais crédités dès la simple inscription.",
+    summary: [
+      "Filleul : 1 500 points de bienvenue.",
+      "Attribution : après la création du compte ET la confirmation de l'adresse e-mail.",
+      "Inscription Voissy : via le lien affilié dédié, sans code de parrainage ni code promo.",
+      "Ensuite : questionnaires de profil et sondages pour gagner des points supplémentaires.",
+      "Sondages : réponse gratuite ; les points s'échangent contre des récompenses dans Voissy.",
+      "Reversement Parrainio : aucun. Les 1 500 points sont un avantage Voissy pour le filleul.",
+    ],
+    whyChoose: {
+      heading: "Pourquoi choisir Voissy ?",
+      paragraphs: [
+        "Voissy est une plateforme de sondages rémunérés accessible sans frais de participation : vous répondez gratuitement à des sondages et complétez des questionnaires de profil pour gagner des points. Ces points peuvent ensuite être échangés contre des récompenses proposées dans Voissy.",
+        "L'offre de parrainage Voissy met en avant 1 500 points de bienvenue. Ils ne sont pas crédités à la simple création du compte : la confirmation de l'adresse e-mail est indispensable. Une inscription non confirmée ne déclenche donc ni les 1 500 points ni la commission d'affiliation de Parrainio.",
+        "Les informations transmises à Parrainio ne précisent pas la valeur exacte des points en euros, le seuil minimum de retrait, les moyens de paiement disponibles, ni le catalogue et le coût en points des récompenses. Cette fiche ne les invente pas : vérifiez ces éléments directement dans votre espace Voissy avant de vous inscrire.",
+      ],
+    },
+    audience:
+      "Cette offre s'adresse aux personnes qui souhaitent découvrir Voissy et gagner des points en répondant gratuitement à des sondages et à des questionnaires de profil. Elle suppose de créer un compte via le lien affilié dédié puis de confirmer son adresse e-mail pour recevoir les 1 500 points de bienvenue. Elle ne convient pas à une personne qui recherche un revenu garanti ou des points disponibles immédiatement dès la simple inscription, sans confirmation d'e-mail.",
+    referralExplanation:
+      "Ouvrez le lien affilié Voissy affiché sur cette fiche, puis créez votre compte. Après l'inscription, confirmez l'adresse e-mail utilisée : c'est cette double étape, compte créé et e-mail confirmé, qui déclenche l'attribution des 1 500 points de bienvenue. Aucun code de parrainage n'est demandé : le rattachement passe par le lien affilié dédié. Vous pouvez ensuite compléter vos questionnaires de profil et répondre aux sondages pour gagner des points supplémentaires, puis échanger vos points contre les récompenses disponibles dans Voissy. Parrainio est partenaire affilié de Voissy et perçoit 2,30 € par nouvelle inscription valide avec adresse e-mail confirmée ; cette rémunération est distincte des points du filleul et ne lui est jamais reversée.",
+    practicalInformation: [
+      "Inscription Voissy : uniquement via le lien affilié dédié de cette fiche, sans code de parrainage à saisir.",
+      "Avantage filleul : 1 500 points de bienvenue, crédités après la création du compte et la confirmation de l'adresse e-mail.",
+      "Points supplémentaires : questionnaires de profil et sondages proposés dans Voissy.",
+      "Sondages : réponse gratuite ; les points s'échangent contre des récompenses dans Voissy.",
+      "Non communiqué : valeur des points en euros, seuil minimum de retrait, moyens de paiement, catalogue des récompenses et coût en points.",
+      "Reversement Parrainio : aucun. Aucun montant de reversement n'est affiché et aucune demande de reversement n'est possible sur cette offre.",
+      "Rémunération de Parrainio (partenariat affilié) : 2,30 € par nouvelle inscription valide avec adresse e-mail confirmée, hors comptes existants, doublons et inscriptions frauduleuses. Cette commission n'est pas une récompense du filleul et ne lui est jamais reversée.",
+      "Partenariat initial sous forme de test de 30 jours, sans forfait.",
+    ],
+    conditions: [
+      "Offre réservée aux nouvelles inscriptions Voissy réalisées via le lien affilié dédié de cette fiche ; aucun code de parrainage n'est requis.",
+      "Les 1 500 points de bienvenue sont attribués après la création du compte ET la confirmation de l'adresse e-mail. Une inscription dont l'e-mail n'est pas confirmé ne donne pas droit à ces points.",
+      "La réponse aux sondages est gratuite ; les questionnaires de profil et les sondages permettent de gagner des points supplémentaires, échangeables contre des récompenses dans Voissy.",
+      "Les comptes existants, les doublons et les inscriptions frauduleuses sont exclus du programme.",
+      "La valeur exacte des points en euros, le seuil minimum de retrait, les moyens de paiement disponibles, les récompenses proposées et leur coût en points ne sont pas confirmés : vérifiez-les directement dans Voissy.",
+      "Parrainio est partenaire affilié de Voissy et perçoit 2,30 € par nouvelle inscription valide avec adresse e-mail confirmée. Cette rémunération n'est jamais reversée au filleul et aucun reversement Parrainio n'est prévu sur cette offre.",
+    ],
+    earnings:
+      "Filleul : 1 500 points de bienvenue, attribués après la création du compte et la confirmation de l'adresse e-mail. Les questionnaires de profil et les sondages permettent ensuite de gagner des points supplémentaires, échangeables contre des récompenses dans Voissy. La valeur des points en euros, le seuil minimum de retrait, les moyens de paiement et le catalogue des récompenses ne sont pas communiqués. Aucun reversement Parrainio n'est prévu pour l'utilisateur. Parrainio est partenaire affilié de Voissy et perçoit 2,30 € par nouvelle inscription valide avec adresse e-mail confirmée ; cette commission ne constitue pas une récompense du filleul et ne lui est jamais reversée.",
+    rewardTiming:
+      "Les 1 500 points de bienvenue sont attribués seulement après la création du compte et la confirmation de l'adresse e-mail : ils ne sont pas crédités dès la simple inscription. Une inscription non confirmée ne donne pas droit à ces points. Les points supplémentaires dépendent des questionnaires de profil et des sondages disponibles dans votre espace Voissy. Aucun délai de crédit, seuil de retrait ou calendrier de paiement n'est communiqué.",
+    internalLinks: [
+      { label: "Comparer avec AttaPoll, application de sondages rémunérés", slug: "attapoll" },
+      { label: "Découvrir Swagbucks, programme de sondages et récompenses", slug: "swagbucks" },
+    ],
+    faq: [
+      {
+        question: "Comment se déroule l'inscription Voissy et comment recevoir les 1 500 points ?",
+        answer:
+          "Cliquez sur le bouton « Profiter des 1 500 points offerts » de cette fiche : il ouvre le lien affilié dédié Voissy. Créez votre compte depuis ce lien, puis confirmez votre adresse e-mail. Les 1 500 points de bienvenue sont attribués après ces deux étapes, et non dès la simple inscription.",
+      },
+      {
+        question: "Faut-il un code de parrainage Voissy ou un code promo ?",
+        answer:
+          "Non. Aucun code de parrainage Voissy ni code promo n'est nécessaire : l'avantage passe uniquement par le lien affilié dédié affiché sur cette fiche. Le rattachement se fait par l'URL d'inscription, sans champ de code à remplir.",
+      },
+      {
+        question: "Quand les 1 500 points de bienvenue sont-ils crédités ?",
+        answer:
+          "Uniquement après la création du compte et la confirmation de l'adresse e-mail. Une inscription non confirmée ne déclenche pas l'attribution des 1 500 points. Vérifiez votre boîte de réception, y compris les courriers indésirables, pour confirmer l'adresse utilisée.",
+      },
+      {
+        question: "Comment gagner des points avec Voissy après l'inscription ?",
+        answer:
+          "Après avoir confirmé votre compte, complétez les questionnaires de profil et répondez aux sondages proposés dans Voissy. Ces actions permettent de gagner des points supplémentaires. La réponse aux sondages est gratuite ; les points accumulés s'échangent ensuite contre des récompenses.",
+      },
+      {
+        question: "Quelles récompenses peut-on obtenir avec Voissy et combien coûtent-elles en points ?",
+        answer:
+          "Les informations transmises à Parrainio indiquent que les points peuvent être échangés contre des récompenses, sans préciser le catalogue disponible ni le coût de chaque récompense en points. Consultez directement votre espace Voissy pour connaître les récompenses proposées et leurs conditions d'échange.",
+      },
+      {
+        question: "Combien valent les points Voissy en euros et comment les retirer ?",
+        answer:
+          "La valeur exacte des points en euros, le seuil minimum de retrait et les moyens de paiement disponibles ne sont pas confirmés dans les informations transmises à Parrainio. Aucune conversion ni aucun montant de retrait n'est donc annoncé sur cette fiche : vérifiez ces éléments directement auprès de Voissy avant de vous inscrire.",
+      },
+      {
+        question: "Voissy est-il gratuit ?",
+        answer:
+          "La réponse aux sondages est gratuite selon les informations transmises à Parrainio. Aucun frais d'inscription ni abonnement n'est annoncé pour bénéficier des 1 500 points de bienvenue. Les éventuelles conditions financières liées aux récompenses ou aux retraits ne sont pas communiquées : vérifiez-les dans Voissy.",
+      },
+      {
+        question: "Avis Voissy : que faut-il savoir avant de s'inscrire ?",
+        answer:
+          "Voissy se présente comme une plateforme de sondages rémunérés où les points s'obtiennent en répondant à des sondages et à des questionnaires de profil, puis s'échangent contre des récompenses. L'offre de parrainage met en avant 1 500 points de bienvenue, crédités seulement après création du compte et confirmation de l'adresse e-mail. Avant de s'inscrire, vérifiez dans Voissy la valeur des points, les modalités de retrait et le catalogue des récompenses : ces informations ne sont pas confirmées par le partenaire.",
+      },
+      {
+        question: "Y a-t-il un reversement Parrainio sur l'offre Voissy ?",
+        answer:
+          "Non. Aucun reversement Parrainio n'est prévu sur cette offre : aucun montant de reversement n'est affiché et aucune demande de reversement ne peut être déposée. Les 1 500 points de bienvenue sont un avantage Voissy pour le filleul. Le partenariat initial est conclu sous forme de test de 30 jours, sans forfait : Parrainio perçoit une commission d'affiliation de 2,30 € par nouvelle inscription valide avec adresse e-mail confirmée, sans commission pour les inscriptions non confirmées. Cette rémunération est distincte des points du filleul et ne lui est jamais reversée.",
+      },
+      {
+        question: "Que se passe-t-il si l'adresse e-mail n'est pas confirmée ?",
+        answer:
+          "Sans confirmation de l'adresse e-mail, les 1 500 points de bienvenue ne sont pas attribués et aucune commission n'est due à Parrainio. Seules les nouvelles inscriptions valides avec e-mail confirmé sont prises en compte ; les comptes existants, les doublons et les inscriptions frauduleuses sont exclus.",
+      },
+    ],
+    sources: [
+      { title: "Site officiel Voissy", url: "https://voissy.com/", type: "official", checkedAt: "2026-12-22" },
+      {
+        title: "Page d'inscription Voissy via le lien affilié dédié Parrainio",
+        url: "https://voissy.com/blogging/6B21553F9090D",
+        type: "official",
+        checkedAt: "2026-12-22",
+      },
+    ],
+    researchedAt: "2026-12-22",
+  },
 };

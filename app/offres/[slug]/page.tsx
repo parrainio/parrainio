@@ -432,7 +432,7 @@ export default async function OfferPage({
                         ) : null}
                       </div>
                     ) : null}
-                    {referralUrl ? <a className={styles.primaryButton} href={referralUrl} rel="noreferrer" target="_blank">En profiter <ArrowIcon /></a> : codeDestinationUrl ? <a className={styles.primaryButton} href={codeDestinationUrl} rel="noreferrer" target="_blank">Consulter le programme et saisir le code <ArrowIcon /></a> : null}
+                    {referralUrl ? <a className={styles.primaryButton} href={referralUrl} rel="noreferrer" target="_blank">{offer.referralCtaLabel ?? "En profiter"} <ArrowIcon /></a> : codeDestinationUrl ? <a className={styles.primaryButton} href={codeDestinationUrl} rel="noreferrer" target="_blank">Consulter le programme et saisir le code <ArrowIcon /></a> : null}
                     {!isTerminated && (offer.referralContractRequest || (!offer.referralCode && !referralUrl && !offer.referralOptions?.length)) ? (
                       <>
                         {seoProfile?.referralContact && (
@@ -801,7 +801,7 @@ export default async function OfferPage({
                       rel="noreferrer"
                       target="_blank"
                     >
-                      En profiter <ArrowIcon />
+                      {offer.referralCtaLabel ?? "En profiter"} <ArrowIcon />
                     </a>
                   ) : codeDestinationUrl ? (
                     <a

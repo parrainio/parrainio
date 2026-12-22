@@ -24,6 +24,7 @@ export type OfferOverride = {
   verificationNote?: string | null;
   referralCode?: string | null;
   referralLink?: string | null;
+  referralCtaLabel?: string | null;
   offerStatus?: "active" | "terminated";
   officialWebsiteUrl?: string | null;
   conditions?: OfferCondition[];
@@ -156,6 +157,7 @@ export function mergeOfferRecord(
     verificationNote: override.verificationNote ?? seed.verificationNote ?? null,
     referralCode: code.value,
     referralLink: link.value,
+    referralCtaLabel: override.referralCtaLabel ?? seed.referralCtaLabel ?? null,
     offerStatus: override.offerStatus ?? seed.offerStatus ?? "active",
     officialWebsiteUrl: override.officialWebsiteUrl ?? seed.officialWebsiteUrl,
     conditions: override.conditions ?? seed.conditions,
