@@ -2,6 +2,8 @@ import { applyCampaignToOffer, getActiveBoostedCampaign } from "@/data/boostedCa
 import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
 import { formatProductNames } from "@/lib/productNames";
 import { REVERSAL_CUMUL_NOTES, registrationPeriodEnded } from "@/lib/reversalOffers";
+import { getOfferReversalConfig } from "@/lib/reversal";
+import { REVERSAL_POLICY, computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
 
 /**
  * Données du comparateur /comparatif/parrainage-immobilier.
@@ -194,16 +196,24 @@ const ABSENT_REVERSAL =
  * façon de l'écrire est précisée, à partir des conditions communiquées par
  * Parrainio. La fiche reste la référence pour le détail du programme.
  */
+const STANDARD_RATE = REVERSAL_POLICY.standardRate;
+const STANDARD_RATE_PERCENT = formatRate(STANDARD_RATE);
+const CONDATE_MAX_COMMISSION = getOfferReversalConfig("condate")?.commission?.max;
+const BLOT_MAX_BASE = getOfferReversalConfig("blot-immobilier")?.commission?.max;
+if (!CONDATE_MAX_COMMISSION || !BLOT_MAX_BASE) {
+  throw new Error("Commission immobilier manquante dans data/reversal-config.json.");
+}
+const CONDATE_MAX_REVERSAL = formatEuro(computeReversalAmount(CONDATE_MAX_COMMISSION, STANDARD_RATE));
+const BLOT_MAX_REVERSAL = formatEuro(computeReversalAmount(BLOT_MAX_BASE, STANDARD_RATE));
+
 const REVERSAL_LABELS: Record<string, string> = {
-  condate: "50 % de la commission réellement perçue",
+  condate: `${STANDARD_RATE_PERCENT} de la commission réellement perçue (jusqu'à ${CONDATE_MAX_REVERSAL})`,
 };
 
 /** Précision de calcul affichée sous le montant concerné. */
 const REVERSAL_NOTES: Record<string, string> = {
-  condate:
-    "Le reversement correspond à la moitié de la commission que Parrainio perçoit réellement. Il dépend des honoraires HT de la transaction : aucun montant fixe ne peut être annoncé à l'avance.",
-  "blot-immobilier":
-    "Le reversement correspond à la moitié de la prime versée au parrain par l'agence. Il dépend des honoraires HT de la vente et reste plafonné à 750 €.",
+  condate: `Le reversement correspond à ${STANDARD_RATE_PERCENT} de la commission que Parrainio perçoit réellement, soit jusqu'à ${CONDATE_MAX_REVERSAL} (${STANDARD_RATE_PERCENT} d'une commission maximale de ${formatEuro(CONDATE_MAX_COMMISSION)}). Il dépend des honoraires HT de la transaction : aucun montant fixe ne peut être annoncé à l'avance.`,
+  "blot-immobilier": `Le reversement correspond à ${STANDARD_RATE_PERCENT} de la prime versée au parrain par l'agence. Il dépend des honoraires HT de la vente et reste plafonné à ${BLOT_MAX_REVERSAL}.`,
 };
 
 const hasPercentage = (value: string | null): boolean => Boolean(value && value.includes("%"));

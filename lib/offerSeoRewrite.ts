@@ -1,5 +1,9 @@
 import type { Offer } from "@/data/offers";
 import { h1NamesParrainio, isParrainLabelled } from "./reversalSource";
+import { REVERSAL_POLICY, formatRate } from "./reversalPolicy";
+
+const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
+const MAX_RATE = formatRate(REVERSAL_POLICY.boostedMaxRate);
 
 /**
  * Réécriture SEO des fiches d'offres.
@@ -34,12 +38,12 @@ const CODE_MECHANISM_SLUGS = new Set<string>(["alltricks", "swissborg"]);
 /** Overrides manuels des pages à fort enjeu (GSC / intention dominante). */
 const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   boursobank: {
-    title: "Parrainage BoursoBank : jusqu'à 300 € et 75 € reversés",
+    title: "Parrainage BoursoBank : jusqu'à 300 € et reverse boosté",
     description:
-      "Lien de parrainage BoursoBank : jusqu'à 300 € pendant l'opération du 11 au 15/12/2026. Parrainio reverse 75 € en plus. Offre standard : 180 €.",
+      `Lien de parrainage BoursoBank : jusqu'à 300 € du 11 au 15/12/2026. Parrainio reverse jusqu'à ${MAX_RATE} de sa commission (offre boostée). Offre standard : 180 €.`,
     h1: "Lien de parrainage BoursoBank : jusqu'à 300 €",
     lead:
-      "Le lien de parrainage BoursoBank ouvre le parcours d'ouverture. La prime filleul atteint 300 € pendant l'opération du 11 au 15 décembre 2026 : 60 € à l'ouverture, 80 € au premier versement, 80 € d'usage carte et 80 € de mobilité EasyMove. Hors cette période, l'offre standard est de 180 €. Parrainio reverse 75 € en plus.",
+      `Le lien de parrainage BoursoBank ouvre le parcours d'ouverture. La prime filleul atteint 300 € pendant l'opération du 11 au 15 décembre 2026 : 60 € à l'ouverture, 80 € au premier versement, 80 € d'usage carte et 80 € de mobilité EasyMove. Hors cette période, l'offre standard est de 180 €. Parrainio reverse une part de sa commission : ${STD_RATE} en standard, jusqu'à ${MAX_RATE} avec l'offre boostée.`,
   },
   "hello-bank": {
     title: "Offre de bienvenue Hello bank! : 330 € sous conditions",
@@ -72,7 +76,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     title: "Code de parrainage L'Olivier : 50 € et 5 € reversés",
   },
   "airbnb-1": {
-    title: "Parrainage Airbnb Hôtes : prime variable et 25 % Parrainio",
+    title: `Parrainage Airbnb Hôtes : prime variable et ${STD_RATE} Parrainio`,
   },
   airbnb: {
     title: "Parrainage Airbnb : invitation voyageur ou hôte",
@@ -118,10 +122,10 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     title: "Parrainage Maisons Pierre : 1 700 € reversés par Parrainio",
   },
   n26: {
-    title: "Code parrainage N26 : 12,50 € par Parrainio",
+    title: `Code parrainage N26 : reverse Parrainio jusqu'à ${MAX_RATE}`,
   },
   etoro: {
-    title: "Lien parrainage eToro : 42 € par Parrainio",
+    title: `Lien parrainage eToro : reverse Parrainio jusqu'à ${MAX_RATE}`,
   },
   honeygain: {
     title: "Parrainage Honeygain : 3 $ filleul, 25 % parrain max 5 $",
@@ -130,7 +134,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     title: "Parrainage BNP Paribas : jusqu'à 160 € et 15 € par Parrainio",
   },
   housebase: {
-    title: "Code de parrainage HouseBase : 240 € reversés par Parrainio",
+    title: "Code de parrainage HouseBase : jusqu'à 60 € reversés",
   },
   duret: {
     title: "Parrainage Agences Duret : 250 € reversés par Parrainio",
@@ -154,18 +158,18 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   kast: {
     title: "Parrainage KAST : jusqu'à environ 373 € par paliers",
     description:
-      "Lien de parrainage KAST : jusqu'à environ 373 € de paliers en dollars, à valider dans l'app. Parrainio reverse jusqu'à 62 €.",
+      `Lien de parrainage KAST : jusqu'à environ 373 € de paliers en dollars, à valider dans l'app. Parrainio reverse ${STD_RATE} de sa commission.`,
     h1: "Lien de parrainage KAST : jusqu'à environ 373 €",
     lead:
       "Le lien de parrainage KAST ouvre l'invitation. L'avantage est présenté en paliers en dollars, soit jusqu'à environ 373 € après conversion. Chaque palier doit être validé manuellement dans l'application pour débloquer la récompense.",
   },
   sumeria: {
-    title: "Parrainage Sumeria : 50 % de la prime, soit 12,50 €",
+    title: `Parrainage Sumeria : ${STD_RATE} de commission, 3,75 à 8,25 €`,
     description:
-      "Code de parrainage Sumeria : Parrainio reverse 50 % de sa prime, soit 12,50 € actuellement. Le montant peut évoluer avec la campagne.",
-    h1: "Code de parrainage Sumeria : 12,50 € reversés par Parrainio",
+      `Code de parrainage Sumeria : Parrainio reverse ${STD_RATE} de sa commission, soit 3,75 € sans abonnement et 8,25 € avec abonnement.`,
+    h1: "Code de parrainage Sumeria : 3,75 € à 8,25 € reversés",
     lead:
-      "Le code de parrainage Sumeria s'utilise dans l'application. Parrainio reverse 50 % de sa prime, soit 12,50 € au moment de la vérification ; le montant peut évoluer avec la campagne.",
+      `Le code de parrainage Sumeria s'utilise dans l'application. Parrainio reverse ${STD_RATE} de sa commission, soit 3,75 € sans abonnement et 8,25 € avec abonnement ; le montant peut évoluer avec la campagne.`,
   },
   visioimmo: {
     title: "Parrainage Visioimmo : jusqu'à 600 € selon le projet",
@@ -189,12 +193,12 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
       "Le lien de parrainage Unibet ouvre l'inscription. Le montant du partenaire dépend de la campagne en cours : le premier dépôt peut être doublé en freebet. Parrainio reverse 5 € sous forme de paris ou de bonus de paris.",
   },
   "assurancevie-com": {
-    title: "Code parrainage assurancevie.com : 50 € + 50 €",
+    title: `Code parrainage assurancevie.com : 50 € filleul, ${MAX_RATE} max`,
     description:
-      "Code de parrainage assurancevie.com : 50 € pour le filleul et 100 € pour le parrain. Parrainio reverse 50 € de plus. 30 jours de renonciation, 12 mois de conservation.",
+      `Code de parrainage assurancevie.com : 50 € pour le filleul, 100 € pour le parrain. Parrainio reverse jusqu'à ${MAX_RATE} de sa commission (boost).`,
     h1: "Code de parrainage assurancevie.com : 50 € pour le filleul",
     lead:
-      "Le code de parrainage assurancevie.com prévoit 50 € pour le filleul et 100 € pour le parrain, sous réserve des 30 jours de renonciation et de 12 mois de conservation. Parrainio reverse 50 € de plus au filleul.",
+      `Le code de parrainage assurancevie.com prévoit 50 € pour le filleul et 100 € pour le parrain, sous réserve des 30 jours de renonciation et de 12 mois de conservation. Parrainio reverse une part de sa commission : ${STD_RATE} en standard et jusqu'à ${MAX_RATE} avec l'offre boostée.`,
   },
   igraal: {
     title: "Parrainage iGraal : 5 € et 10 % à vie",
@@ -247,7 +251,7 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
   swissborg: {
     title: "Parrainage SwissBorg : jusqu'à 50 € en Bitcoin",
     description:
-      "SwissBorg : lien personnel, code affiché dans l'application (Profil > Parrainage), ticket Bitcoin jusqu'à 50 €. Parrainio reverse 25 % de sa prime.",
+      `SwissBorg : lien personnel, code affiché dans l'application (Profil > Parrainage), ticket Bitcoin jusqu'à 50 €. Parrainio reverse ${STD_RATE} de sa prime (0,15 € à 7,50 €).`,
     h1: "Code de parrainage SwissBorg : jusqu'à 50 € en Bitcoin",
     lead:
       "Le parrainage SwissBorg passe par un lien ou un QR code personnel : le code de parrainage est celui affiché dans l'application, rubrique Profil > Parrainage. Aucun code générique ne s'y substitue.",
@@ -489,6 +493,10 @@ function reverseShort(offer: Offer): string {
   if (soUpTo) return `jusqu'à ${unit(soUpTo[1])}`;
   const upTo = clean.match(/^jusqu['’]?à\s+(?:environ\s+)?(\d[\d\s.,]*\s*[€$])/i);
   if (upTo) return `jusqu'à ${unit(upTo[1])}`;
+  const commission = clean.match(/(?:^|\()\s*(jusqu['’]?à\s+)?(\d[\d\s.,]*\s*%)\s+de\s+la\s+commission/i);
+  if (commission) return `${commission[1] ? "jusqu'à " : ""}${unit(commission[2])} de sa commission`;
+  const rewardShare = clean.match(/^(\d[\d\s.,]*\s*%)\s+de\s+(?:la\s+|notre\s+)?r[ée]compense/i);
+  if (rewardShare) return `${unit(rewardShare[1])} de sa récompense`;
   const share = clean.match(/^(\d[\d\s.,]*\s*%)\s*de\s+ma\s+prime/i);
   if (share) return `${unit(share[1])} de sa prime`;
   const invested = clean.match(/^(\d[\d\s.,]*\s*%)\s*du\s+(montant investi|premier investissement)/i);
@@ -702,7 +710,7 @@ function buildDescription(offer: Offer): string {
   }
   const benefit = benefitLabel(offer);
   // Le reversement est toujours nommé, sauf quand l'avantage annoncé est
-  // déjà le reversement lui-même (« 12,50 € reversés par Parrainio ») :
+  // déjà le reversement lui-même (montant fixe « reversés par Parrainio ») :
   // la description ne répète alors pas le même montant deux fois.
   const reversePart = /revers/i.test(benefit) ? "" : reverseClause(offer);
   const base = benefit

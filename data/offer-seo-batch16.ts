@@ -98,9 +98,13 @@ function buildSeoProfile(
     ],
     conditions: offer.conditions,
     earnings:
-      "Filleul : " +
-      offer.partnerReward +
-      ". Cette fiche ne présente aucun reversement Parrainio supplémentaire. Si l'annonce comporte une part reversée par le parrain, elle est personnelle et séparée de la récompense du partenaire.",
+      offer.slug === "housebase"
+        ? "Filleul : aucun avantage partenaire. Parrainio reverse jusqu'à 60 € selon le premier investissement (15 % de la prime reçue)."
+        : offer.slug === "scramble"
+          ? "Filleul : " + offer.partnerReward + ". Parrainio reverse 15 % de la récompense qu'il perçoit, selon la validation partenaire."
+          : "Filleul : " +
+            offer.partnerReward +
+            ". Cette fiche ne présente aucun reversement Parrainio supplémentaire. Si l'annonce comporte une part reversée par le parrain, elle est personnelle et séparée de la récompense du partenaire.",
     rewardTiming:
       "Le moment du crédit dépend de l'action qualifiante et du contrôle du partenaire. Lorsqu'un reversement personnel est annoncé, il peut intervenir après validation du dossier ou réception de la prime du parrain. Les conditions propres à cette annonce sont détaillées dans la section ci-dessus.",
     ...(seed.contactNote

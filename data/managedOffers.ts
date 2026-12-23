@@ -8,6 +8,7 @@ import {
 } from "@/lib/offerCompleteness";
 import { adaptCampaignDeep } from "@/lib/offerCampaigns";
 import { applyVerifiedCorrections } from "@/lib/offerCorrections";
+import { applyReversalPolicy } from "@/lib/reversal";
 import {
   ADMIN_KV_KEYS,
   ensureAdminKvSeeded,
@@ -200,7 +201,9 @@ export async function getManagedOffers(): Promise<ManagedOffer[]> {
     );
     // Une campagne dont l'échéance est passée ne peut plus être présentée
     // comme active : les formulations datées sont remplacées à la lecture.
-    const corrected = adaptCampaignDeep(applyVerifiedCorrections(managed), offer.slug);
+    // Politique de reversement centrale : pour les offres à base commission,
+    // le libellé est recalculé depuis lib/reversalPolicy.ts (15 % / 30 % max).
+    const corrected = applyReversalPolicy(adaptCampaignDeep(applyVerifiedCorrections(managed), offer.slug));
     if (corrected.offerStatus !== "terminated") return corrected;
     // Offre terminée : les valeurs historiques restent en base pour l'archive,
     // mais aucune prime ni aucun libellé de prime ne doit être affiché comme

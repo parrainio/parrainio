@@ -74,7 +74,7 @@
         "50 % de ma prime (entre 0,50 € et 25 € selon la prime)",
         "50 % de ma prime"
       ],
-      "to": "25 % de ma prime (entre 0,25 € et 12,50 € selon la prime)"
+      "to": "15 % de ma prime (entre 0,15 € et 7,50 € selon la prime)"
     }
   },
   "phenix": {
@@ -226,7 +226,7 @@
         "50 % de ma prime (environ 20 € actuellement)",
         "50 % de ma prime"
       ],
-      "to": "25 % de ma prime (environ 10 € actuellement)"
+      "to": "15 % de ma prime (environ 6 € actuellement)"
     }
   },
   "revolut-business": {
@@ -238,15 +238,15 @@
   "condate": {
     "parrainioReward": {
       "whenAnyContains": "550",
-      "to": "50 % de la commission réellement perçue"
+      "to": "15 % de la commission réellement perçue (jusqu'à 750 €)"
     },
     "description": {
       "whenAnyContains": "550",
-      "to": "Programme de parrainage Condate (Immobilier). Pour le filleul : un coffret Relais & Châteaux d’une valeur de 500 €, offert par Condate après la signature de l’acte de vente. Pour le parrain : 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 50 % de la commission qu’il perçoit réellement : le montant dépend des honoraires de la transaction, aucun montant fixe n’est annoncé."
+      "to": "Programme de parrainage Condate (Immobilier). Pour le filleul : un coffret Relais & Châteaux d’une valeur de 500 €, offert par Condate après la signature de l’acte de vente. Pour le parrain : 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 15 % de la commission qu’il perçoit réellement, soit jusqu’à 750 € : le montant dépend des honoraires de la transaction."
     },
     "verificationNote": {
       "whenAnyContains": "550",
-      "to": "La page officielle du programme indique 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Le reversement Parrainio correspond à 50 % de la commission réellement perçue. Aucun plafond de reversement en euros n’est publié : le montant dépend de chaque transaction."
+      "to": "La page officielle du programme indique 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Le reversement Parrainio correspond à 15 % de la commission réellement perçue, soit jusqu’à 750 €. Le montant dépend de chaque transaction."
     },
     "steps": {
       "whenAnyContains": "550",
@@ -261,7 +261,7 @@
         },
         {
           "title": "Étape 3",
-          "description": "Parrainio reverse 50 % de la commission réellement perçue, selon les honoraires HT de la transaction."
+          "description": "Parrainio reverse 15 % de la commission réellement perçue, soit jusqu’à 750 €, selon les honoraires HT de la transaction."
         }
       ]
     },
@@ -271,7 +271,7 @@
         "Aucun lien public dans l'annonce : contact préalable du parrain obligatoire.",
         "Le parrainage porte sur une transaction immobilière finalisée : l’acte de vente doit être signé.",
         "Le parrain reçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €.",
-        "Le reversement Parrainio est égal à 50 % de la commission réellement perçue : aucun montant fixe n’est garanti."
+        "Le reversement Parrainio est égal à 15 % de la commission réellement perçue, dans la limite de 750 €."
       ]
     }
   },

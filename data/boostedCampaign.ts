@@ -11,6 +11,8 @@ import {
   readAdminKvJson,
   writeAdminKvJson,
 } from "@/lib/adminKv";
+import { getBoostedReversalLabel, getOfferReversalConfig, getStandardReversalLabel } from "@/lib/reversal";
+import { REVERSAL_COPY, assertReversalLabelWithinPolicy } from "@/lib/reversalPolicy";
 
 export const BOOSTED_CAMPAIGN_PATH = "/offres-boostees";
 
@@ -50,7 +52,30 @@ const configPath = join(process.cwd(), "data", "boosted-campaign.json");
 export async function getBoostedCampaignConfig(): Promise<BoostedCampaignConfig> {
   const stored = await getAdminBoostedCampaignConfigCached();
   const parsed = (stored ?? JSON.parse(readFileSync(configPath, "utf8"))) as BoostedCampaignConfig;
-  return validateBoostedCampaignConfig(parsed);
+  const validated = validateBoostedCampaignConfig(parsed);
+  // Tous les libellés publics de campagne sont dérivés de la politique
+  // (plafond 30 %, standard 15 %) : une ancienne valeur KV « 50 % » ou un
+  // montant obsolète ne peut plus être servi ni réaffiché dans l'admin.
+  const offersNormalized = Object.fromEntries(
+    Object.entries(validated.offers).map(([slug, offer]) => {
+      const policyLabel = getBoostedReversalLabel(slug);
+      return [slug, policyLabel ? { ...offer, parrainioReward: policyLabel } : offer];
+    }),
+  );
+  const regularRewards = validated.regularRewards
+    ? Object.fromEntries(
+        Object.entries(validated.regularRewards).map(([slug, regular]) => {
+          const standardLabel = getStandardReversalLabel(slug);
+          return [slug, standardLabel ? { ...regular, parrainioReward: standardLabel } : regular];
+        }),
+      )
+    : undefined;
+  return {
+    ...validated,
+    headline: REVERSAL_COPY.campaignHeadline,
+    offers: offersNormalized,
+    ...(regularRewards ? { regularRewards } : {}),
+  };
 }
 
 /**
@@ -202,10 +227,17 @@ export function applyCampaignToOffer<T extends Offer>(
 ): T {
   const boost = campaign?.offers[offer.slug];
   if (!boost || !campaign?.offerSlugs.includes(offer.slug)) return offer;
+  // Seules les offres éligibles à base de commission peuvent être boostées :
+  // le libellé à 30 % maximum est toujours calculé par la politique, jamais
+  // repris du KV ni d'un override. Une offre à montant fixe conserve sa valeur
+  // et une offre sans reversement reste à 0 %, même si le KV de campagne la
+  // cite encore (ancienne configuration).
+  const policyLabel = getBoostedReversalLabel(offer.slug);
+  if (!policyLabel) return offer;
   return {
     ...offer,
     isCampaignBoosted: true,
-    parrainioReward: boost.parrainioReward,
+    parrainioReward: policyLabel,
     ...(boost.partnerReward ? {
       partnerReward: boost.partnerReward,
       bonus: boost.partnerReward,
@@ -246,6 +278,14 @@ export async function saveBoostedSelection(input: BoostedSelectionInput): Promis
   if (unknown.length > 0) {
     throw new Error(`Certaines offres sélectionnées n'existent pas : ${unknown.join(", ")}.`);
   }
+  // Le boost porte sur le taux de commission (15 % → 30 % max). Une offre à
+  // montant fixe ou sans reversement ne peut pas entrer dans la campagne.
+  const nonCommission = slugs.filter((slug) => getOfferReversalConfig(slug)?.mode !== "commission");
+  if (nonCommission.length > 0) {
+    throw new Error(
+      `Seules les offres éligibles à un reversement en pourcentage de commission peuvent être boostées : ${nonCommission.join(", ")}.`,
+    );
+  }
 
   const current = await getBoostedCampaignConfig();
   const offersBySlug: Record<string, BoostedCampaignOffer> = {};
@@ -253,7 +293,9 @@ export async function saveBoostedSelection(input: BoostedSelectionInput): Promis
     const managed = bySlug.get(slug)!;
     const inputReward = input.rewards?.[slug];
     const existing = current.offers[slug];
+    const policyLabel = getBoostedReversalLabel(slug);
     const parrainioReward = (
+      policyLabel ??
       inputReward?.parrainioReward ??
       existing?.parrainioReward ??
       managed.parrainioReward ??
@@ -265,6 +307,11 @@ export async function saveBoostedSelection(input: BoostedSelectionInput): Promis
       managed.partnerReward ??
       ""
     ).trim();
+    // Aucun libellé boosté hors politique : plafond 30 % et anciens taux refusés.
+    if (/(?:^|[^\d])(?:50|25|60|40)\s?%|0,25\s?%/.test(parrainioReward)) {
+      throw new Error(`Reversement boosté hors politique pour « ${slug} » : le plafond est de 30 % de la commission.`);
+    }
+    assertReversalLabelWithinPolicy(parrainioReward);
     if (!parrainioReward) {
       throw new Error(`Renseignez le reversement Parrainio de « ${managed.name} ».`);
     }
@@ -292,7 +339,9 @@ export async function syncBoostedOfferRewards(
   slug: string,
   rewards: { parrainioReward?: string | null; partnerReward?: string },
 ): Promise<boolean> {
-  const parrainioReward = rewards.parrainioReward?.trim();
+  // Hors offre commission, aucun libellé de campagne n'est écrit : le boost
+  // ne s'applique jamais à un montant fixe ni à une offre sans reversement.
+  const parrainioReward = getBoostedReversalLabel(slug);
   if (!parrainioReward) return false;
   const campaign = await getBoostedCampaignConfig();
   if (!campaign.offerSlugs.includes(slug)) return false;
@@ -312,8 +361,18 @@ export async function syncBoostedOfferRewards(
 
 export async function saveBoostedCampaignConfig(config: BoostedCampaignConfig): Promise<boolean> {
   const validated = validateBoostedCampaignConfig(config);
-  if (validated.headline !== "50 % de notre commission reversée" || validated.durationLabel !== "Durée limitée") {
-    throw new Error("La mention publique de la campagne doit rester « 50 % de notre commission reversée » et « Durée limitée ».");
+  // La mention publique est dérivée de la politique : le plafond est 30 % et
+  // aucun ancien libellé (50 %, 25 %…) ne peut être réinjecté par l'admin.
+  validated.headline = REVERSAL_COPY.campaignHeadline;
+  validated.durationLabel = validated.durationLabel?.trim() || REVERSAL_COPY.campaignDurationLabel;
+  for (const slug of validated.offerSlugs) {
+    const policyLabel = getBoostedReversalLabel(slug);
+    if (!policyLabel) {
+      throw new Error(
+        `Offre non éligible au boost : « ${slug} » n'est pas une offre à reversement en pourcentage de commission.`,
+      );
+    }
+    validated.offers[slug] = { ...validated.offers[slug], parrainioReward: policyLabel };
   }
   if (validated.endAt && Date.parse(validated.endAt) <= Date.parse(validated.startAt)) {
     throw new Error("La fin de campagne doit être postérieure à son début.");
@@ -336,6 +395,17 @@ export async function saveBoostedCampaignConfig(config: BoostedCampaignConfig): 
     // never rewritten by the campaign, so turning it off exposes the exact
     // values that were present before activation.
     validated.regularRewards = previous.regularRewards;
+  }
+  // L'instantané « habituel » est aligné sur la politique (15 %) pour les
+  // offres à base commission : la désactivation réaffiche le libellé standard
+  // calculé, jamais un ancien montant de campagne.
+  if (validated.regularRewards) {
+    validated.regularRewards = Object.fromEntries(
+      Object.entries(validated.regularRewards).map(([slug, regular]) => {
+        const standardLabel = getStandardReversalLabel(slug);
+        return [slug, standardLabel ? { ...regular, parrainioReward: standardLabel } : regular];
+      }),
+    );
   }
   const persisted = await writeAdminKvJson(ADMIN_KV_KEYS.boostedCampaign, validated);
   if (persisted) return true;

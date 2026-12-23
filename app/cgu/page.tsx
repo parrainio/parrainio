@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
 import { OG_IMAGE } from "@/lib/ogImage";
+import { REVERSAL_COPY, getReversalEffectiveDateClause } from "@/lib/reversalPolicy";
 
 export const metadata: Metadata = {
   title: "Conditions générales d'utilisation | Parrainio",
@@ -20,7 +21,7 @@ export default function CguPage() {
       <h2>1. Objet</h2>
       <p>
         Parrainio est un site qui présente des offres de parrainage proposées par des partenaires tiers.
-        Parrainio ne vend pas ces offres et n'est pas le prestataire des partenaires : les offres, primes et
+        Parrainio ne vend pas ces offres et n&apos;est pas le prestataire des partenaires : les offres, primes et
         conditions restent celles du partenaire concerné.
       </p>
 
@@ -30,26 +31,24 @@ export default function CguPage() {
         Avant de vous engager, vous êtes invité à vérifier les conditions officielles du partenaire.
       </p>
       <p>
-        Parrainio n'est ni une banque, ni un organisme financier, ni un assureur, ni un intermédiaire
-        d'assurance : il ne fournit pas les produits et services proposés par les partenaires et ne garantit
+        Parrainio n&apos;est ni une banque, ni un organisme financier, ni un assureur, ni un intermédiaire
+        d&apos;assurance : il ne fournit pas les produits et services proposés par les partenaires et ne garantit
         ni leur disponibilité, ni leur contenu.
       </p>
 
       <h2>3. Rémunération de Parrainio</h2>
       <p>
-        Parrainio peut percevoir une commission de la part d'un partenaire lorsqu'un utilisateur accède à une
+        Parrainio peut percevoir une commission de la part d&apos;un partenaire lorsqu&apos;un utilisateur accède à une
         offre par un lien présenté sur le site et que les conditions du partenaire sont remplies.
       </p>
 
       <h2>4. Reversement</h2>
+      <p>{REVERSAL_COPY.cguClause}</p>
+      <p>{getReversalEffectiveDateClause()}</p>
       <p>
-        Parrainio peut reverser à l'utilisateur une partie de la commission perçue, jusqu'à 50 % de celle-ci,
-        lorsque les conditions de l'offre du partenaire sont validées.
-      </p>
-      <p>
-        Le reversement n'est pas une somme garantie à l'avance : son montant n'est pas fixe, sa validation
-        dépend notamment du partenaire, et il n'est dû qu'après vérification du parrainage. Aucun montant de
-        reversement n'est garanti par Parrainio.
+        Le reversement n&apos;est pas une somme garantie à l&apos;avance : son montant n&apos;est pas fixe, sa validation
+        dépend notamment du partenaire, et il n&apos;est dû qu&apos;après vérification du parrainage. Aucun montant de
+        reversement n&apos;est garanti par Parrainio.
       </p>
 
       <h2>5. Demande de reverse</h2>
@@ -58,14 +57,14 @@ export default function CguPage() {
         depuis les fiches offres. Parrainio vérifie chaque demande avant tout versement.
       </p>
       <p>
-        Le versement peut être refusé lorsque le parrainage n'est pas validé par le partenaire, lorsque les
-        conditions de l'offre ne sont pas remplies, ou en cas d'informations inexactes ou de demande
+        Le versement peut être refusé lorsque le parrainage n&apos;est pas validé par le partenaire, lorsque les
+        conditions de l&apos;offre ne sont pas remplies, ou en cas d&apos;informations inexactes ou de demande
         frauduleuse.
       </p>
 
-      <h2>6. Obligations de l'utilisateur</h2>
+      <h2>6. Obligations de l&apos;utilisateur</h2>
       <ul>
-        <li>respecter les conditions de l'offre du partenaire ;</li>
+        <li>respecter les conditions de l&apos;offre du partenaire ;</li>
         <li>fournir des informations exactes et complètes dans le formulaire de demande de reverse ;</li>
         <li>ne pas utiliser le site à des fins frauduleuses ou abusives ;</li>
         <li>ne pas solliciter, reproduire ou détourner le contenu du site à des fins commerciales sans accord.</li>
@@ -74,8 +73,8 @@ export default function CguPage() {
       <h2>7. Avis clients</h2>
       <p>
         Parrainio permet aux utilisateurs de publier des avis relatifs à leur expérience de
-        parrainage ou d'échange avec la communauté, via le formulaire dédié de la page
-        « Avis clients ». En soumettant un avis, l'utilisateur accepte sa publication sur le site
+        parrainage ou d&apos;échange avec la communauté, via le formulaire dédié de la page
+        « Avis clients ». En soumettant un avis, l&apos;utilisateur accepte sa publication sur le site
         après modération, accompagné de son pseudo, de sa note et de sa date de publication.
       </p>
       <p>
@@ -83,35 +82,35 @@ export default function CguPage() {
         Parrainio peut refuser ou retirer tout avis contraire aux règles de publication rappelées
         sur la page « Avis clients » (notamment insultes, contenus diffamatoires, spam, publicité,
         informations personnelles concernant un tiers, contenus frauduleux ou sans rapport avec
-        l'expérience Parrainio). Les avis expriment uniquement l'opinion de leurs auteurs.
+        l&apos;expérience Parrainio). Les avis expriment uniquement l&apos;opinion de leurs auteurs.
       </p>
 
       <h2>8. Alertes e-mail</h2>
       <p>
-        Sur chaque fiche offre, l'utilisateur peut demander, de manière facultative et après avoir coché
-        une case de consentement dédiée, à recevoir un e-mail l'informant d'une évolution significative
-        de l'offre concernée (montants, reverse Parrainio, conditions importantes, code ou lien de
-        parrainage). Ce consentement est propre aux alertes d'offre : il ne vaut ni acceptation des
-        présentes CGU, ni inscription à une newsletter, ni acceptation d'aucune communication
-        commerciale. Aucun e-mail n'est envoyé au titre d'autres finalités.
+        Sur chaque fiche offre, l&apos;utilisateur peut demander, de manière facultative et après avoir coché
+        une case de consentement dédiée, à recevoir un e-mail l&apos;informant d&apos;une évolution significative
+        de l&apos;offre concernée (montants, reverse Parrainio, conditions importantes, code ou lien de
+        parrainage). Ce consentement est propre aux alertes d&apos;offre : il ne vaut ni acceptation des
+        présentes CGU, ni inscription à une newsletter, ni acceptation d&apos;aucune communication
+        commerciale. Aucun e-mail n&apos;est envoyé au titre d&apos;autres finalités.
       </p>
       <p>
-        Chaque e-mail d'alerte contient un lien permettant de se désabonner immédiatement de l'alerte
+        Chaque e-mail d&apos;alerte contient un lien permettant de se désabonner immédiatement de l&apos;alerte
         concernée. Parrainio peut retirer une alerte ne respectant pas ces règles. Les modalités de
         traitement des adresses e-mail collectées sont décrites dans la politique de confidentialité.
       </p>
 
       <h2>9. Responsabilité</h2>
       <p>
-        Parrainio ne garantit pas la validation d'un parrainage par un partenaire, ni le montant d'un
+        Parrainio ne garantit pas la validation d&apos;un parrainage par un partenaire, ni le montant d&apos;un
         éventuel reversement. La responsabilité de Parrainio ne saurait être engagée pour les conséquences
-        de l'utilisation des offres des partenaires, ni pour les informations erronées ou incomplètes
+        de l&apos;utilisation des offres des partenaires, ni pour les informations erronées ou incomplètes
         fournies par ces derniers.
       </p>
 
       <h2>10. Propriété intellectuelle</h2>
       <p>
-        Les contenus édités par Parrainio sont protégés par le droit d'auteur. Les marques et logos des
+        Les contenus édités par Parrainio sont protégés par le droit d&apos;auteur. Les marques et logos des
         partenaires cités restent la propriété de leurs titulaires respectifs.
       </p>
 

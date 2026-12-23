@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
+import { REVERSAL_COPY, REVERSAL_POLICY, formatRate } from "@/lib/reversalPolicy";
 import {
   REVERSAL_CUMUL_NOTES,
   formatReversalLabel,
@@ -27,8 +28,9 @@ import styles from "./page.module.css";
 export const revalidate = 60;
 
 const TITLE = "Reversement de parrainage : le reverse Parrainio expliqué";
-const DESCRIPTION =
-  "Parrainio est le parrain : il perçoit une commission du partenaire et en reverse une partie au filleul, jusqu’à 50 %. Montants, demande, conditions.";
+const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
+const MAX_RATE = formatRate(REVERSAL_POLICY.boostedMaxRate);
+const DESCRIPTION = `${REVERSAL_COPY.main} ${REVERSAL_COPY.secondary} Montants, demande et conditions du reversement Parrainio.`;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -87,7 +89,7 @@ const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: "Pourquoi Parrainio reverse-t-il une partie de sa commission ?",
     answer:
-      "Le parrainage repose sur la recommandation : Parrainio est le parrain et choisit de partager une partie de la rémunération qu’il perçoit avec la personne qui ouvre le compte. Les conditions générales prévoient un plafond de 50 % de la commission perçue, selon les offres.",
+      `Le parrainage repose sur la recommandation : Parrainio est le parrain et choisit de partager une partie de la rémunération qu’il perçoit avec la personne qui ouvre le compte. Les conditions générales prévoient un reversement de ${STD_RATE} de la commission perçue sur les offres éligibles, et jusqu’à ${MAX_RATE} au maximum pour les offres boostées.`,
   },
   {
     question: "Faut-il payer pour bénéficier d’un reversement ?",
@@ -289,10 +291,11 @@ export default async function ReversementParrainagePage() {
               <p className={styles.eyebrow}><span />Le modèle Parrainio</p>
               <h1>Reversement de parrainage : récupérez une partie de la commission <em>avec Parrainio</em></h1>
               <p className={styles.heroLead}>
+                <strong>{REVERSAL_COPY.main}</strong> {REVERSAL_COPY.secondary}
+                <br />
                 Parrainio n’est pas un annuaire de parrains : <strong>Parrainio est votre parrain</strong>.
                 Quand vous souscrivez à une offre par son lien ou son code, le partenaire lui verse
-                une commission. Parrainio en reverse une partie au filleul, jusqu’à 50 %, lorsque
-                l’offre le prévoit.
+                une commission, et Parrainio en reverse une part au filleul lorsque l’offre le prévoit.
               </p>
               <div className={styles.heroActions}>
                 <Link href="#offres" className={styles.primaryButton}>Voir les offres avec reversement <ArrowIcon /></Link>
@@ -317,7 +320,7 @@ export default async function ReversementParrainagePage() {
               <span className={styles.flowLine} aria-hidden="true" />
               <div className={`${styles.flowStep} ${styles.flowStepLast}`}>
                 <span className={styles.flowDot} aria-hidden="true">3</span>
-                <div><strong>Vous, le filleul</strong><small>recevez le reversement, jusqu’à 50 % de la commission</small></div>
+                <div><strong>Vous, le filleul</strong><small>{REVERSAL_COPY.flowStep}</small></div>
               </div>
               <p className={styles.flowFootnote}>Montant propre à chaque offre, affiché sur la fiche avant l’inscription.</p>
             </aside>
@@ -410,8 +413,7 @@ export default async function ReversementParrainagePage() {
               </p>
               <p>
                 La règle publiée dans les conditions générales est simple : Parrainio peut reverser
-                <strong> jusqu’à 50 % de la commission perçue</strong>, lorsque les conditions de
-                l’offre sont validées. Le pourcentage réel et le montant dépendent de l’offre et de
+                {REVERSAL_COPY.inlineRates}, lorsque les conditions de l’offre sont validées. Le pourcentage réel et le montant dépendent de l’offre et de
                 la commission effectivement reçue.
               </p>
               <p>

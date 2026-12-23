@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getManagedOffer } from "@/data/managedOffers";
-import { createParrainioMailer, PARRAINIO_CONTACT_EMAIL } from "@/lib/parrainioMailer";
+import {
+  classifyParrainioMailError,
+  createParrainioMailer,
+  getParrainioMailerMissingVars,
+  PARRAINIO_CONTACT_EMAIL,
+} from "@/lib/parrainioMailer";
 import { canRequestReverse } from "@/lib/reverseEligibility";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,16 +62,36 @@ export async function POST(request: Request) {
 
     const mailer = createParrainioMailer();
     if (!mailer) {
-      return NextResponse.json({ error: "Email service is not configured." }, { status: 503 });
+      console.warn(
+        `[reverse-request] SMTP non configuré : variables manquantes ou invalides (${getParrainioMailerMissingVars().join(", ") || "configuration incomplète"}).`,
+      );
+      return timedJson({ error: "Email service is not configured.", code: "MAIL_NOT_CONFIGURED" }, 503);
     }
 
     const smtpStartedAt = performance.now();
-    const result = await mailer.transporter.sendMail({ from: mailer.from, to: PARRAINIO_CONTACT_EMAIL, replyTo: email, subject: `Nouvelle demande de reverse Parrainio — ${offer.name}`, text: `Nouvelle demande de reverse Parrainio\n\nOffre : ${offer.name}\n\nPrénom : ${firstName}\nNom : ${lastName}\nAdresse e-mail : ${email}\nNuméro de contrat / référence : ${reference || "Non renseigné"}\nMode de paiement : ${paymentMethod || "Non renseigné"}\nCoordonnées de paiement : ${paymentCoordinate || "Non renseignées"}\nMessage : ${message || "Aucun message"}` });
-    smtpMs = performance.now() - smtpStartedAt;
-    if (!result.accepted.some((recipient: unknown) => String(recipient).toLowerCase() === PARRAINIO_CONTACT_EMAIL)) {
-      return timedJson({ error: "Le service mail n’a pas accepté votre demande." }, 502);
+    try {
+      const result = await mailer.transporter.sendMail({ from: mailer.from, to: PARRAINIO_CONTACT_EMAIL, replyTo: email, subject: `Nouvelle demande de reverse Parrainio — ${offer.name}`, text: `Nouvelle demande de reverse Parrainio\n\nOffre : ${offer.name}\n\nPrénom : ${firstName}\nNom : ${lastName}\nAdresse e-mail : ${email}\nNuméro de contrat / référence : ${reference || "Non renseigné"}\nMode de paiement : ${paymentMethod || "Non renseigné"}\nCoordonnées de paiement : ${paymentCoordinate || "Non renseignées"}\nMessage : ${message || "Aucun message"}` });
+      smtpMs = performance.now() - smtpStartedAt;
+      const accepted = Array.isArray(result.accepted) ? result.accepted : [];
+      if (!accepted.some((recipient: unknown) => String(recipient).toLowerCase() === PARRAINIO_CONTACT_EMAIL)) {
+        return timedJson({ error: "Le service mail n’a pas accepté votre demande.", code: "MAIL_RECIPIENT_REJECTED" }, 502);
+      }
+      return timedJson({ ok: true }, 200);
+    } catch (error) {
+      smtpMs = performance.now() - smtpStartedAt;
+      // Classification précise (connexion, authentification, destinataire,
+      // envoi) sans jamais journaliser le message brut ni les identifiants
+      // SMTP : seul le code court est écrit dans les logs.
+      const failure = classifyParrainioMailError(error);
+      console.error(`[reverse-request] Échec SMTP (${failure.code}, détail ${failure.detail}).`);
+      return timedJson(
+        {
+          error: failure.userMessage,
+          code: failure.code,
+        },
+        502,
+      );
     }
-    return timedJson({ ok: true }, 200);
   } catch {
     return timedJson({ error: "Impossible d’envoyer votre demande pour le moment. Veuillez réessayer dans quelques instants." }, 500);
   }

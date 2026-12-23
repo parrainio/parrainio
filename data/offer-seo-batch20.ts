@@ -518,11 +518,11 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
       "Lien de parrainage BLOT IMMOBILIER : diagnostics immobiliers remboursés. Le lien se demande au parrain. Conditions et étapes sur Parrainio.",
     h1: "Lien de parrainage BLOT IMMOBILIER : diagnostics immobiliers remboursés",
     introduction:
-      "BLOT IMMOBILIER est une agence immobilière, référencée dans la catégorie Immobilier. Son parrainage se fait sans lien public : le filleul contacte le parrain avant de prendre contact avec l'agence, puis le parrain dépose la demande. La marque rembourse les diagnostics immobiliers obligatoires au filleul, sous conditions. Le parrain reçoit 5 % des honoraires HT, dans la limite de 1 500 € par filleul. Un reversement de 50 % de cette prime, soit jusqu'à 750 €, est prévu après la vente.",
+      "BLOT IMMOBILIER est une agence immobilière, référencée dans la catégorie Immobilier. Son parrainage se fait sans lien public : le filleul contacte le parrain avant de prendre contact avec l'agence, puis le parrain dépose la demande. La marque rembourse les diagnostics immobiliers obligatoires au filleul, sous conditions. Le parrain reçoit 5 % des honoraires HT, dans la limite de 1 500 € par filleul. Un reversement de 15 % de cette prime, soit jusqu'à 225 €, est prévu après la vente.",
     summary: [
       "Filleul : diagnostics immobiliers obligatoires remboursés.",
       "Parrain : 5 % des honoraires HT, plafond 1 500 €.",
-      "Reversement : 50 % de la prime, jusqu'à 750 €.",
+      "Reversement : 15 % de la prime du parrain, jusqu'à 225 €.",
       "Aucun lien public : contact du parrain d'abord.",
       "Le reversement suit la vente et la réception de la prime.",
     ],
@@ -530,18 +530,18 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
       heading: "Pourquoi passer par le parrainage BLOT IMMOBILIER ?",
       paragraphs: [
         "Le remboursement des diagnostics réduit un coût concret de la mise en vente. C'est un avantage utile au moment où le propriétaire prépare son dossier, avant même de signer le mandat. Il reste toutefois soumis aux conditions de l'agence et au périmètre des diagnostics concernés.",
-        "Le parrain est rémunéré à hauteur de 5 % des honoraires HT, avec un plafond de 1 500 €. Le reversement de 50 % ne peut donc pas dépasser 750 €. Il arrive après la vente et la réception de la prime, ce qui en fait un avantage différé, lié à la réussite de la transaction.",
+        "Le parrain est rémunéré à hauteur de 5 % des honoraires HT, avec un plafond de 1 500 €. Le reversement de 15 % ne peut donc pas dépasser 225 €. Il arrive après la vente et la réception de la prime, ce qui en fait un avantage différé, lié à la réussite de la transaction.",
       ],
     },
     audience:
       "Cette offre s'adresse à un propriétaire qui met un bien en vente et souhaite être accompagné par BLOT IMMOBILIER. Elle ne concerne pas un acheteur, un locataire ou une simple estimation. Le filleul doit contacter le parrain avant l'agence pour que le parrainage soit rattaché.",
     referralExplanation:
-      "Le filleul contacte le parrain par message privé avant toute démarche auprès de BLOT. Le parrain dépose ensuite la demande de parrainage auprès de l'agence. BLOT contacte le filleul pour étudier son projet de vente et suit la transaction. Une fois la vente finalisée et la prime du parrain reçue, 50 % de celle-ci est reversée au filleul. Le remboursement des diagnostics est traité par BLOT dans le cadre de son offre.",
+      "Le filleul contacte le parrain par message privé avant toute démarche auprès de BLOT. Le parrain dépose ensuite la demande de parrainage auprès de l'agence. BLOT contacte le filleul pour étudier son projet de vente et suit la transaction. Une fois la vente finalisée et la prime du parrain reçue, 15 % de celle-ci est reversée au filleul. Le remboursement des diagnostics est traité par BLOT dans le cadre de son offre.",
     practicalInformation: [
       "Contact du parrain avant l'agence.",
       "Le parrain dépose la demande auprès de BLOT.",
       "Le remboursement des diagnostics est conditionné par BLOT.",
-      "Le reversement représente 50 % de la prime du parrain.",
+      "Le reversement représente 15 % de la prime du parrain.",
       "Le plafond de la prime parrain est de 1 500 €.",
     ],
     conditions: [
@@ -549,10 +549,10 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
       "Faire déposer la demande de parrainage par le parrain.",
       "Confier la vente du bien à l'agence et aller au bout de la transaction.",
       "Le parrain perçoit 5 % des honoraires HT, dans la limite de 1 500 € par filleul.",
-      "Le filleul reçoit 50 % de cette prime, soit jusqu'à 750 €, après la vente.",
+      "Le filleul reçoit 15 % de cette prime, soit jusqu'à 225 €, après la vente.",
     ],
     earnings:
-      "Filleul : remboursement des diagnostics immobiliers obligatoires, puis un reversement de 50 % de la prime du parrain, jusqu'à 750 €. Parrain : 5 % des honoraires HT, plafonnés à 1 500 €. Le reversement est prélevé sur cette prime : ce n'est pas un avantage supplémentaire versé par la marque.",
+      "Filleul : remboursement des diagnostics immobiliers obligatoires, puis un reversement de 15 % de la prime du parrain, jusqu'à 225 €. Parrain : 5 % des honoraires HT, plafonnés à 1 500 €. Le reversement est prélevé sur cette prime : ce n'est pas un avantage supplémentaire versé par la marque.",
     rewardTiming:
       "Le reversement intervient une fois la vente finalisée et la prime du parrain reçue. L'annonce ne donne pas de délai en jours. Le remboursement des diagnostics dépend du calendrier de l'agence et des justificatifs fournis.",
     faq: [
@@ -562,9 +562,9 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
           "L'annonce mentionne le remboursement des diagnostics immobiliers obligatoires, sous conditions, sans lister les documents concernés. Il faut demander à l'agence quels diagnostics entrent dans le dispositif et comment le remboursement est effectué.",
       },
       {
-        question: "Comment est calculé le reversement de 50 % ?",
+        question: "Comment est calculé le reversement de 15 % ?",
         answer:
-          "La prime du parrain correspond à 5 % des honoraires HT de la vente, avec un plafond de 1 500 € par filleul. Le reversement en représente la moitié, soit au maximum 750 €. Il suit la réception de la prime, donc après la vente.",
+          "La prime du parrain correspond à 5 % des honoraires HT de la vente, avec un plafond de 1 500 € par filleul. Le reversement représente 15 % de cette prime, soit au maximum 225 €. Il suit la réception de la prime, donc après la vente.",
       },
       {
         question: "Peut-on cumuler le remboursement et le reversement ?",
@@ -590,29 +590,29 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
       "Lien de parrainage Condate : coffret Relais & Châteaux d'une valeur de 500 €. Le lien se demande au parrain. Conditions et étapes sur Parrainio.",
     h1: "Lien de parrainage Condate : coffret Relais & Châteaux d'une valeur de 500 €",
     introduction:
-      "Condate est une agence immobilière, présente ici dans la catégorie Immobilier. Le parrainage fonctionne par mise en relation : le filleul contacte le parrain, qui transmet ensuite le dossier à Condate. Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 50 % de la commission réellement perçue. L'annonce affiche aussi un coffret Relais et Châteaux d'une valeur de 500 €, offert par Condate au filleul. Ces montants suivent des circuits distincts et ne s'additionnent pas.",
+      "Condate est une agence immobilière, présente ici dans la catégorie Immobilier. Le parrainage fonctionne par mise en relation : le filleul contacte le parrain, qui transmet ensuite le dossier à Condate. Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 15 % de la commission réellement perçue, soit jusqu'à 750 €. L'annonce affiche aussi un coffret Relais et Châteaux d'une valeur de 500 €, offert par Condate au filleul. Ces montants suivent des circuits distincts et ne s'additionnent pas.",
     summary: [
       "Coffret Relais et Châteaux offert par Condate : 500 €.",
       "Récompense du parrain : 5 % des honoraires HT, plafonnés à 5 000 €.",
-      "Reversement Parrainio : 50 % de la commission réellement perçue.",
-      "Aucun montant fixe de reversement n'est annoncé.",
+      "Reversement Parrainio : 15 % de la commission réellement perçue (jusqu'à 750 €).",
+      "Reversement plafonné à 750 € (15 % d'une commission maximale de 5 000 €).",
       "Aucun lien public : le parrain transmet le dossier.",
     ],
     whyChoose: {
       heading: "Pourquoi consulter le parrainage Condate ?",
       paragraphs: [
         "Condate accompagne des projets de vente immobilière. Le parrainage y ajoute un avantage en nature, un coffret Relais et Châteaux, et un reversement en espèces pour le filleul. Les deux éléments ne relèvent pas du même circuit et ne sont pas versés au même moment.",
-        "Le reversement ne se calcule pas sur la valeur du coffret. Il correspond à 50 % de la commission que Parrainio perçoit réellement, elle-même égale à 5 % des honoraires HT de la transaction. Le montant dépend donc du prix de vente : aucun plafond fixe de reversement n'est annoncé.",
+        "Le reversement ne se calcule pas sur la valeur du coffret. Il correspond à 15 % de la commission que Parrainio perçoit réellement, elle-même égale à 5 % des honoraires HT de la transaction dans la limite de 5 000 €. Le montant dépend donc du prix de vente, dans la limite de 750 €.",
       ],
     },
     audience:
       "L'offre s'adresse à un propriétaire qui envisage de vendre un bien avec une agence du réseau Condate. Elle ne concerne pas un achat, une location ou une simple demande d'estimation. Le parrain doit être contacté avant toute démarche directe auprès d'une agence.",
     referralExplanation:
-      "Le filleul contacte le parrain, qui transmet le dossier à Condate dans le cadre du parrainage. L'agence prend ensuite le relais pour étudier la vente. Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 50 % de la commission réellement perçue. Le coffret Relais et Châteaux de 500 € est un avantage distinct, offert par Condate.",
+      "Le filleul contacte le parrain, qui transmet le dossier à Condate dans le cadre du parrainage. L'agence prend ensuite le relais pour étudier la vente. Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Parrainio reverse ensuite au filleul 15 % de la commission réellement perçue, soit jusqu'à 750 €. Le coffret Relais et Châteaux de 500 € est un avantage distinct, offert par Condate.",
     practicalInformation: [
       "Le parrain transmet le dossier à Condate.",
       "Le coffret affiché vaut 500 €.",
-      "Le reversement Parrainio est de 50 % de la commission perçue.",
+      "Le reversement Parrainio est de 15 % de la commission perçue, dans la limite de 750 €.",
       "Le calcul repose sur la récompense du parrain.",
       "Aucun lien public n'est fourni.",
     ],
@@ -621,22 +621,22 @@ export const lot22Profiles: Record<string, OfferSeoProfile> = {
       "Accepter que le parrain transmette le dossier à l'agence.",
       "Le projet doit aboutir à une vente accompagnée par Condate.",
       "Le parrain perçoit 5 % des honoraires HT de la transaction, dans la limite de 5 000 €.",
-      "Le reversement Parrainio est égal à 50 % de la commission réellement perçue : aucun montant fixe n'est annoncé.",
+      "Le reversement Parrainio est égal à 15 % de la commission réellement perçue, dans la limite de 750 €.",
     ],
     earnings:
-      "Coffret Relais et Châteaux d'une valeur de 500 € offert par Condate au filleul après la signature de l'acte. Reversement Parrainio : 50 % de la commission réellement perçue, elle-même calculée sur 5 % des honoraires HT plafonnés à 5 000 €. Ces deux avantages ne s'additionnent pas : ils ne relèvent pas du même circuit.",
+      "Coffret Relais et Châteaux d'une valeur de 500 € offert par Condate au filleul après la signature de l'acte. Reversement Parrainio : 15 % de la commission réellement perçue, elle-même calculée sur 5 % des honoraires HT plafonnés à 5 000 €, soit jusqu'à 750 €. Ces deux avantages ne s'additionnent pas : ils ne relèvent pas du même circuit.",
     rewardTiming:
       "L'annonce ne donne pas de délai précis. Le reversement suit la récompense du parrain, elle-même liée à la vente. Il faut demander à Condate le calendrier exact, notamment pour le coffret et pour le versement en espèces.",
     faq: [
       {
         question: "Le coffret de 500 € est-il versé au filleul ou au parrain ?",
         answer:
-          "Le coffret Relais et Châteaux de 500 € est offert par Condate au filleul après la signature de l'acte de vente. Le reversement est versé séparément par Parrainio : il correspond à 50 % de la commission qu'il perçoit réellement.",
+          "Le coffret Relais et Châteaux de 500 € est offert par Condate au filleul après la signature de l'acte de vente. Le reversement est versé séparément par Parrainio : il correspond à 15 % de la commission qu'il perçoit réellement, soit jusqu'à 750 €.",
       },
       {
         question: "Le reversement a-t-il un plafond fixe ?",
         answer:
-          "Non. Le reversement correspond à 50 % de la commission que Parrainio perçoit réellement. Cette commission est égale à 5 % des honoraires HT de la transaction, dans la limite de 5 000 €. Le montant du reversement dépend donc du prix de vente : il ne peut pas être annoncé à l'avance.",
+          "Le reversement correspond à 15 % de la commission que Parrainio perçoit réellement. Cette commission est égale à 5 % des honoraires HT de la transaction, dans la limite de 5 000 € : le reversement est donc plafonné à 750 €. Le montant exact dépend du prix de vente et ne peut pas être annoncé à l'avance.",
       },
       {
         question: "Comment être parrainé par Condate ?",

@@ -8,7 +8,7 @@ type CategoryComparisonTableProps = {
 };
 
 /** Premier montant en euros d'un libellé, sans confondre un pourcentage
- *  (« 25 % … 10 € ») ni un montant d'investissement placé après la prime. */
+ *  (un pourcentage suivi d'un montant) ni un montant d'investissement placé après la prime. */
 function firstEuroValue(value: string | null | undefined): number | null {
   if (!value?.trim()) return null;
   const match = /(\d[\d\s\u00a0.,]*)\s*€/.exec(value);

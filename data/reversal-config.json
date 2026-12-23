@@ -1,0 +1,2294 @@
+{
+  "$comment": "Configuration structurée des reversements Parrainio. Les taux et libellés sont dérivés de lib/reversalPolicy.ts ; ce fichier ne contient que le mode, l’assiette documentée et les exceptions par offre. Les libellés fixes sont conservés provisoirement (commission non stockée, validation manuelle requise) ; les offres en manual-review n’ont aucune commission vérifiée et aucun montant chiffré.",
+  "version": "2026-12-22",
+  "policyVersion": "2026-12-22-v1",
+  "effectiveDate": null,
+  "offers": {
+    "10-pourcent-1": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "123-pvc-alu": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "20 € reversés par le parrain",
+      "legacyLabel": "20 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "achatbatterie": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "actalia": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "adam": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "airbnb": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "airbnb-1": {
+      "mode": "commission",
+      "kind": "simple",
+      "status": "migrated",
+      "baseLabel": "notre récompense",
+      "commission": {
+        "source": "Récompense versée par le programme Airbnb Hôtes à Parrainio (montant variable).",
+        "verified": true
+      },
+      "legacyLabel": "25% de notre récompense"
+    },
+    "aix-terra": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "alaena": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "allopneus-com": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "alltricks": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "alme-paris": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "annexx": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "20 € reversés",
+      "legacyLabel": "20 € reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "apnee": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "archie": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "aroma-zone": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "aromaplantes": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "assurancevie-com": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Non stockée : la campagne à 50 % affichait 50 € (base 25 €).",
+        "verified": false
+      },
+      "legacyLabel": "50 € (campagne 50 %)",
+      "reason": "Commission partenaire non stockée : montant à valider manuellement.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission réellement versée par assurancevie.com à Parrainio par contrat validé ; l'ancien 50 € de campagne (base 25 €) n'est pas une commission.",
+      "requiredEvidence": "Conditions du programme d'affiliation assurancevie.com et relevé de commission Parrainio."
+    },
+    "atland": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "Jusqu'à 600 € reversés par le parrain pour un projet Neolieux",
+      "legacyLabel": "Jusqu'à 600 € reversés par le parrain pour un projet Neolieux",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "atma": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "attapoll": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "auchan-telecom": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "azure-alpin": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "babybio": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "bebe-boutik": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "becquet": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "beebs": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "bemyeye": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "besti": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "betclic": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "2,5 € à 12,5 € sur un pari",
+      "legacyLabel": "2,5 € à 12,5 € sur un pari",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "betsson": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "2,50 € sous forme de pari / bonus de pari",
+      "legacyLabel": "2,50 € sous forme de pari / bonus de pari",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "bevouac": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "jusqu'à 500 € reversés",
+      "legacyLabel": "jusqu'à 500 € reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "bienpreter": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "15€ de notre part",
+      "legacyLabel": "15€ de notre part",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "billabong": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "biofloral": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "biogents": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "biovie": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "bitpanda": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Base ambiguë : « Jusqu’à 25 € (25 %) » sans assiette documentée.",
+        "verified": false
+      },
+      "legacyLabel": "Jusqu’à 25€ (25%)",
+      "reason": "Commission partenaire non documentée : montant à valider manuellement.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Assiette de l'ancien libellé « Jusqu'à 25 € (25 %) » et commission réellement versée par Bitpanda à Parrainio par filleul validé.",
+      "requiredEvidence": "Grille de commission Bitpanda et dashboard partenaire indiquant la rémunération de Parrainio."
+    },
+    "bitstack": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1 €",
+      "legacyLabel": "1 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "blanc-cerise": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "blot-immobilier": {
+      "mode": "commission",
+      "kind": "blot",
+      "status": "migrated",
+      "commission": {
+        "max": 1500,
+        "source": "Prime du parrain = 5 % des honoraires HT, plafond 1 500 € par filleul.",
+        "verified": true
+      },
+      "legacyLabel": "50 % de la prime, soit jusqu’à 750 €"
+    },
+    "blue-cult": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "bnp": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "15 €",
+      "legacyLabel": "15 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "boursobank": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Non stockée : la campagne à 50 % affichait un montant forfaitaire de 75 € (Git) ou 20 € (production).",
+        "verified": false
+      },
+      "legacyLabel": "75 € (campagne 50 %)",
+      "reason": "Commission partenaire non stockée et écart production/Git à réconcilier avant calcul du montant.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission réellement versée par BoursoBank à Parrainio par parrainage validé, et arbitrage de la prime partenaire (180 € en production vs 300 € dans le dépôt) ainsi que du reversement historique (20 € en production vs 75 € dans le dépôt).",
+      "requiredEvidence": "Contrat ou dashboard d'affiliation BoursoBank et export KV `admin:offer-overrides`."
+    },
+    "bricks": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Non documentée : l’ancienne base était 0,25 % du montant investi.",
+        "verified": false
+      },
+      "legacyLabel": "0,25 % du montant investi",
+      "reason": "Commission partenaire non stockée : montant à valider manuellement.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission réellement versée par Bricks à Parrainio par investissement validé (taux ou montant) ; l'ancienne base « 0,25 % du montant investi » n'est pas une commission Parrainio.",
+      "requiredEvidence": "Conditions du programme d'affiliation Bricks et relevé de commission Parrainio."
+    },
+    "bybit": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "6,5€",
+      "legacyLabel": "6,5€",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "c-monetiquette": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "caisse-depargne-loire-centre": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "12,5€",
+      "legacyLabel": "12,5€",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "capital-koala": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1,25 €",
+      "legacyLabel": "1,25 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "cartouche-du-toner": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "cashwalk": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "chillow": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "chineur-de-saveurs": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "choose": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "cocoonr": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "100 € reversés si le projet aboutit",
+      "legacyLabel": "100 € reversés si le projet aboutit",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "coinbase": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 €",
+      "legacyLabel": "5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "coinhouse": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "Jusqu'à 125 €",
+      "legacyLabel": "Jusqu'à 125 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "cointiply": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "comeca": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "520 € (500 € + 20 €)",
+      "legacyLabel": "520 € (500 € + 20 €)",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "condate": {
+      "mode": "commission",
+      "kind": "condate",
+      "status": "migrated",
+      "commission": {
+        "max": 5000,
+        "source": "Commission = 5 % des honoraires HT, plafond 5 000 €.",
+        "verified": true
+      },
+      "legacyLabel": "50 % de la commission réellement perçue"
+    },
+    "connivence-lab": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "cooknrun": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "coupon-network": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "credit-agricole-centre-loire": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "crypto-com": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "Jusqu'à 22,50 €",
+      "legacyLabel": "Jusqu'à 22,50 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "d-lab-nutricosmetics": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "dermalogica": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "direct-assurance": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "15 €",
+      "legacyLabel": "15 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "dragon-miniature": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "duret": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "Jusqu'à 250 € reversés sur une vente, ou 15 € sur une gestion locative",
+      "legacyLabel": "Jusqu'à 250 € reversés sur une vente, ou 15 € sur une gestion locative",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "ebuyclub": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1 €",
+      "legacyLabel": "1 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "ecoflow": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "ecovacs": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "jusqu'à 35 € reversés selon le robot choisi",
+      "legacyLabel": "jusqu'à 35 € reversés selon le robot choisi",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "edf": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 €",
+      "legacyLabel": "5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "elephant-bleu": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "emilys-pillow": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "engie": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "enky": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "50 € (500 € investis) / 100 € (5 000 € investis)",
+      "legacyLabel": "50 € (500 € investis) / 100 € (5 000 € investis)",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "epargnoo-5": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "25 €",
+      "legacyLabel": "25 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "esprit-padel-shop": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "etoro": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Non stockée : la campagne à 50 % affichait 42 € (base 40 €).",
+        "verified": false
+      },
+      "legacyLabel": "42 € (campagne 50 %)",
+      "reason": "Commission partenaire non stockée : montant à valider manuellement.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission réellement versée par eToro à Parrainio par filleul validé ; l'ancien 42 € de campagne (base 40 €) n'est pas une commission, et la prime parrain eToro (50 à 500 USD) est distincte.",
+      "requiredEvidence": "Conditions du programme d'affiliation eToro et relevé de commission Parrainio."
+    },
+    "eufy-1": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "20 € reversés par le parrain",
+      "legacyLabel": "20 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "fairphone": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fdj-francaise-des-jeux": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "featurepoints": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "feroce": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fff-footamateur": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fidme": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "filon-btp": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fiverr": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fizzer": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fleeters": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "flotte": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fortuneo": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "FOSFO : 20 € ; GOLD : 27 €",
+      "legacyLabel": "FOSFO : 20 € ; GOLD : 27 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "freecash": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fudoon": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "fundora-4": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "gamdom": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "gaz-de-bordeaux": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 €",
+      "legacyLabel": "5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "gmf": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "greengo": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "greenweez-6": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "guirled": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "happy-nounette": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "hello-bank": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 €",
+      "legacyLabel": "5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "hello-fresh": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "hello-watt": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "holidu": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "40 € reversés",
+      "legacyLabel": "40 € reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "honeygain": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "hostinger": {
+      "mode": "commission",
+      "kind": "fixed-base",
+      "status": "migrated",
+      "baseLabel": "ma prime",
+      "commission": {
+        "amount": 40,
+        "source": "Ancienne formule 25 % de ma prime ≈ 10 € : prime d’environ 40 €.",
+        "verified": true
+      },
+      "legacyLabel": "25 % de ma prime (environ 10 € actuellement)"
+    },
+    "housebase": {
+      "mode": "commission",
+      "kind": "housebase",
+      "status": "migrated",
+      "commission": {
+        "max": 400,
+        "source": "Condition publiée : 60 % de la prime reçue dans la limite de 240 €, soit une prime maximale de 400 €.",
+        "verified": true
+      },
+      "legacyLabel": "Jusqu’à 240 € reversés selon le premier investissement"
+    },
+    "i-run-fr": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "ideel": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "6 € reversés par le parrain",
+      "legacyLabel": "6 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "igraal": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "0,75 €",
+      "legacyLabel": "0,75 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "ilya": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "inga": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "inooko": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "instant-gaming": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "instarem": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 € reversés par le parrain",
+      "legacyLabel": "10 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "invvest": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 € reversés par le parrain",
+      "legacyLabel": "5 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "ionos-2": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "90 € reversés par le parrain",
+      "legacyLabel": "90 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "jaiio": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "je-reve-dune-maison": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "150 €",
+      "legacyLabel": "150 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "joybuy": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "karos": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "kast": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Commission maximale non vérifiée : le dépôt et le texte de production indiquent ≈ 222 € (111 € = 50 %, soit 33,30 € à 15 %), tandis que la carte de production affiche 62 € (≈ 124 €, soit 18,60 € à 15 %).",
+        "verified": false,
+        "candidates": [
+          {
+            "amount": 222,
+            "source": "Dépôt et texte de production : « environ 111 € (50 % de la commission Parrainio) » → 111 / 0,50 = 222 € ; à 15 % : 33,30 €."
+          },
+          {
+            "amount": 124,
+            "source": "Carte et title de production : « Jusqu'à 62 € » → 62 / 0,50 = 124 € ; à 15 % : 18,60 €."
+          }
+        ]
+      },
+      "legacyLabel": "Jusqu’à environ 111 € (50 % de la commission Parrainio après conversion en euros, aucun palier implicite)",
+      "reason": "Écart production/dépôt sur la commission (222 € vs 124 €) : montant bloqué pour validation manuelle avant publication.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission maximale réellement versée par KAST à Parrainio par parrainage validé : 222 € (d'après « environ 111 € = 50 % ») ou 124 € (d'après « 62 € = 50 % »), et taux de change USD/EUR appliqué.",
+      "requiredEvidence": "Relevé de commission KAST / dashboard partenaire confirmant le montant maximal de commission et la conversion USD/EUR."
+    },
+    "kingdultes": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "klarna": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "kolet": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "kraken": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Non stockée : la campagne à 50 % affichait 15 €.",
+        "verified": false
+      },
+      "legacyLabel": "15 € (campagne 50 %)",
+      "reason": "Commission partenaire non stockée : montant à valider manuellement.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission réellement versée par Kraken à Parrainio par parrainage validé (elle dépend du volume et des frais de trading du filleul) ; l'ancien 15 € de campagne n'est pas une commission.",
+      "requiredEvidence": "Conditions du programme d'affiliation Kraken et relevé de commission Parrainio."
+    },
+    "l-by-lcl": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "la-belle-adresse-3": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "la-belle-vie": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "la-bourse-aux-livres": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "la-boutique-john-cador": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "la-premiere-brique-1": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Non documentée : l’ancienne base était 0,25 % du premier investissement.",
+        "verified": false
+      },
+      "legacyLabel": "0,25 % du premier investissement",
+      "reason": "Commission partenaire non stockée : montant à valider manuellement.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission réellement versée par La Première Brique à Parrainio par premier investissement validé (taux ou montant) ; l'ancienne base « 0,25 % du premier investissement » n'est pas une commission Parrainio.",
+      "requiredEvidence": "Conditions du programme d'affiliation La Première Brique et relevé de commission Parrainio."
+    },
+    "lafuma-mobilier": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "lalalab": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "lao-care": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "lapsa": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "lassie": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "le-roi-de-la-poule": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "le-wagon": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "150 € reversés par le parrain",
+      "legacyLabel": "150 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "les-aventureurs": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "les-raffineurs": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "les-savons-de-joya": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "liberte-watts": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "linxea": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "12,50 € en cash",
+      "legacyLabel": "12,50 € en cash",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "lolivier": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "AUTO : 5 € ; HABITATION : 12,50 €",
+      "legacyLabel": "AUTO : 5 € ; HABITATION : 12,50 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "ludocortex": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "lymow": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "macadam-4": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "magic-morning": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "maia": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "maison-lemahieu": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "maisons-axial": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "maisons-pierre": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1 700 € reversés par le parrain après validation du projet",
+      "legacyLabel": "1 700 € reversés par le parrain après validation du projet",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "maisons-sesame": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "450 € reversés après validation du projet de construction",
+      "legacyLabel": "450 € reversés après validation du projet de construction",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "make-my-lemonade": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "meilleurtaux-com": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "Assurance de prêt : 25 € ; Crédit immobilier : 50 € ; Mutuelle : 5 €",
+      "legacyLabel": "Assurance de prêt : 25 € ; Crédit immobilier : 50 € ; Mutuelle : 5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "merci-facteur-1": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "merci-prosper": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "200 € reversés après l'acte notarié",
+      "legacyLabel": "200 € reversés après l'acte notarié",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "modz": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "monabanq": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "7,50 €",
+      "legacyLabel": "7,50 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "myprotein": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "myshoop": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "50 € reversés",
+      "legacyLabel": "50 € reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "myvitamins": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "n26": {
+      "mode": "commission",
+      "kind": "pending",
+      "status": "manual-review",
+      "commission": {
+        "source": "Non stockée : la campagne à 50 % affichait 12,50 €, base Git 6,25 €.",
+        "verified": false
+      },
+      "legacyLabel": "12,50 € (campagne 50 %)",
+      "reason": "Commission partenaire non stockée et montants divergents (0,25 €, 6,25 €, 12,50 €) : à valider manuellement.",
+      "reviewBy": "2026-12-31",
+      "missingInfo": "Commission réellement versée par N26 à Parrainio par parrainage validé, selon la formule du filleul ; l'ancien 12,50 € (campagne), 6,25 € (base) et 0,25 € (texte) ne sont pas des commissions confirmées.",
+      "requiredEvidence": "Conditions du programme d'affiliation N26 et relevé de commission Parrainio."
+    },
+    "namastrip": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "naomi-1": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1 €",
+      "legacyLabel": "1 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "nat-form": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "nature-et-regions": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "no-more-beauty": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "nujime": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "nutripure": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "o-k-r": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "octopus-energy": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "okx": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 €",
+      "legacyLabel": "5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "onatera-1": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "oner-active": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "osake": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "ouate": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "pack-your-bags": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "parions-sport": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "paypal": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "2,50 €",
+      "legacyLabel": "2,50 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "phenix": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "pipouette": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "placesdescartes": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "pmu": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "poppins": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "poulpeo": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1,25 €",
+      "legacyLabel": "1,25 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "pourdebon": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "primeo-energie": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 €",
+      "legacyLabel": "5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "private-sport-shop": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "puissante": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "pyrex": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "quantfury": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "jusqu'à 150 $ reversés",
+      "legacyLabel": "jusqu'à 150 $ reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "quentin-fitlife": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "raizers": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 € (jusqu'à 10 € si 2 projets)",
+      "legacyLabel": "5 € (jusqu'à 10 € si 2 projets)",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "raptor-nutrition": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "ray-ban": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "reevolt": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "revolut": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "40 €",
+      "legacyLabel": "40 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "revolut-business": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "100 €",
+      "legacyLabel": "100 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "ritmic": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "rouler-bouler": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "rover-1": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "samsonite": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "sapiens": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "scramble": {
+      "mode": "commission",
+      "kind": "simple",
+      "status": "migrated",
+      "baseLabel": "la récompense que Parrainio perçoit",
+      "commission": {
+        "source": "Récompense du parrain (Parrainio) du programme Scramble.",
+        "verified": true
+      },
+      "legacyLabel": "50 % de la récompense du parrain reversés"
+    },
+    "scrambly": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "2 € dès que vous avez effectué votre premier retrait",
+      "legacyLabel": "2 € dès que vous avez effectué votre premier retrait",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "sedelka": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "600 € reversés par le parrain après l'achat immobilier",
+      "legacyLabel": "600 € reversés par le parrain après l'achat immobilier",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "sfr": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "shein": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "shoes-fr": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "shopmium": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "0,25 €",
+      "legacyLabel": "0,25 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "showroomprive": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "simplis": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "skin-and-out": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "solarock": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "300 € reversés",
+      "legacyLabel": "300 € reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "speedo": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "splint-invest": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "stan": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "sumeria": {
+      "mode": "commission",
+      "kind": "tiered-base",
+      "status": "migrated",
+      "commission": {
+        "tiers": [
+          25,
+          55
+        ],
+        "source": "Comparateur bancaire : 50 % de la commission générée = 25 € sans abonnement ou 55 € avec abonnement.",
+        "verified": true
+      },
+      "legacyLabel": "50 % de ma prime (actuellement 12,50 €)"
+    },
+    "sumup": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 €",
+      "legacyLabel": "5 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "swagbucks": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1 €",
+      "legacyLabel": "1 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "sweetcare": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "swissborg": {
+      "mode": "commission",
+      "kind": "range",
+      "status": "migrated",
+      "baseLabel": "ma prime",
+      "commission": {
+        "min": 1,
+        "max": 50,
+        "source": "Ancienne formule 25 % de ma prime (0,25 € à 12,50 €) : prime de 1 € à 50 €.",
+        "verified": true
+      },
+      "legacyLabel": "25 % de ma prime (entre 0,25 € et 12,50 € selon la prime)"
+    },
+    "systeme-io": {
+      "mode": "commission",
+      "kind": "purchase-commission",
+      "status": "migrated",
+      "commission": {
+        "partnerRate": 0.6,
+        "source": "Programme Systeme.io : 60 % de commission sur les ventes éligibles.",
+        "verified": true
+      },
+      "legacyLabel": "25 % de tous les achats réalisés par les filleuls"
+    },
+    "tapo": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "taxcut": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "20 € reversés",
+      "legacyLabel": "20 € reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "terravita": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "the-protein-works": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "the-running-collective": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "the-smilist": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "thefork": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "too-good-to-go": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "topcashback": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "2,50 € normal ; jusqu’à 7,50 € boosté",
+      "legacyLabel": "2,50 € normal ; jusqu’à 7,50 € boosté",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "totalenergies": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "12,50 €",
+      "legacyLabel": "12,50 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "totemia": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "trade-republic": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "2,50 €",
+      "legacyLabel": "2,50 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "trefle-immobilier": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "500 €",
+      "legacyLabel": "500 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "tryba": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "50 € reversés par le parrain",
+      "legacyLabel": "50 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "twil": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "unibet": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 € sous forme de paris / bonus de paris",
+      "legacyLabel": "5 € sous forme de paris / bonus de paris",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "vinci-immobilier": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "600 € reversés par le parrain après l'acte",
+      "legacyLabel": "600 € reversés par le parrain après l'acte",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "visioimmo": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "400 € (appartement) / 600 € (maison)",
+      "legacyLabel": "400 € (appartement) / 600 € (maison)",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "waam": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "wanteeed": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "waterair": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "weight-world": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "well": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "weward": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "whatnot": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "widilo": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "1,25 €",
+      "legacyLabel": "1,25 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "winamax": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "5 € sous forme de paris / bonus de paris",
+      "legacyLabel": "5 € sous forme de paris / bonus de paris",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "wise": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "10 €",
+      "legacyLabel": "10 €",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "wizi": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "30 € reversés par le parrain",
+      "legacyLabel": "30 € reversés par le parrain",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "xe-1": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "25 € reversés",
+      "legacyLabel": "25 € reversés",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "xtb": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "8€",
+      "legacyLabel": "8€",
+      "reason": "Montant fixe en euros conservé provisoirement : commission partenaire non stockée, taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "yes-for-lov": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "yy-vertical": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "zeconfiserie": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "voissy": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    },
+    "zumub": {
+      "mode": "none",
+      "kind": "none",
+      "status": "none"
+    }
+  }
+}

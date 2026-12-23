@@ -10,6 +10,8 @@ import {
   formatVerifiedDate,
   getImmobilierComparison,
 } from "@/lib/immobilierComparison";
+import { getOfferReversalConfig } from "@/lib/reversal";
+import { REVERSAL_POLICY, computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -31,6 +33,18 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 const NOT_INDICATED = "Non communiqué";
+const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
+const CONDATE_MAX_COMMISSION = getOfferReversalConfig("condate")?.commission?.max ?? 0;
+const BLOT_MAX_BASE = getOfferReversalConfig("blot-immobilier")?.commission?.max ?? 0;
+const CONDATE_MAX_REVERSAL = CONDATE_MAX_COMMISSION
+  ? formatEuro(computeReversalAmount(CONDATE_MAX_COMMISSION, REVERSAL_POLICY.standardRate))
+  : "—";
+const BLOT_MAX_REVERSAL = BLOT_MAX_BASE
+  ? formatEuro(computeReversalAmount(BLOT_MAX_BASE, REVERSAL_POLICY.standardRate))
+  : "—";
+const CONDATE_MAX_COMMISSION_LABEL = CONDATE_MAX_COMMISSION ? formatEuro(CONDATE_MAX_COMMISSION) : "—";
+const EXEMPLE_COMMISSION = formatEuro(2000);
+const CONDATE_EXEMPLE_REVERSAL = formatEuro(computeReversalAmount(2000, REVERSAL_POLICY.standardRate));
 
 function buildFaq() {
   return [
@@ -67,7 +81,7 @@ function buildFaq() {
   {
     question: "Pourquoi certains reversements sont-ils exprimés en pourcentage ?",
     answer:
-      "Deux offres indexent le reversement sur la commission réellement perçue par Parrainio. BLOT IMMOBILIER reverse 50 % de la prime du parrain, soit jusqu'à 750 €. Condate reverse 50 % de la commission que Parrainio perçoit sur les honoraires HT de la transaction. Dans les deux cas, le montant dépend de la vente : aucun montant fixe ne peut être annoncé à l'avance, et le versement arrive après réception de la commission.",
+      `Deux offres indexent le reversement sur la commission réellement perçue par Parrainio. BLOT IMMOBILIER reverse ${STD_RATE} de la prime du parrain, soit jusqu'à ${BLOT_MAX_REVERSAL}. Condate reverse ${STD_RATE} de la commission que Parrainio perçoit sur les honoraires HT de la transaction, soit jusqu'à ${CONDATE_MAX_REVERSAL}. Dans les deux cas, le montant dépend de la vente : aucun montant fixe ne peut être annoncé à l'avance, et le versement arrive après réception de la commission.`,
   },
   {
     question: "Pourquoi Maisons Pierre n'apparaît pas dans le tableau ?",
@@ -564,10 +578,10 @@ export default async function ComparatifParrainageImmobilierPage() {
             <div>
               <h3>Les reversements en pourcentage</h3>
               <p>
-                BLOT IMMOBILIER reverse 50 % de la prime du parrain, soit
-                jusqu’à 750 €. Condate reverse 50 % de la commission réellement
-                perçue par Parrainio. Dans les deux cas, le montant dépend des
-                honoraires de la transaction, pas d’un barème fixe.
+                BLOT IMMOBILIER reverse {STD_RATE} de la prime du parrain, soit
+                jusqu’à {BLOT_MAX_REVERSAL}. Condate reverse {STD_RATE} de la commission réellement
+                perçue par Parrainio, soit jusqu’à {CONDATE_MAX_REVERSAL}. Dans les deux cas, le
+                montant dépend des honoraires de la transaction, pas d’un barème fixe.
               </p>
             </div>
           </div>
@@ -602,19 +616,19 @@ export default async function ComparatifParrainageImmobilierPage() {
                 </div>
                 <div className={styles.caseItem}>
                   <span>Reversement Parrainio</span>
-                  <strong>50 % de la commission perçue</strong>
-                  <small>Le montant dépend de la transaction.</small>
+                  <strong>{STD_RATE} de la commission perçue</strong>
+                  <small>Soit jusqu’à {CONDATE_MAX_REVERSAL} (commission plafonnée à {CONDATE_MAX_COMMISSION_LABEL}).</small>
                 </div>
               </div>
               <p>
-                Exemple de calcul : si Parrainio perçoit 2 000 € de commission,
-                il reverse 1 000 € au filleul. Ce chiffre illustre le calcul ; il
+                Exemple de calcul : si Parrainio perçoit {EXEMPLE_COMMISSION} de commission,
+                il reverse {CONDATE_EXEMPLE_REVERSAL} au filleul ({STD_RATE}). Ce chiffre illustre le calcul ; il
                 ne constitue pas une offre.
               </p>
               <p className={styles.caseNote}>
-                Aucun plafond de reversement en euros n’est publié : le montant
-                dépend des honoraires HT de chaque transaction. Le coffret est
-                versé par Condate, le reversement par Parrainio.
+                Le reversement est plafonné à {CONDATE_MAX_REVERSAL} ({STD_RATE} d’une commission maximale
+                de {CONDATE_MAX_COMMISSION_LABEL}) : le montant dépend des honoraires HT de chaque transaction.
+                Le coffret est versé par Condate, le reversement par Parrainio.
               </p>
             </aside>
           )}

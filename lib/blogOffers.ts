@@ -1,4 +1,4 @@
-import { getManagedOffers } from "@/data/managedOffers";
+import { getPublicOffers } from "@/lib/publicOffers";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
 import { getSafeReferralUrl } from "@/lib/referralSafety";
 
@@ -230,7 +230,7 @@ export async function getBlogOfferContext(articleSlug: string): Promise<BlogOffe
 
   // Le module blog affiche le reversement : le montant Hello bank! suit le
   // fichier de campagne data/hello-bank-promotion.json.
-  const managed = applyHelloBankReward(await getManagedOffers());
+  const managed = applyHelloBankReward(await getPublicOffers());
   const offers = mapping.offerSlugs
     .slice(0, MAX_OFFERS)
     .map((offerSlug) => managed.find((offer) => offer.slug === offerSlug))

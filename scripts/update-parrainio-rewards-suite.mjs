@@ -1,5 +1,9 @@
 import fs from "node:fs";
 
+// GELÉ le 22/12/2026 : la politique de reversement 15 %/30 % est centralisée dans
+// lib/reversalPolicy.ts et data/reversal-config.json. Ce script historique ne doit plus être exécuté.
+throw new Error("Script historique gelé : utiliser lib/reversalPolicy.ts (politique 15 %/30 %).");
+
 const path = "data/offer-overrides.json";
 const data = JSON.parse(fs.readFileSync(path, "utf8"));
 

@@ -73,7 +73,7 @@
     "category": "Voyage",
     "description": "Devenez hôte Airbnb et gagnez de l’argent en louant votre logement. 🏠💰\n",
     "partnerReward": "Prime variable selon la campagne",
-    "parrainioReward": "25% de notre récompense",
+    "parrainioReward": "15 % de notre récompense",
     "referralCode": null,
     "referralLink": "https://www.airbnb.fr/rp/mathieum247?p=stay&s=67&unique_share_id=6c4cfe3c-d1f1-4382-98b6-1de7624dd86b",
     "conditions": [
@@ -148,7 +148,7 @@
     "category": "Épargne & assurance-vie",
     "description": "AssuranceVie.com est un spécialiste de l’épargne et de l’assurance-vie en ligne.",
     "partnerReward": "50 € offerts",
-    "parrainioReward": "25 €",
+    "parrainioReward": "15 % de la commission Parrainio",
     "referralCode": "MAMO098179",
     "referralLink": null,
     "conditions": [
@@ -397,7 +397,7 @@
     "category": "Crypto",
     "description": "Bitpanda est une plateforme d'investissement en ligne basée en Autriche.",
     "partnerReward": "Jusqu'à 100€",
-    "parrainioReward": "Jusqu'à 25€  (25%)",
+    "parrainioReward": "15 % de la commission Parrainio",
     "referralCode": null,
     "referralLink": "https://www.bitpanda.com/?ref=255935660578001233",
     "officialWebsiteUrl": null,
@@ -475,7 +475,7 @@
     "category": "Banque",
     "description": "BoursoBank est une banque en ligne française qui propose des comptes courants, des livrets d'épargne et des services d'investissement avec des frais généralement réduits.",
     "partnerReward": "Jusqu'à 300 €",
-    "parrainioReward": "75 €",
+    "parrainioReward": "15 % de la commission Parrainio",
     "referralCode": null,
     "referralLink": "https://bour.so/p/HfbYGNVlSlU",
     "officialWebsiteUrl": "https://www.boursobank.com/bon-plan/parrainage-boursobank",
@@ -486,7 +486,7 @@
       "Utiliser la carte au moins une fois par mois pendant 3 mois : 20 €, puis 30 €, puis 30 €.",
       "Signer le mandat de mobilité bancaire EasyMove dans le mois suivant l'ouverture : 80 €.",
       "L'offre à 300 € ajoute 60 € à l'ouverture effective et reste valable du 11/12/2026 à 15h au 15/12/2026 à 14h ; hors cette période, l'offre standard est de 180 €.",
-      "Le reversement Parrainio de 75 € est distinct de la prime BoursoBank et n'entre pas dans son plafond de 300 €."
+      "Le reversement Parrainio (15 % de sa commission, jusqu'à 30 % avec l'offre boostée) est distinct de la prime BoursoBank et n'entre pas dans son plafond de 300 €."
     ],
     "steps": [],
     "publicationDate": "26-08-2026",
@@ -502,7 +502,7 @@
     "category": "Investissement",
     "description": "Bricks : investissement immobilier participatif, avec 1 % de bonus pour le parrain et le filleul pendant les trois premiers mois.",
     "partnerReward": "1% de bonus sur vos investissements pendant 3 mois",
-    "parrainioReward": "0,25 % du montant investi",
+    "parrainioReward": "15 % de la commission Parrainio",
     "referralCode": null,
     "referralLink": "https://app.bricks.co/sign-up/MATMOR80",
     "officialWebsiteUrl": "https://app.bricks.co/",
@@ -904,12 +904,12 @@
     "conditions": [
       "Créer un compte N26 via le lien de parrainage (nouveau client, une seule offre par personne).",
       "Effectuer un premier paiement dans les 30 jours suivant l'ouverture du compte.",
-      "Le reverse Parrainio dépend de l'abonnement choisi par le filleul : il peut être supérieur au montant de base.",
-      "Si le filleul choisit l'abonnement N26 Black, le reverse Parrainio est de 22,50 € — ce montant n'est pas systématique et s'applique uniquement à cet abonnement.",
+      "Le montant du reverse Parrainio dépend de la commission que N26 verse à Parrainio ; l'offre boostée peut porter le taux à 30 % maximum.",
+      "Le choix de l'abonnement N26 par le filleul peut modifier la commission versée à Parrainio, donc le montant du reversement ; aucun montant fixe n'est garanti.",
       "Le reverse est versé après validation du parrainage par N26."
     ],
     "steps": [],
-    "parrainioReward": "6,25 €",
+    "parrainioReward": "15 % de la commission Parrainio",
     "partnerReward": "0 €",
     "name": "N26",
     "category": "Banque",
@@ -1188,7 +1188,7 @@
       "Ouvrir une ou plusieurs positions totalisant au moins 100 USD.",
       "Attendre le crédit de la récompense."
     ],
-    "parrainioReward": "40 €"
+    "parrainioReward": "15 % de la commission Parrainio"
   },
   "shein": {
     "referralCode": "35MW4M5",
@@ -1290,7 +1290,7 @@
       "Choisir la récompense proposée.",
       "Recevoir le ticket de récompense BTC."
     ],
-    "parrainioReward": "25 % de ma prime (entre 0,25 € et 12,50 € selon la prime)",
+    "parrainioReward": "15 % de ma prime (entre 0,15 € et 7,50 € selon la prime)",
     "partnerReward": "Entre 1 € et 50 €"
   },
   "okx": {
@@ -1390,7 +1390,7 @@
       "Lorsqu'un prospect devient client payant et reste client au moins 30 jours, la commission de 60 % devient éligible.",
       "Accumuler les commissions jusqu'au seuil de paiement de 30 €."
     ],
-    "parrainioReward": "25 % de tous les achats réalisés par les filleuls"
+    "parrainioReward": "9 % des achats réalisés par les filleuls (15 % de la commission de 60 %)"
   },
   "lolivier": {
     "referralCode": "LOA-FTQH42",
@@ -1699,7 +1699,7 @@
       "Compléter le profil investisseur et la vérification d’identité.",
       "Effectuer le premier investissement requis."
     ],
-    "parrainioReward": "0,25 % du premier investissement",
+    "parrainioReward": "15 % de la commission Parrainio",
     "partnerReward": "1 % sur votre premier investissement"
   },
   "kraken": {
@@ -1716,7 +1716,7 @@
       "Les seuils et la récompense varient selon la campagne."
     ],
     "steps": [],
-    "parrainioReward": "15 €",
+    "parrainioReward": "15 % de la commission Parrainio",
     "partnerReward": "30 € en BTC",
     "name": "Kraken",
     "category": "Crypto",
@@ -1949,7 +1949,7 @@
       "Créer le compte.",
       "Acheter un plan éligible."
     ],
-    "parrainioReward": "25 % de ma prime (environ 10 € actuellement)",
+    "parrainioReward": "15 % de ma prime (environ 6 € actuellement)",
     "partnerReward": "20 % de réduction sur votre abonnement"
   },
   "pourdebon": {
@@ -2180,7 +2180,7 @@
       "Le montant de la récompense dépend de la campagne en cours."
     ],
     "steps": [],
-    "parrainioReward": "50 % de ma prime (actuellement 12,50 €)",
+    "parrainioReward": "15 % de la commission Parrainio (3,75 € sans abonnement, 8,25 € avec abonnement)",
     "partnerReward": "",
     "name": "Sumeria",
     "category": "Banque",
@@ -2656,7 +2656,7 @@
     "category": "Banque",
     "description": "KAST est un service financier qui propose une carte de paiement Standard gratuite : cashback 1,5 % jusqu'à 2 000 $ de dépenses admissibles par mois. Attention : les paliers de parrainage doivent être validés manuellement dans l'application.",
     "partnerReward": "Jusqu'à environ 373 € de paliers KAST (approximatif, paliers en dollars validés manuellement)",
-    "parrainioReward": "Jusqu'à environ 111 € (50 % de la commission Parrainio après conversion en euros, aucun palier implicite)",
+    "parrainioReward": "15 % de la commission Parrainio",
     "referralCode": null,
     "referralLink": "https://app.kast.xyz/referral/LRT3W4MV",
     "officialWebsiteUrl": "https://www.kast.com",
@@ -2666,7 +2666,7 @@
       "Atteindre chaque palier de dépenses admissibles (500 $, 1 000 $, 2 000 $, 5 000 $ selon les barèmes du programme) puis VALIDER MANUELLEMENT CHAQUE PALIER DANS L'APPLICATION : les récompenses ne sont pas cumulées automatiquement si un palier n'est pas validé.",
       "Les montants donnés en euros sont indicatifs : les seuils officiels du programme KAST sont en dollars et peuvent évoluer.",
       "KAST n'est pas un établissement bancaire : les fonds ne sont pas couverts par une assurance des dépôts comparable à celle des banques régulées.",
-      "Parrainio reverse jusqu'à 50 % de ce qu'il encaisse réellement en fonction des paliers parrain atteints : le maximum d'environ 111 € suppose que tout le parcours du filleul soit dûment validé sans échéance manquée."
+      "Parrainio reverse 15 % de ce qu'il encaisse réellement en fonction des paliers parrain atteints. Le montant exact en euros sera précisé après validation manuelle de la commission partenaire (écart de données en cours de vérification)."
     ],
     "steps": [
       "Utiliser le lien de parrainage affiché sur la fiche pour ouvrir l'invitation KAST.",

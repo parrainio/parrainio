@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getManagedOffer } from "@/data/managedOffers";
+import { getPublicOffer } from "@/lib/publicOffers";
 import { formatProductNames } from "@/lib/productNames";
 import { observatoire } from "@/lib/observatoireConditions";
 import { canRequestReverse } from "@/lib/reverseEligibility";
@@ -14,7 +14,7 @@ type ReverseRequestPageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: ReverseRequestPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const offer = await getManagedOffer(slug);
+  const offer = await getPublicOffer(slug);
 
   // Page fonctionnelle de demande de reverse : jamais une page SEO.
   // noindex + canonical vers la page offre correspondante (pas vers l'accueil).
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: ReverseRequestPageProps): Pro
 
 export default async function ReverseRequestPage({ params }: ReverseRequestPageProps) {
   const { slug } = await params;
-  const offer = await getManagedOffer(slug);
+  const offer = await getPublicOffer(slug);
 
   if (!offer || !canRequestReverse(offer)) notFound();
 

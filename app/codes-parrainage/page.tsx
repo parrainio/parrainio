@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
-import { getManagedOffers } from "@/data/managedOffers";
+import { getPublicOffers } from "@/lib/publicOffers";
 import { getOfferReferralUrl } from "@/data/offers";
 import { esimPromoCodes } from "@/data/esimPromoCodes";
 import { getCurrentPeriodLabel } from "@/lib/currentPeriod";
@@ -69,7 +69,7 @@ const FAQ = [
 ];
 
 export default async function CodesParrainagePage() {
-  const offers = await getManagedOffers();
+  const offers = await getPublicOffers();
 
   const referralItems: HubItem[] = offers
     .map((offer): HubItem | null => {

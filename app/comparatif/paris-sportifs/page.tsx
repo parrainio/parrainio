@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
-import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
+import { getPublicOffers } from "@/lib/publicOffers";
+import type { ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
@@ -73,7 +74,7 @@ function rowOf(offer: ManagedOffer): ParisSportifsRow {
 }
 
 export default async function ComparatifParisSportifsPage() {
-  const offers = await getManagedOffers();
+  const offers = await getPublicOffers();
   const rows: ParisSportifsRow[] = PARIS_SPORTIFS_SLUGS.map((slug) => {
     const offer = offers.find((o) => o.slug === slug);
     return offer ? rowOf(offer) : null;

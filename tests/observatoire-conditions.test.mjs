@@ -244,6 +244,15 @@ test("observatoire : une campagne datée se ferme à sa date de fin, sans prolon
   }
 });
 
+test("observatoire : le relevé courant et son CSV n'exposent plus l'ancien reversement N26", () => {
+  const n26 = data.offres.find((o) => o.slug === "n26");
+  assert.ok(n26, "offre N26 absente du relevé courant");
+  assert.doesNotMatch(n26.reversementParrainio.montant, /0,25\s?€|12,50\s?€|50\s?%/);
+  const row = csvObjects().find((r) => r.slug === "n26");
+  assert.ok(row, "ligne N26 absente du CSV courant");
+  assert.doesNotMatch(row.reversement_parrainio_catalogue, /0,25\s?€|12,50\s?€|50\s?%/);
+});
+
 test("observatoire : aucune offre du périmètre n'est comptée deux fois entre incluses et écartées", () => {
   const inclus = new Set(data.offres.map((o) => o.nom));
   for (const e of data.exclues) {

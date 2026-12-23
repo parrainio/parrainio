@@ -17,6 +17,7 @@ import {
   loginBlockedForSeconds,
   recordLoginFailure,
 } from "@/lib/adminRateLimit";
+import { REVERSAL_POLICY, assertReversalLabelWithinPolicy, formatRate } from "@/lib/reversalPolicy";
 import {
   getManagedOffer,
   saveOfferOverride,
@@ -138,6 +139,18 @@ export async function saveOfferAction(slug: string, payload: OfferSavePayload) {
   await requireAdmin();
   const existing = await getManagedOffer(slug);
   if (!existing) throw new Error("Offre introuvable.");
+
+  // Garde-fou politique de reversement : un libellé public ne peut plus
+  // contenir un ancien taux (50 %, 25 %, 60 %, 40 %, 0,25 %). Le « 60 % » de
+  // commission partenaire de Systeme.io est légitime et neutralisé avant contrôle.
+  const reversalLabel = (payload.parrainioReward ?? "").replace(/de la commission de 60\s?%/g, "");
+  if (/(?:^|[^\d])(?:50|25|60|40)\s?%|0,25\s?%/.test(reversalLabel)) {
+    throw new Error(
+      `Libellé de reversement refusé : les anciens taux ne sont plus valides. La politique en vigueur est de ${formatRate(REVERSAL_POLICY.standardRate)} de la commission en standard et ${formatRate(REVERSAL_POLICY.boostedMaxRate)} maximum pour une offre boostée.`,
+    );
+  }
+  // Plafond générique : aucun libellé ne peut publier un taux supérieur à 30 %.
+  assertReversalLabelWithinPolicy(payload.parrainioReward);
 
   // Les URLs sont strictement validées : http(s) uniquement, protocoles
   // dangereux (javascript:, data:, …) refusés, espaces parasites nettoyés.

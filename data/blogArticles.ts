@@ -2347,7 +2347,7 @@ export const blogArticles: BlogArticle[] = [
       "Parrainio propose un fonctionnement complémentaire : sur certaines offres, une partie de la commission perçue par le site peut être reversée au filleul.",
       "C'est le principe du « Parrainio reverse ».",
       "Concrètement, lorsqu'un partenaire rémunère Parrainio pour une mise en relation éligible, une partie de cette commission peut être redistribuée à la personne qui utilise l'offre.",
-      "Selon les conditions de l'offre, le reversement peut atteindre jusqu'à 50 % de la commission de Parrainio.",
+      "Selon les conditions de l'offre, le reversement est de 15 % de la commission de Parrainio sur les offres éligibles, et peut atteindre jusqu'à 30 % avec les offres boostées.",
       "Cet avantage vient s'ajouter à la prime du partenaire uniquement lorsque la fiche de l'offre le prévoit.",
       "Par exemple, si une offre prévoit une prime de bienvenue de 50 € et un reversement Parrainio de 10 €, le filleul peut recevoir 60 € au total, sous réserve de remplir toutes les conditions.",
       "Il ne faut cependant pas généraliser cet avantage à l'ensemble du catalogue : toutes les offres ne donnent pas nécessairement lieu à un reversement.",

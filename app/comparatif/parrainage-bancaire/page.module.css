@@ -43,7 +43,7 @@
 .sectionHead h2 { margin-bottom:14px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:clamp(2rem,3.6vw,3.1rem); font-weight:800; letter-spacing:-.06em; line-height:1.05; }
 .sectionHead p { margin-bottom:0; color:var(--muted); font-size:.94rem; line-height:1.65; }
 
-.tableWrap { overflow-x:auto; border:1px solid #e0e9e2; border-radius:22px; background:#fff; box-shadow:0 17px 35px rgba(34,74,58,.07); }
+.tableWrap { position:relative; overflow-x:auto; border:1px solid #e0e9e2; border-radius:22px; background:#fff; box-shadow:0 17px 35px rgba(34,74,58,.07); }
 .table { width:100%; min-width:880px; border-collapse:collapse; }
 .table th { padding:15px 14px; border-bottom:1px solid #e0e9e2; background:#f5f8f5; color:#5d7168; font-size:.66rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; text-align:left; }
 .table td { padding:14px; border-bottom:1px solid #eef4ef; font-size:.84rem; line-height:1.5; vertical-align:middle; }

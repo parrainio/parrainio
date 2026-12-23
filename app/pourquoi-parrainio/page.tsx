@@ -5,11 +5,12 @@ import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
+import { REVERSAL_COPY, REVERSAL_POLICY, formatRate } from "@/lib/reversalPolicy";
 
 export const metadata: Metadata = {
   title: "Pourquoi Parrainio ? Fonctionnement et transparence",
   description:
-    "Comment fonctionne Parrainio : les étapes d'un parrainage, les offres et codes, jusqu'à 50 % de commission reversée et une information claire.",
+    `Comment fonctionne Parrainio : les étapes d'un parrainage, les offres et codes, ${formatRate(REVERSAL_POLICY.standardRate)} de commission reversée sur les offres éligibles, jusqu'à ${formatRate(REVERSAL_POLICY.boostedMaxRate)} en boosté, et une information claire.`,
   alternates: { canonical: "https://www.parrainio.fr/pourquoi-parrainio" },
   openGraph: { url: "/pourquoi-parrainio", type: "website", siteName: "Parrainio", locale: "fr_FR", images: [OG_IMAGE] },
 };
@@ -94,9 +95,9 @@ export default function PourquoiParrainioPage() {
               <div className={styles.heroRing} aria-hidden="true" />
               <div className={styles.benefitCard}>
                 <div className={styles.benefitCardTop}><span>Votre avantage Parrainio</span><span className={styles.cardMark}>P</span></div>
-                <div className={styles.percent}><strong>50</strong><span>%</span></div>
-                <p className={styles.benefitMain}>Jusqu&apos;à 50 % de notre commission reversée</p>
-                <p className={styles.benefitSub}>Votre bonus + jusqu&apos;à 50 % de notre commission</p>
+                <div className={styles.percent}><strong>{REVERSAL_COPY.standardPercent}</strong><span>%</span></div>
+                <p className={styles.benefitMain}>{REVERSAL_COPY.benefitMain}</p>
+                <p className={styles.benefitSub}>{REVERSAL_COPY.benefitSub}</p>
                 <div className={styles.cardBottom}><span><Icon name="check" size={16} /> Selon les conditions de l&apos;offre</span><Icon name="spark" size={18} /></div>
               </div>
               <span className={styles.coinOne} aria-hidden="true">€</span>
@@ -182,7 +183,7 @@ export default function PourquoiParrainioPage() {
               C&apos;est ce que nous appelons le «&nbsp;Parrainio reverse&nbsp;».
             </p>
             <p>
-              Jusqu&apos;à <strong>50&nbsp;%</strong> de notre commission peut ainsi vous être
+              Le taux de référence est de <strong>15&nbsp;%</strong> de notre commission sur les offres éligibles, et jusqu&apos;à <strong>30&nbsp;%</strong> avec les offres boostées : elle peut ainsi vous être
               reversée, selon les conditions de l&apos;offre.
             </p>
           </div>

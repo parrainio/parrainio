@@ -108,7 +108,7 @@ export const lot16Profiles: Record<string, OfferSeoProfile> = {
     status: "partial",
     seoTitle: "Parrainage KAST : paliers et reverse Parrainio",
     metaDescription:
-      "KAST : carte Standard gratuite, paliers jusqu'à environ 373 € (conversions indicatives) et reverse Parrainio jusqu'à environ 55 €. Validation manuelle.",
+      "KAST : carte Standard gratuite, paliers jusqu'à environ 373 € (conversions indicatives) et reverse Parrainio de 15 % de sa commission. Validation manuelle.",
     h1: "KAST : paliers du parrainage, validation manuelle et reverse Parrainio",
     introduction:
       "KAST est un service financier qui propose une carte de paiement Standard : sans frais d'abonnement annuel selon les conditions publiées, avec du cashback (1,5 % sur les dépenses admissibles, plafonné à environ 1 777 € de dépenses par mois au taux indicatif utilisé ici) et deux cartes virtuelles incluses. Le parrainage KAST fonctionne par paliers de dépenses : chaque palier franchi peut débloquer une récompense, MAIS CHAQUE PALIER DOIT ÊTRE VALIDÉ MANUELLEMENT DANS L'APPLICATION par le filleul. Les montants de cette fiche sont des conversions indicatives en euros : les seuils officiels du programme sont libellés en dollars dans l'application KAST.",
@@ -117,7 +117,7 @@ export const lot16Profiles: Record<string, OfferSeoProfile> = {
       "Paliers (dépenses cumulées admissibles) : ~444 €, ~889 €, ~1 777 €, ~6 221 €.",
       "Récompenses par palier : ~18 €, ~44 €, ~89 €, ~222 € — additionnelles.",
       "Validation manuelle de CHAQUE palier dans l'application, obligatoire.",
-      "Reverse Parrainio : jusqu'à environ 111 € (50 % de la commission).",
+      "Reverse Parrainio : 15 % de la commission Parrainio (montant en cours de validation manuelle).",
       "KAST n'est pas une banque régulée : pas d'assurance des dépôts comparable.",
     ],
     whyChoose: {
@@ -137,7 +137,7 @@ export const lot16Profiles: Record<string, OfferSeoProfile> = {
       ],
     },
     referralExplanation:
-      "Utilisez le lien de parrainage affiché sur cette fiche : il ouvre une invitation KAST. Le parrain y apparaît sous le nom générique « KAST User », sans identification personnelle. Après l'inscription, effectuez la vérification d'identité, vos dépenses admissibles pour franchir les paliers et, à chaque palier atteint, la validation manuelle dans l'application. Parrainio reverse, après conversion en euros, jusqu'à 50 % de sa rémunération de parrainage réellement encaissée : le maximum indicatif d'environ 111 € correspond à 50 % d'une rémunération maximale d'environ 222 € ; il suppose que tous les paliers du filleul aient été franchis et validés sans échéance manquée.",
+      "Utilisez le lien de parrainage affiché sur cette fiche : il ouvre une invitation KAST. Le parrain y apparaît sous le nom générique « KAST User », sans identification personnelle. Après l'inscription, effectuez la vérification d'identité, vos dépenses admissibles pour franchir les paliers et, à chaque palier atteint, la validation manuelle dans l'application. Parrainio reverse, après conversion en euros, 15 % de sa rémunération de parrainage réellement encaissée. Le montant en euros sera précisé après validation manuelle de la commission partenaire ; il dépend des paliers du filleul effectivement franchis et validés.",
     conditions: [
       "Ouvrir le lien de parrainage affiché sur cette fiche avant de créer le compte KAST ; le parrain y apparaît sous le nom générique « KAST User ».",
       "Créer le compte KAST via ce lien et effectuer la vérification d'identité (KYC) exigée par KAST.",
@@ -147,7 +147,7 @@ export const lot16Profiles: Record<string, OfferSeoProfile> = {
       "KAST n'est pas une banque traditionnelle : le compte n'est pas couvert par une assurance des dépôts comparable à celle des banques régulées ; l'usage d'un VPN pour contourner une indisponibilité géographique est interdit par KAST.",
     ],
     earnings:
-      "Filleul : jusqu'à environ 373 € de récompenses KAST si toutes les étapes (dépenses admissibles et validations manuelles de chaque palier) sont accomplies. Parrain : les récompenses échelonnées généralisent la rémunération de Parrainio, non publiée (programmation commerciale) et conditionnelle. Parrainio : reverse jusqu'à environ 111 € (50 % de la rémunération réellement encaissée après conversion en euros).",
+      "Filleul : jusqu'à environ 373 € de récompenses KAST si toutes les étapes (dépenses admissibles et validations manuelles de chaque palier) sont accomplies. Parrain : les récompenses échelonnées généralisent la rémunération de Parrainio, non publiée (programmation commerciale) et conditionnelle. Parrainio : reverse 15 % de la rémunération réellement encaissée après conversion en euros (montant en cours de validation manuelle).",
     rewardTiming:
       "Chaque palier doit être franchi puis validé manuellement dans l'application ; certaines récompenses annoncées par KAST sont bloquées pendant une fenêtre d'attente avant déblocage. Les délais exacts dépendent de l'application KAST et des règles en vigueur.",
     practicalInformation: [
@@ -185,7 +185,7 @@ export const lot16Profiles: Record<string, OfferSeoProfile> = {
       {
         question: "Combien Parrainio reverse-t-il au filleul sur KAST ?",
         answer:
-          "Parrainio reverse jusqu'à 50 % de sa rémunération de parrainage réellement encaissée, après conversion en euros. Sur la base d'une rémunération maximale d'environ 222 €, cela correspond à un maximum indicatif d'environ 111 € : ce montant suppose que tous les paliers du filleul aient été franchis et validés.",
+          "Parrainio reverse 15 % de sa rémunération de parrainage réellement encaissée, après conversion en euros. Le montant exact dépend des paliers du filleul effectivement franchis et validés ; il est en cours de validation manuelle.",
       },
     ],
     sources: [

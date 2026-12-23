@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
-import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
+import { getPublicOffers } from "@/lib/publicOffers";
+import type { ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
+import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 
 export const metadata: Metadata = {
   title:
@@ -69,7 +71,7 @@ function rowOf(offer: ManagedOffer): EnergieRow {
 }
 
 export default async function ParrainageEnergiePage() {
-  const offers = await getManagedOffers();
+  const offers = await getPublicOffers();
   const rows: EnergieRow[] = ENERGIE_SLUGS.map((slug) => {
     const offer = offers.find((o) => o.slug === slug);
     return offer ? rowOf(offer) : null;
@@ -409,8 +411,7 @@ export default async function ParrainageEnergiePage() {
             </li>
             <li>
               <strong>Le reversement Parrainio.</strong> Une fois le
-              parrainage validé par le partenaire, Parrainio peut reverser une
-              partie de sa commission, jusqu&apos;à 50 %.
+              parrainage validé par le partenaire, Parrainio reverse {REVERSAL_COPY.inlineRates}.
             </li>
           </ul>
         </div>

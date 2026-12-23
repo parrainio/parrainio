@@ -9,8 +9,9 @@ import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
 import { getManagedOffer } from "@/data/managedOffers";
-import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { getPublicOffer } from "@/lib/publicOffers";
 import { getCampaignState, type CampaignState } from "@/lib/duelCampaigns";
+import { REVERSAL_POLICY, formatRate } from "@/lib/reversalPolicy";
 import styles from "./page.module.css";
 
 const TITLE = "BoursoBank vs Fortuneo : primes, cartes et frais en 2026";
@@ -256,7 +257,7 @@ function buildTableRows(campaign: CampaignState, boursoReverse: string): DuelRow
     label: "Reversement Parrainio",
     bourso: (
       <>
-        <strong>{boursoReverse}</strong> reversés au filleul par Parrainio, après réception
+        <strong>{boursoReverse}</strong> reversé au filleul par Parrainio, après réception
         de sa commission. Montant séparé de la prime BoursoBank et non inclus
         dans son plafond.
       </>
@@ -385,15 +386,18 @@ function ArrowIcon() {
 }
 
 export default async function BoursobankVsFortuneoPage() {
-  const [boursoOffer, fortuneoOffer, boostedCampaign] = await Promise.all([
-    getManagedOffer("boursobank"),
+  const [boursoOffer, fortuneoOffer] = await Promise.all([
+    getPublicOffer("boursobank"),
     getManagedOffer("fortuneo"),
-    getActiveBoostedCampaign(),
   ]);
   const editorial = getCategoryEditorialLinks("Banque & Finance");
   const campaign = getCampaignState(new Date());
+  // Libellé public unique : `getPublicOffer` applique déjà la politique puis
+  // la campagne boostée active (30 % max). Ne jamais relire le libellé brut
+  // de la campagne KV, qui peut contenir un ancien montant avant migration.
   const boursoReverse =
-    boostedCampaign?.offers.boursobank?.parrainioReward ?? "15 €";
+    boursoOffer?.parrainioReward ??
+    `${formatRate(REVERSAL_POLICY.standardRate)} de la commission Parrainio`;
   const TABLE_ROWS = buildTableRows(campaign, boursoReverse);
   const FAQ = buildFaq(campaign);
 
@@ -708,7 +712,7 @@ export default async function BoursobankVsFortuneoPage() {
                 )}
               </p>
               <p className={styles.parrainioReverse}>
-                Parrainio reverse <strong>{boursoReverse}</strong> au filleul.
+                Reversement Parrainio : <strong>{boursoReverse}</strong> au filleul.
               </p>
               <ul>
                 <li>Utiliser le lien de parrainage Parrainio dès le début du parcours.</li>

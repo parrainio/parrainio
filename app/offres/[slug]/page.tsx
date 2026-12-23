@@ -5,8 +5,8 @@ import {
   getOfferReferralUrl,
   getFeaturedOffers,
 } from "@/data/offers";
-import { getManagedOffer, getManagedOffers } from "@/data/managedOffers";
-import { applyBoostedCampaignToOffer, getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { getPublicOffer, getPublicOffers } from "@/lib/publicOffers";
+import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { applyVerifiedCorrections } from "@/lib/offerCorrections";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { adaptCampaignDeep } from "@/lib/offerCampaigns";
@@ -64,7 +64,7 @@ import styles from "./page.module.css";
 // le montant Hello bank! à la frontière de sa campagne temporelle.
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const managedOffer = await getManagedOffer(slug);
+  const managedOffer = await getPublicOffer(slug);
 
   if (!managedOffer) {
     return {
@@ -74,12 +74,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 
   // Le title doit refléter exactement le montant affiché dans la fiche :
-  // campagne boostée et promotion Hello bank! sont appliquées ici aussi.
+  // getPublicOffer applique la politique de reversement puis la campagne boostée,
+  // et la promotion Hello bank! est appliquée ici comme dans le rendu.
   const helloBankPromotion = slug === "hello-bank" ? getHelloBankPromotion(new Date()) : null;
   const baseOffer = slug === "hello-bank"
     ? { ...managedOffer, parrainioReward: selectHelloBankParrainioReward(new Date()) }
     : managedOffer;
-  const offer = applyVerifiedCorrections(await applyBoostedCampaignToOffer(baseOffer));
+  const offer = applyVerifiedCorrections(baseOffer);
   const seoRewrite = buildOfferSeoRewrite(offer);
 
   return {
@@ -137,7 +138,7 @@ export default async function OfferPage({
 }) {
   const { slug } = await params;
   await connection();
-  const managedOffer = await getManagedOffer(slug);
+  const managedOffer = await getPublicOffer(slug);
 
   if (!managedOffer) {
     notFound();
@@ -148,7 +149,7 @@ export default async function OfferPage({
   const baseOffer = slug === "hello-bank"
     ? { ...managedOffer, parrainioReward: selectHelloBankParrainioReward(new Date()) }
     : managedOffer;
-  const offer = applyVerifiedCorrections(await applyBoostedCampaignToOffer(baseOffer));
+  const offer = applyVerifiedCorrections(baseOffer);
   const observatoireOffre = observatoire.offres.find((entry) => entry.slug === offer.slug);
   // Les offres hors observatoire (crypto, courtage) n'ont pas de citation
   // officielle : elles gardent leur retour terrain, sans condition inventée.
@@ -183,7 +184,7 @@ export default async function OfferPage({
         url: offer.officialWebsiteUrl ?? verifiedOfficialDestination.url,
       }
     : null;
-  const relatedOffers = getRelatedOffers(offer, await getManagedOffers(), 3);
+  const relatedOffers = getRelatedOffers(offer, await getPublicOffers(), 3);
   const categoryHub = getCategoryHubForGroup(offer.categoryGroup);
   // Fil d'Ariane (même pattern que hubs/blog/comparatifs) :
   // Accueil → Offres → [Catégorie de l'offre] → [Offre]. La catégorie vient des
@@ -333,8 +334,10 @@ export default async function OfferPage({
 
               <div className={styles.mobileActionSlot}>
                 <OfferIllustration
+                  offerSlug={offer.slug}
                   parrainioReward={offer.parrainioReward}
                   categoryHubSlug={categoryHub?.slug ?? null}
+                  boosted={Boolean(offer.isCampaignBoosted)}
                   variant="mobile"
                 />
                 <div className={styles.actionCard}>
@@ -485,7 +488,7 @@ export default async function OfferPage({
                           <span className={styles.lclFormulaOverline}>DEUX FORMULES AU CHOIX</span>
                           <h2 id="l-by-lcl-formulas">Comparer XL et XXL</h2>
                         </div>
-                        <strong className={styles.lclDeadline}>Offre valable jusqu'au 31/12/2026</strong>
+                        <strong className={styles.lclDeadline}>Offre valable jusqu&apos;au 31/12/2026</strong>
                       </div>
                       <div className={styles.lclFormulaGrid}>
                         <article className={styles.lclFormulaCard}>
@@ -509,7 +512,7 @@ export default async function OfferPage({
                           </div>
                         </article>
                         <article className={`${styles.lclFormulaCard} ${styles.lclFormulaFeatured}`}>
-                          <div className={styles.lclFormulaBadge}>JUSQU'À 260 €</div>
+                          <div className={styles.lclFormulaBadge}>JUSQU&apos;À 260 €</div>
                           <div className={styles.lclFormulaTitle}>
                             <h3>Formule XXL</h3>
                             <strong>260 € au total</strong>
@@ -534,11 +537,11 @@ export default async function OfferPage({
                         <h3>Informations importantes</h3>
                         <ul>
                           <li>La formule XL est à 5 €/mois et la XXL à 9 €/mois.</li>
-                          <li>Il est possible de repasser vers l'offre gratuite après avoir reçu sa prime, selon les conditions applicables.</li>
-                          <li>Le dépôt initial de 50 € est nécessaire pour valider définitivement l'ouverture du compte.</li>
-                          <li>Le Livret Plus doit être souscrit depuis l'application L by LCL avec un dépôt d'au moins 10 €.</li>
-                          <li>La prime de parrainage est versée 14 jours après l'ouverture définitive.</li>
-                          <li>Chaque client peut parrainer jusqu'à 5 personnes par an et recevoir jusqu'à 5 primes de 40 €.</li>
+                          <li>Il est possible de repasser vers l&apos;offre gratuite après avoir reçu sa prime, selon les conditions applicables.</li>
+                          <li>Le dépôt initial de 50 € est nécessaire pour valider définitivement l&apos;ouverture du compte.</li>
+                          <li>Le Livret Plus doit être souscrit depuis l&apos;application L by LCL avec un dépôt d&apos;au moins 10 €.</li>
+                          <li>La prime de parrainage est versée 14 jours après l&apos;ouverture définitive.</li>
+                          <li>Chaque client peut parrainer jusqu&apos;à 5 personnes par an et recevoir jusqu&apos;à 5 primes de 40 €.</li>
                         </ul>
                         <p>
                           Les conditions exactes de la mobilité bancaire ne sont pas déduites ici.
@@ -675,8 +678,10 @@ export default async function OfferPage({
             {/* Right: Referral/action card */}
             <div className={styles.actionSidebar}>
               <OfferIllustration
+                offerSlug={offer.slug}
                 parrainioReward={offer.parrainioReward}
                 categoryHubSlug={categoryHub?.slug ?? null}
+                boosted={Boolean(offer.isCampaignBoosted)}
               />
               <div className={styles.actionCard}>
                 <div className={styles.desktopActionContent}>

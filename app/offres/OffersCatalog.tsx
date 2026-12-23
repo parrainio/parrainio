@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import type { SVGProps } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { getOfferReferralUrl } from "@/data/offers";
+import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import type { ManagedOffer } from "@/data/managedOffers";
 import OfferRewards from "@/components/OfferRewards";
 import OfferLogo from "@/components/OfferLogo";
@@ -682,7 +683,7 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
                     </div>
 
                     <span className={styles.topActions}>
-                      {offer.isCampaignBoosted ? <Link href="/offres-boostees" className={styles.campaignCardBadge}>50 % reversés · Durée limitée</Link> : null}
+                      {offer.isCampaignBoosted ? <Link href="/offres-boostees" className={styles.campaignCardBadge}>{REVERSAL_COPY.campaignBadge}</Link> : null}
                       <span className={styles.available}>
                         <i />
                         Disponible
@@ -787,12 +788,12 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
               <p className={styles.kicker}>Le guide Parrainio</p>
               <h2>Bien choisir son offre de <em>parrainage.</em></h2>
               <p>Une offre de parrainage permet à un nouveau client de profiter d&apos;une prime lorsqu&apos;il s&apos;inscrit grâce à un client existant. Parrainio rassemble ces bons plans et présente clairement les montants, les conditions et les étapes à suivre.</p>
-              <p>Après validation du parrainage par le partenaire, Parrainio reverse jusqu&apos;à 50 % de la commission reçue, selon les conditions de l&apos;offre. Comparez les offres selon la prime partenaire, le délai, les conditions et le reversement potentiel pour choisir celle qui correspond à votre situation. Pour aller plus loin, consultez notre guide <Link href="/codes-parrainage">où trouver et utiliser un code de parrainage</Link>.</p>
+              <p>{REVERSAL_COPY.guideParagraph} Pour aller plus loin, consultez notre guide <Link href="/codes-parrainage">où trouver et utiliser un code de parrainage</Link>.</p>
             </div>
             <div className={styles.faqCard}>
               <h2>Questions fréquentes</h2>
               <details open><summary>Comment fonctionne une offre de parrainage ?</summary><p>Inscrivez-vous via le parcours indiqué, respectez les conditions du partenaire, puis faites confirmer votre parrainage auprès de Parrainio.</p></details>
-              <details><summary>Comment fonctionne le reversement Parrainio ?</summary><p>Après confirmation du parrainage, Parrainio reverse jusqu&apos;à 50 % de la commission reçue, selon les conditions de l&apos;offre. <Link href="/reversement-parrainage">Le détail du reversement Parrainio</Link>.</p></details>
+              <details><summary>Comment fonctionne le reversement Parrainio ?</summary><p>{REVERSAL_COPY.faqReversal} <Link href="/reversement-parrainage">Le détail du reversement Parrainio</Link>.</p></details>
               <details><summary>Quand reçoit-on le reversement Parrainio ?</summary><p>Le reversement intervient après la validation du parrainage par le partenaire et la confirmation auprès de Parrainio.</p></details>
               <details><summary>Comment choisir la meilleure offre de parrainage ?</summary><p>Comparez la prime, les conditions, le délai de validation et le reversement potentiel avant de vous lancer.</p></details>
             </div>

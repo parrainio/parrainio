@@ -1,4 +1,5 @@
 import { getManagedOffers } from "@/data/managedOffers";
+import { applyBoostedCampaign, getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import type { OfferCategory } from "@/data/offers";
 import { getFeaturedOfferSlugsServer } from "@/lib/featuredOffersServer";
 
@@ -9,7 +10,10 @@ import { getFeaturedOfferSlugsServer } from "@/lib/featuredOffersServer";
  * réutilise la configuration existante du site.
  */
 export async function getCategoryHubOffers(group: OfferCategory) {
-  const offers = (await getManagedOffers()).filter(
+  // La campagne boostée est appliquée ici comme sur les fiches et le
+  // catalogue : un hub ne peut pas afficher un montant différent de la fiche.
+  const [managed, campaign] = await Promise.all([getManagedOffers(), getActiveBoostedCampaign()]);
+  const offers = applyBoostedCampaign(managed, campaign).filter(
     (offer) => offer.categoryGroup === group
   );
   const featuredSlugs = new Set(await getFeaturedOfferSlugsServer());

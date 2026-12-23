@@ -12,6 +12,7 @@ import OfferSearchResults from "@/components/OfferSearchResults";
 import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getCurrentPeriodLabel } from "@/lib/currentPeriod";
+import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import { applyBoostedCampaign, getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
 import { getOfferReferralUrl } from "@/data/offers";
@@ -105,13 +106,13 @@ export default async function Home() {
                 <span className={styles.updateBadge}><span className={styles.updateDot} aria-hidden="true" />Site mis à jour en {getCurrentPeriodLabel()}</span>
               </div>
               <h1><span>Vos offres de parrainage</span><em>et codes vérifiés</em></h1>
-              <p>Comparez les offres, vérifiez les codes et les conditions, et récupérez une partie de notre commission en plus sur les offres éligibles.</p>
+              <p>Comparez les offres, vérifiez les codes et les conditions. <strong>{REVERSAL_COPY.main}</strong> {REVERSAL_COPY.secondary}</p>
               <div className={styles.heroBottomRow}>
                 <div className={styles.heroActions}>
                   <Link href="/offres#offres" className={styles.primaryButton}>Voir toutes les offres <Icon name="arrow" size={16} /></Link>
                   <Link href="/pourquoi-parrainio" className={styles.secondaryButton}>Comment ça marche →</Link>
                 </div>
-                <Image className={styles.heroRewardIllustration} src="/images/illustrations/home-hero-plus50.webp" alt="Illustration d’un visiteur recevant un cadeau et des pièces, avec le message « Jusqu’à 50 % reversés en plus grâce à Parrainio »." width={1699} height={926} unoptimized />
+                <Image className={styles.heroRewardIllustration} src="/images/illustrations/home-hero-plus30.webp" alt={REVERSAL_COPY.heroAlt} width={1699} height={926} unoptimized />
               </div>
             </div>
             <div className={styles.heroIllustration} aria-label="Aperçu de l'offre Boursobank">
@@ -144,7 +145,7 @@ export default async function Home() {
           <OfferSearchResults offers={managedOffers} categories={homeCategories} />
         </div>
       </section>
-      {campaign ? <section className={styles.campaignSection} aria-labelledby="campaign-title"><div className={styles.container}><div className={styles.campaignIntro}><span>{campaign.durationLabel}</span><h2 id="campaign-title">{campaign.headline}</h2><p>Nous reversons la moitié de notre commission sur cinq offres sélectionnées.</p><Link href="/offres-boostees" className={styles.campaignLink}>Découvrir les cinq offres →</Link></div><div className={styles.campaignCards}>{campaignOffers.map((offer) => {
+      {campaign ? <section className={styles.campaignSection} aria-labelledby="campaign-title"><div className={styles.container}><div className={styles.campaignIntro}><span>{campaign.durationLabel}</span><h2 id="campaign-title">{campaign.headline}</h2><p>{REVERSAL_COPY.campaignIntro}</p><Link href="/offres-boostees" className={styles.campaignLink}>Découvrir les cinq offres →</Link></div><div className={styles.campaignCards}>{campaignOffers.map((offer) => {
         const referralUrl = getOfferReferralUrl(offer);
         return <article className={styles.campaignCard} key={offer.slug}>
           <div className={styles.campaignBrand}><OfferLogo name={offer.name} logo={offer.logo} color={offer.color} logoLetter={offer.logoLetter} size={34} /><h3>{offer.name}</h3></div>

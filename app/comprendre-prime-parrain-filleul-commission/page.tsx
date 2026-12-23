@@ -4,6 +4,11 @@ import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
+import { REVERSAL_COPY, REVERSAL_POLICY, computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
+
+const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
+const MAX_RATE = formatRate(REVERSAL_POLICY.boostedMaxRate);
+const PRIME_EXEMPLE = formatEuro(computeReversalAmount(160, REVERSAL_POLICY.standardRate));
 
 export const metadata: Metadata = {
   title: "Prime parrain, prime filleul, commission : qui paie quoi ?",
@@ -24,7 +29,7 @@ const exemples = [
     offre: "BoursoBank",
     primeFilleul: "Jusqu’à 150 €",
     primePartenaire: "Jusqu’à 160 € annoncés pour le parrain",
-    reversement: "15 € — 40 € pendant la campagne boostée en cours",
+    reversement: `${STD_RATE} de la commission Parrainio (jusqu’à ${MAX_RATE} avec l’offre boostée en cours)`,
   },
   {
     offre: "Fortuneo",
@@ -42,9 +47,9 @@ const exemples = [
 
 const confusions = [
   {
-    titre: "« 50 % de la prime »",
+    titre: `« ${STD_RATE} de la prime »`,
     texte:
-      "Le site ne reverse pas 50 % de la prime. Il reverse jusqu’à 50 % de la commission qu’il perçoit du partenaire. Sur une prime de 160 €, 50 % feraient 80 € : le reversement réel peut être inférieur, parce que l’assiette est la commission, pas la prime.",
+      `Le site ne reverse pas ${STD_RATE} de la prime. Il reverse ${STD_RATE} de la commission qu’il perçoit du partenaire sur les offres éligibles, et jusqu’à ${MAX_RATE} au maximum avec les offres boostées. Sur une prime de 160 €, ${STD_RATE} feraient ${PRIME_EXEMPLE} : le reversement réel peut être inférieur, parce que l’assiette est la commission, pas la prime.`,
   },
   {
     titre: "Confondre prime du parrain et prime du filleul",
@@ -88,7 +93,7 @@ const faq = [
       "Non. La commission est versée par le partenaire à Parrainio pour un client apporté ; elle ne réduit pas la prime affichée au filleul. Le reversement à l’utilisateur qui passe par Parrainio est calculé sur cette commission.",
   },
   {
-    question: "Pourquoi le reversement n’est-il pas de 50 % du montant affiché ?",
+    question: `Pourquoi le reversement n’est-il pas de ${STD_RATE} du montant affiché ?`,
     reponse:
       "Parce que le pourcentage s’applique à la commission perçue, pas à la prime. Une prime de 160 € et un reversement de 15 € ne sont pas incohérents : ils ne portent pas sur la même base.",
   },
@@ -156,8 +161,7 @@ export default function ComprendreTroisMontantsPage() {
               <p className={styles.flowStep}>3</p>
               <h2>La plateforme en reverse une part</h2>
               <p>
-                Parrainio reverse <strong>jusqu’à 50 % de cette commission</strong>, selon les
-                conditions de l’offre. La base de calcul est la commission, pas la prime.
+                {REVERSAL_COPY.main} {REVERSAL_COPY.secondary} La base de calcul est la commission, pas la prime.
               </p>
             </article>
           </div>
@@ -202,8 +206,9 @@ export default function ComprendreTroisMontantsPage() {
           </div>
           <p className={styles.note}>
             Les primes partenaires sont des plafonds de campagne. Le reversement Parrainio, lui, est
-            un montant fixé sur la fiche, calculé sur la commission : BoursoBank fait partie des cinq
-            offres temporairement boostées, d’où l’écart entre les deux montants indiqués.
+            calculé sur la commission et affiché sur la fiche : BoursoBank fait partie des cinq
+            offres temporairement boostées, son reversement peut donc atteindre {MAX_RATE} de la commission
+            pendant la campagne, contre {STD_RATE} en standard.
           </p>
         </div>
       </section>
@@ -212,7 +217,7 @@ export default function ComprendreTroisMontantsPage() {
         <div className={styles.container}>
           <div className={styles.sectionHead}>
             <p className={styles.kicker}>Le calcul</p>
-            <h2>Pourquoi « 50 % » ne fait pas <em>50 % de la prime</em></h2>
+            <h2>Pourquoi « {STD_RATE} » ne fait pas <em>{STD_RATE} de la prime</em></h2>
           </div>
           <div className={styles.mathCard}>
             <p>
@@ -220,7 +225,7 @@ export default function ComprendreTroisMontantsPage() {
               <strong>15 €</strong>.
             </p>
             <ul>
-              <li>50 % de 160 € feraient <strong>80 €</strong> : ce n’est pas ce qui est versé.</li>
+              <li>{STD_RATE} de 160 € feraient <strong>{PRIME_EXEMPLE}</strong> : ce n’est pas ce qui est versé.</li>
               <li>
                 15 € correspond à une part de la <strong>commission</strong> versée par le partenaire
                 à Parrainio — une assiette plus petite que la prime, et non publiée offre par offre.

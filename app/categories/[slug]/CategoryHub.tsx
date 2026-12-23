@@ -12,6 +12,7 @@ import FavoriteButton from "@/components/FavoriteButton";
 import OfferLogo from "@/components/OfferLogo";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import OfferRewards from "@/components/OfferRewards";
+import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import type { CategoryHubContent } from "@/lib/categoryHubs";
 import { HUB_ILLUSTRATIONS } from "@/lib/categoryHubs";
 import type { EditorialSelection } from "@/lib/editorialLinks";
@@ -344,9 +345,9 @@ export default function CategoryHub({
                 La prime partenaire, <em>et potentiellement plus.</em>
               </h2>
               <p>
-                Après validation du parrainage par le partenaire, Parrainio
-                reverse jusqu&apos;à 50 % de la commission reçue. Comparez les
-                offres, respectez les conditions, puis demandez votre reverse.
+                Après validation du parrainage par le partenaire, {REVERSAL_COPY.main}{" "}
+                {REVERSAL_COPY.secondary} Comparez les offres, respectez les conditions,
+                puis demandez votre reverse.
               </p>
             </div>
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import FavoritesCount from "./FavoritesCount";
 import CookieSettingsLink from "./CookieSettingsLink";
+import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import styles from "./SiteFooter.module.css";
 
 export default function SiteFooter({ disablePrefetch = false }: { disablePrefetch?: boolean }) {
@@ -16,6 +17,7 @@ export default function SiteFooter({ disablePrefetch = false }: { disablePrefetc
               Parrainio
             </Link>
             <p>Le nouveau réflexe pour découvrir et profiter des offres de parrainage.</p>
+            <p>{REVERSAL_COPY.footerNote}</p>
           </div>
 
           <div>

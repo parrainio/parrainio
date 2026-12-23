@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getManagedOffers } from "@/data/managedOffers";
 import { applyBoostedCampaign, getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { getCampaignCopy, REVERSAL_COPY } from "@/lib/reversalPolicy";
+import { OG_IMAGE } from "@/lib/ogImage";
 import OfferLogo from "@/components/OfferLogo";
 import PublicHeader from "@/components/PublicHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -13,11 +15,12 @@ export const revalidate = 60;
 export async function generateMetadata(): Promise<Metadata> {
   const campaign = await getActiveBoostedCampaign();
   if (!campaign) return { title: "Offres boostées | Parrainio", robots: { index: false, follow: true }, alternates: { canonical: "/offres-boostees" } };
+  const copy = getCampaignCopy(campaign);
   return {
     title: `${campaign.title} : ${campaign.headline}`,
-    description: "Découvrez cinq offres Parrainio : 50 % de notre commission reversée, pendant une durée limitée.",
+    description: copy.metaDescription,
     alternates: { canonical: "/offres-boostees" },
-    openGraph: { url: "/offres-boostees", title: `${campaign.title} : ${campaign.headline}`, description: "50 % de notre commission reversée sur cinq offres, pendant une durée limitée.", type: "website", siteName: "Parrainio", locale: "fr_FR" },
+    openGraph: { url: "/offres-boostees", title: `${campaign.title} : ${campaign.headline}`, description: copy.ogDescription, type: "website", siteName: "Parrainio", locale: "fr_FR", images: [OG_IMAGE] },
   };
 }
 
@@ -56,7 +59,7 @@ export default async function BoostedOffersPage() {
               <Link href={`/offres/${offer.slug}`} className={styles.cta}>Voir la fiche {offer.name} →</Link>
             </article>)}
           </div>
-          <div className={styles.explanation}><h2>Comment fonctionne le reversement ?</h2><p>Parrainio reverse au filleul 50 % de la commission effectivement perçue par Parrainio pour le parrainage validé. Le montant affiché est propre à chaque offre et distinct de la prime versée par le partenaire. Le reversement intervient après validation du parrainage et vérification de la demande, selon les conditions de la fiche.</p></div>
+          <div className={styles.explanation}><h2>Comment fonctionne le reversement ?</h2><p>{REVERSAL_COPY.campaignPageExplanation}</p></div>
           <Link href="/" className={styles.homeLink}>← Retour à l’accueil et à la sélection boostée</Link>
         </div>
       </section>

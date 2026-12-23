@@ -54,3 +54,10 @@ docs/netlinking/donnees/reponses-email.jsonl
 docs/netlinking/donnees/contacts-alternatifs.jsonl
 docs/netlinking/donnees/pages-publication.jsonl
 docs/netlinking/donnees/replies-sync-state.json
+
+# sauvegardes locales et artefacts historiques (hors périmètre de publication)
+/artifacts/
+/sauvegardes/
+
+# exports KV et propositions de fusion (jamais versionnés)
+/exports-kv-*/

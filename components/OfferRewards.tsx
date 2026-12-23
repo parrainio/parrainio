@@ -3,6 +3,7 @@ import { getReverseAmount } from "@/data/offers";
 import { formatProductNames } from "@/lib/productNames";
 import { h1NamesParrainio } from "@/lib/reversalSource";
 import { ABSENT_PARRAINIO, EXPLICIT_ZERO, canRequestReverse } from "@/lib/reverseEligibility";
+import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import Link from "next/link";
 import styles from "./OfferRewards.module.css";
 
@@ -40,7 +41,7 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
     : partner !== "" && !ABSENT_PARTNER.test(partner);
   const partnerLabel = /pour le parrain|au parrain/i.test(partner) ? "LE PARRAIN REÇOIT" : "VOUS GAGNEZ";
   const reverseLabel = offer.isCampaignBoosted
-    ? "50 % DE NOTRE COMMISSION REVERSÉE · DURÉE LIMITÉE"
+    ? REVERSAL_COPY.boostedLabel
     : "PARRAINIO REVERSE EN PLUS";
   const requestable = canRequestReverse(offer);
 

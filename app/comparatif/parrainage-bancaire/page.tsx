@@ -4,13 +4,16 @@ import { connection } from "next/server";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
-import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
+import { getPublicOffers } from "@/lib/publicOffers";
+import type { ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
 import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import EditorialLinks from "@/components/EditorialLinks";
 import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
+import { getOfferReversalConfig, getStandardReversalLabel } from "@/lib/reversal";
+import { REVERSAL_COPY, REVERSAL_POLICY, computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
 
 export const metadata: Metadata = {
   title: "Comparatif parrainage bancaire 2026 : primes et codes",
@@ -59,12 +62,26 @@ type DisplayOverride = {
   parrainioRewardNote?: string;
 };
 
+const SUMERIA_STANDARD_RATE = REVERSAL_POLICY.standardRate;
+const SUMERIA_TIERS = getOfferReversalConfig("sumeria")?.commission?.tiers ?? [];
+const SUMERIA_TIER_AMOUNTS = SUMERIA_TIERS.map((tier) =>
+  formatEuro(computeReversalAmount(tier, SUMERIA_STANDARD_RATE)),
+);
+const SUMERIA_STANDARD_LABEL =
+  SUMERIA_TIER_AMOUNTS.length >= 2
+    ? `${formatRate(SUMERIA_STANDARD_RATE)} de la commission Parrainio (${SUMERIA_TIER_AMOUNTS[0]} à ${SUMERIA_TIER_AMOUNTS[1]})`
+    : getStandardReversalLabel("sumeria") ??
+      `${formatRate(SUMERIA_STANDARD_RATE)} de la commission Parrainio`;
+const SUMERIA_STANDARD_NOTE =
+  SUMERIA_TIER_AMOUNTS.length >= 2
+    ? `${formatRate(SUMERIA_STANDARD_RATE)} de la commission générée : ${SUMERIA_TIER_AMOUNTS[0]} sans abonnement ou ${SUMERIA_TIER_AMOUNTS[1]} avec abonnement.`
+    : `${formatRate(SUMERIA_STANDARD_RATE)} de la commission générée.`;
+
 const DISPLAY_OVERRIDES: Record<string, DisplayOverride> = {
   sumeria: {
     partnerReward: "0 € pour le filleul",
-    parrainioReward: "Jusqu'à 27,50 € reversés par Parrainio",
-    parrainioRewardNote:
-      "50 % de la commission générée : 25 € sans abonnement ou 55 € avec abonnement.",
+    parrainioReward: SUMERIA_STANDARD_LABEL,
+    parrainioRewardNote: SUMERIA_STANDARD_NOTE,
   },
 };
 
@@ -108,7 +125,7 @@ function rowOf(offer: ManagedOffer, helloBankReward: string): BankRow {
 
 export default async function ComparatifParrainageBancairePage() {
   await connection();
-  const offers = await getManagedOffers();
+  const offers = await getPublicOffers();
   const helloBankPromotion = getHelloBankPromotion(new Date());
   const helloBankReward = selectHelloBankParrainioReward(new Date());
   const rows: BankRow[] = BANK_SLUGS.map((slug) => {
@@ -461,7 +478,7 @@ export default async function ComparatifParrainageBancairePage() {
             <li>
               <strong>Le reversement Parrainio.</strong> Une fois le parrainage
               validé par le partenaire, Parrainio peut reverser une partie de
-              sa commission, jusqu&apos;à 50 %.
+              sa commission : {REVERSAL_COPY.inlineRates}.
             </li>
           </ul>
         </div>
