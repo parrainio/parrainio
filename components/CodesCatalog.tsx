@@ -5,6 +5,7 @@ import { useState } from "react";
 import CopyTextButton from "@/components/CopyTextButton";
 import OfferLogo from "@/components/OfferLogo";
 import { getBemoveCopyTrackingUrl } from "@/lib/bemoveTracking";
+import { formatProductNames } from "@/lib/productNames";
 import styles from "./CodesCatalog.module.css";
 
 /**
@@ -86,7 +87,7 @@ export default function CodesCatalog({
             </div>
             <p className={styles.reward}>{item.reward}</p>
             {item.reverse && (
-              <p className={styles.reverse}>Parrainio reverse en plus : {item.reverse}</p>
+              <p className={styles.reverse}>Parrainio reverse en plus : {formatProductNames(item.reverse)}</p>
             )}
             {item.sourceNote && <p className={styles.sourceNote}>{item.sourceNote}</p>}
             <div className={styles.valueRow}>

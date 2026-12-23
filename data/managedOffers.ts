@@ -8,11 +8,14 @@ import {
 } from "@/lib/offerCompleteness";
 import { adaptCampaignDeep } from "@/lib/offerCampaigns";
 import { applyVerifiedCorrections } from "@/lib/offerCorrections";
-import { applyReversalPolicy } from "@/lib/reversal";
+import { applyReversalPolicy, getOfferReversalConfig } from "@/lib/reversal";
+import type { AdminReversalMode, ReversalPresentation } from "@/lib/effectiveReversal";
 import {
   ADMIN_KV_KEYS,
   ensureAdminKvSeeded,
   getAdminOfferOverridesCached,
+  isAdminKvConfigured,
+  readAdminKvJsonStrict,
   writeAdminKvJson,
 } from "@/lib/adminKv";
 
@@ -22,6 +25,12 @@ export type OfferOverride = {
   description?: string;
   partnerReward?: string;
   parrainioReward?: string | null;
+  /** Mode de reversement saisi explicitement dans l'administration. */
+  reversalMode?: AdminReversalMode;
+  /** Montant fixe en euros : null explicite = aucun reversement, 0 = « 0 € ». */
+  reversalFixedAmount?: number | null;
+  /** Taux de commission en pourcentage (0 à 30), ex. 30 pour 30 %. */
+  reversalRate?: number | null;
   verificationNote?: string | null;
   referralCode?: string | null;
   referralLink?: string | null;
@@ -50,6 +59,8 @@ export type ManagedOffer = Offer & {
   researchSource: string | null;
   manualReview: boolean;
   completeness: OfferCompleteness;
+  /** Règles de résolution effective (admin > campagne > politique). */
+  reversalPresentation?: ReversalPresentation;
 };
 
 export type OfferExportRecord = {
@@ -103,6 +114,40 @@ async function readOverrides(): Promise<OfferOverrides> {
   return readJson<OfferOverrides>(overridePath, {});
 }
 
+/**
+ * Lecture fraîche (sans data cache) de la map d'overrides : utilisée pour le
+ * read-modify-write admin afin de ne jamais réécrire une map vieille de 60 s
+ * (perte de modifications concurrentes) ni servir un formulaire périmé.
+ */
+async function readOverridesFresh(): Promise<OfferOverrides> {
+  if (isAdminKvConfigured()) {
+    const result = await readAdminKvJsonStrict<OfferOverrides>(
+      ADMIN_KV_KEYS.offerOverrides,
+    );
+    if (!result.ok) {
+      // Erreur KV ≠ clé absente : ne JAMAIS retomber sur le JSON local pour
+      // un read-modify-write, sous peine d'écraser les overrides de production
+      // avec la seule copie du dépôt.
+      throw new Error(
+        "Stockage persistant momentanément illisible : aucune modification n'a été enregistrée.",
+      );
+    }
+    if (result.value && typeof result.value === "object") return result.value;
+  }
+  return readJson<OfferOverrides>(overridePath, {});
+}
+
+/** Fusionne le libellé de reversement : l'override explicite (y compris null) gagne. */
+function mergeRewardLabel(
+  seedValue: string | null,
+  overrideValue: string | null | undefined,
+): string | null {
+  if (overrideValue === null) return null;
+  if (overrideValue === undefined) return seedValue;
+  const trimmed = overrideValue.trim();
+  return trimmed === "" ? null : overrideValue;
+}
+
 function readLogoIndex(): OfferOverrides {
   return readJson<OfferOverrides>(logoIndexPath, {});
 }
@@ -154,7 +199,7 @@ export function mergeOfferRecord(
     partnerReward: override.partnerReward ?? seed.partnerReward,
     bonus: override.partnerReward ?? seed.bonus,
     partnerBonusLabel: override.partnerReward ?? seed.partnerBonusLabel,
-    parrainioReward: keepExisting(override.parrainioReward, seed.parrainioReward),
+    parrainioReward: mergeRewardLabel(seed.parrainioReward, override.parrainioReward),
     verificationNote: override.verificationNote ?? seed.verificationNote ?? null,
     referralCode: code.value,
     referralLink: link.value,
@@ -201,9 +246,12 @@ export async function getManagedOffers(): Promise<ManagedOffer[]> {
     );
     // Une campagne dont l'échéance est passée ne peut plus être présentée
     // comme active : les formulations datées sont remplacées à la lecture.
-    // Politique de reversement centrale : pour les offres à base commission,
-    // le libellé est recalculé depuis lib/reversalPolicy.ts (15 % / 30 % max).
-    const corrected = applyReversalPolicy(adaptCampaignDeep(applyVerifiedCorrections(managed), offer.slug));
+    // Résolution unique : valeurs admin > campagne > politique/locales.
+    const rawOverride = overrides[offer.slug] ?? null;
+    const corrected = applyReversalPolicy(
+      adaptCampaignDeep(applyVerifiedCorrections(managed), offer.slug),
+      { override: rawOverride, config: getOfferReversalConfig(offer.slug), boosted: false },
+    );
     if (corrected.offerStatus !== "terminated") return corrected;
     // Offre terminée : les valeurs historiques restent en base pour l'archive,
     // mais aucune prime ni aucun libellé de prime ne doit être affiché comme
@@ -226,11 +274,36 @@ export async function getManagedOffer(slug: string) {
   return (await getManagedOffers()).find((offer) => offer.slug === slug);
 }
 
+export async function getAdminOfferSource(slug: string) {
+  const seed = offers.find((offer) => offer.slug === slug);
+  if (!seed) return undefined;
+  const overrides = await readOverridesFresh();
+  const override = overrides[slug] ?? null;
+  const logos = readLogoIndex();
+  const research = readResearchMeta();
+  const managed = mergeOfferRecord(
+    seed,
+    {
+      ...logos[slug],
+      publicationDate: research[slug]?.publicationDate ?? logos[slug]?.publicationDate,
+    },
+    override ?? {},
+  );
+  const corrected = adaptCampaignDeep(applyVerifiedCorrections(managed), slug);
+  // Une valeur admin explicite n'est jamais réécrite par les corrections.
+  const offer =
+    override && Object.prototype.hasOwnProperty.call(override, "parrainioReward")
+      ? { ...corrected, parrainioReward: mergeRewardLabel(seed.parrainioReward, override.parrainioReward) }
+      : corrected;
+  return { offer, override, config: getOfferReversalConfig(slug) };
+}
+
 export async function saveOfferOverride(slug: string, data: OfferOverride) {
   // Contexte dynamique (action admin) : le seed no-store est autorisé ici,
   // et nécessaire avant la lecture-écriture de la map complète d'overrides.
   await ensureAdminKvSeeded();
-  const overrides = await readOverrides();
+  // Lecture fraîche (no-store) : ne jamais réécrire une map issue du cache.
+  const overrides = await readOverridesFresh();
   const current = overrides[slug] ?? {};
 
   const next: OfferOverride = {

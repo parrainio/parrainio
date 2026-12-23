@@ -5,15 +5,15 @@ import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getPublicOffers } from "@/lib/publicOffers";
+import { formatPublicReversal } from "@/lib/effectiveReversal";
 import type { ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
 import { formatProductNames } from "@/lib/productNames";
-import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
+import { applyHelloBankReward, getHelloBankPromotion } from "@/lib/helloBankPromotion";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import EditorialLinks from "@/components/EditorialLinks";
 import { getCategoryEditorialLinks } from "@/lib/editorialLinks";
-import { getOfferReversalConfig, getStandardReversalLabel } from "@/lib/reversal";
-import { REVERSAL_COPY, REVERSAL_POLICY, computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
+import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 
 export const metadata: Metadata = {
   title: "Comparatif parrainage bancaire 2026 : primes et codes",
@@ -62,26 +62,12 @@ type DisplayOverride = {
   parrainioRewardNote?: string;
 };
 
-const SUMERIA_STANDARD_RATE = REVERSAL_POLICY.standardRate;
-const SUMERIA_TIERS = getOfferReversalConfig("sumeria")?.commission?.tiers ?? [];
-const SUMERIA_TIER_AMOUNTS = SUMERIA_TIERS.map((tier) =>
-  formatEuro(computeReversalAmount(tier, SUMERIA_STANDARD_RATE)),
-);
-const SUMERIA_STANDARD_LABEL =
-  SUMERIA_TIER_AMOUNTS.length >= 2
-    ? `${formatRate(SUMERIA_STANDARD_RATE)} de la commission Parrainio (${SUMERIA_TIER_AMOUNTS[0]} à ${SUMERIA_TIER_AMOUNTS[1]})`
-    : getStandardReversalLabel("sumeria") ??
-      `${formatRate(SUMERIA_STANDARD_RATE)} de la commission Parrainio`;
-const SUMERIA_STANDARD_NOTE =
-  SUMERIA_TIER_AMOUNTS.length >= 2
-    ? `${formatRate(SUMERIA_STANDARD_RATE)} de la commission générée : ${SUMERIA_TIER_AMOUNTS[0]} sans abonnement ou ${SUMERIA_TIER_AMOUNTS[1]} avec abonnement.`
-    : `${formatRate(SUMERIA_STANDARD_RATE)} de la commission générée.`;
-
+// Seul l'affichage de la prime partenaire de Sumeria est éditorial (0 € pour
+// le filleul). Le reversement Parrainio vient désormais exclusivement de la
+// source effective (administration prioritaire), jamais d'un calcul local.
 const DISPLAY_OVERRIDES: Record<string, DisplayOverride> = {
   sumeria: {
     partnerReward: "0 € pour le filleul",
-    parrainioReward: SUMERIA_STANDARD_LABEL,
-    parrainioRewardNote: SUMERIA_STANDARD_NOTE,
   },
 };
 
@@ -98,9 +84,8 @@ type BankRow = {
   logo: string | null;
 };
 
-function rowOf(offer: ManagedOffer, helloBankReward: string): BankRow {
+function rowOf(offer: ManagedOffer): BankRow {
   const override = DISPLAY_OVERRIDES[offer.slug];
-  const parrainioReward = offer.slug === "hello-bank" ? helloBankReward : offer.parrainioReward;
   const conditions = (offer.conditions ?? [])
     .filter(Boolean)
     .slice(0, 2)
@@ -112,10 +97,8 @@ function rowOf(offer: ManagedOffer, helloBankReward: string): BankRow {
     partnerReward:
       override?.partnerReward ??
       ((offer.partnerReward ?? "").trim() || NOT_INDICATED),
-    parrainioReward:
-      override?.parrainioReward ??
-      (formatProductNames(parrainioReward?.trim()) || NOT_INDICATED),
-    parrainioRewardNote: override?.parrainioRewardNote,
+    // Valeur effective publique : administration > campagne > politique.
+    parrainioReward: formatPublicReversal(offer) ?? NOT_INDICATED,
     conditions: conditions || "Détails sur la fiche de l'offre.",
     color: offer.color,
     logoLetter: offer.logoLetter,
@@ -125,12 +108,16 @@ function rowOf(offer: ManagedOffer, helloBankReward: string): BankRow {
 
 export default async function ComparatifParrainageBancairePage() {
   await connection();
-  const offers = await getPublicOffers();
+  const offers = applyHelloBankReward(await getPublicOffers());
   const helloBankPromotion = getHelloBankPromotion(new Date());
-  const helloBankReward = selectHelloBankParrainioReward(new Date());
+  const helloBankOffer = offers.find((offer) => offer.slug === "hello-bank");
+  const helloBankIsAdmin = helloBankOffer?.reversalPresentation?.source === "admin";
+  const helloBankAdminLabel = helloBankIsAdmin
+    ? formatProductNames(helloBankOffer?.parrainioReward?.trim()) || "Aucun reversement"
+    : null;
   const rows: BankRow[] = BANK_SLUGS.map((slug) => {
     const offer = offers.find((o) => o.slug === slug);
-    return offer ? rowOf(offer, helloBankReward) : null;
+    return offer ? rowOf(offer) : null;
   }).filter((row): row is BankRow => row !== null);
 
   const jsonLd = {
@@ -224,7 +211,7 @@ export default async function ComparatifParrainageBancairePage() {
         </div>
       </section>
 
-      <section className={styles.transparency}><div className={styles.container}><p>Hello bank! : Hello Prime jusqu’à {helloBankPromotion.primeTotal} et Hello One jusqu’à {helloBankPromotion.oneTotal}, sous conditions et uniquement si la prime partenaire et le bon Hello Start+ sont encore disponibles. Ces totaux incluent jusqu’à 200 € en bon d’achat (non monétaire) et {helloBankPromotion.parrainioReward} de reversement Parrainio. Passez par le lien de parrainage de la fiche pour ouvrir un compte éligible.</p></div></section>
+      <section className={styles.transparency}><div className={styles.container}><p>{helloBankIsAdmin ? <>Hello bank! : reversement Parrainio de {helloBankAdminLabel} (valeur enregistrée dans l’administration), sous conditions du programme bancaire. Passez par le lien de parrainage de la fiche pour ouvrir un compte éligible.</> : <>Hello bank! : Hello Prime jusqu’à {helloBankPromotion.primeTotal} et Hello One jusqu’à {helloBankPromotion.oneTotal}, sous conditions et uniquement si la prime partenaire et le bon Hello Start+ sont encore disponibles. Ces totaux incluent jusqu’à 200 € en bon d’achat (non monétaire) et {formatProductNames(helloBankOffer?.parrainioReward?.trim()) || "aucun reversement Parrainio"} de reversement Parrainio. Passez par le lien de parrainage de la fiche pour ouvrir un compte éligible.</>}</p></div></section>
 
       {/* TRANSPARENCE */}
       <section className={styles.transparency}>

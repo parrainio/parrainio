@@ -71,6 +71,18 @@ function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
 export default function FavorisPage() {
   const [slugs, setSlugs] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [liveOffers, setLiveOffers] = useState<Record<string, {
+    name?: string;
+    categoryGroup?: string;
+    description?: string;
+    partnerReward?: string | null;
+    parrainioReward?: string | null;
+    logo?: string | null;
+    color?: string;
+    logoLetter?: string;
+    isCampaignBoosted?: boolean;
+    offerStatus?: (typeof offers)[number]["offerStatus"];
+  }>>({});
 
   useEffect(() => {
     const sync = () => setSlugs(initFavorites().filter((slug) => isFavorite(slug)));
@@ -79,12 +91,73 @@ export default function FavorisPage() {
     return subscribeFavorites(sync);
   }, []);
 
+  /* Valeurs effectives relues à la demande : la page des favoris ne doit
+     jamais afficher les montants statiques d'une offre modifiée dans
+     l'administration (ni ressusciter un reversement supprimé). */
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/public-offers", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { offers?: Array<{ slug: string; name?: string; categoryGroup?: string; description?: string; partnerReward?: string | null; parrainioReward?: string | null; logo?: string | null; color?: string; logoLetter?: string; isCampaignBoosted?: boolean; offerStatus?: (typeof offers)[number]["offerStatus"] }> } | null) => {
+        if (cancelled || !Array.isArray(data?.offers)) return;
+        setLiveOffers(
+          Object.fromEntries(
+            data.offers
+              .filter((offer) => Boolean(offer?.slug))
+              .map((offer) => [
+                offer.slug,
+                {
+                  name: offer.name,
+                  categoryGroup: offer.categoryGroup,
+                  description: offer.description,
+                  partnerReward: offer.partnerReward ?? null,
+                  parrainioReward: offer.parrainioReward ?? null,
+                  logo: offer.logo ?? null,
+                  color: offer.color,
+                  logoLetter: offer.logoLetter,
+                  isCampaignBoosted: Boolean(offer.isCampaignBoosted),
+                  offerStatus: offer.offerStatus,
+                },
+              ]),
+          ),
+        );
+      })
+      .catch(() => {
+        /* API indisponible : repli sur les données statiques, sans casser la page. */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const favorites = useMemo(
     () =>
       slugs
-        .map((slug) => offers.find((offer) => offer.slug === slug))
-        .filter((offer): offer is (typeof offers)[number] => Boolean(offer)),
-    [slugs]
+        .map((slug) => {
+          const base = offers.find((offer) => offer.slug === slug);
+          if (!base) return undefined;
+          const live = liveOffers[slug];
+          return live
+            ? {
+                ...base,
+                ...live,
+                name: live.name || base.name,
+                categoryGroup: live.categoryGroup || base.categoryGroup,
+                description: live.description ?? base.description,
+                /* Une prime partenaire effacée dans l'admin reste vide (pas de retour au seed). */
+                partnerReward: live.partnerReward ?? "",
+                /* null explicite = aucun reversement : ne jamais retomber sur le seed. */
+                parrainioReward: live.parrainioReward ?? null,
+                logo: live.logo ?? base.logo,
+                color: live.color || base.color,
+                logoLetter: live.logoLetter || base.logoLetter,
+                isCampaignBoosted: Boolean(live.isCampaignBoosted),
+                offerStatus: live.offerStatus ?? base.offerStatus,
+              }
+            : { ...base, parrainioReward: null };
+        })
+        .filter((offer): offer is NonNullable<typeof offer> => Boolean(offer)),
+    [slugs, liveOffers]
   );
 
   return (

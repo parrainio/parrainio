@@ -38,13 +38,13 @@ const secondary = (title: string, url: string): OfferSource => ({ title, url, ty
 export const offerSeoProfiles: Record<string, OfferSeoProfile> = {
   "l-by-lcl": {
     status: "verified",
-    seoTitle: "Parrainage L by LCL : jusqu'à 260 € en XXL, 200 € en XL | Parrainio",
-    metaDescription: "Parrainage L by LCL : 260 € en XXL et 200 € en XL, avec les primes LCL et les 10 € reversés par Parrainio.",
-    h1: "L by LCL : code de parrainage, XXL jusqu'à 260 €",
-    introduction: "L by LCL propose une offre de parrainage bancaire avec deux formules au choix : XL et XXL. Avec la formule XXL, vous pouvez cumuler jusqu'à 250 € de primes bancaires avec la prime de parrainage, le Livret Plus et la mobilité bancaire, plus 10 € reversés par Parrainio. La formule XL peut atteindre 200 € au total : 190 € chez LCL et 10 € de reversement Parrainio.",
+    seoTitle: "Parrainage L by LCL : deux formules XL et XXL et primes LCL | Parrainio",
+    metaDescription: "Parrainage L by LCL : deux formules XL et XXL, primes LCL, Livret Plus et mobilité bancaire. Reversement Parrainio indiqué sur la fiche.",
+    h1: "L by LCL : code de parrainage, formules XL et XXL",
+    introduction: "L by LCL propose une offre de parrainage bancaire avec deux formules au choix : XL et XXL. La formule XXL permet de cumuler jusqu'à 250 € de primes bancaires avec la prime de parrainage, le Livret Plus et la mobilité bancaire ; la formule XL jusqu'à 190 €. Le reversement Parrainio est indiqué dans le bloc récompense de cette fiche.",
     summary: [
-      "Formule XL : 190 € de primes LCL + 10 € reversés par Parrainio, soit 200 € au total.",
-      "Formule XXL : 250 € de primes LCL + 10 € reversés par Parrainio, soit 260 € au total.",
+      "Formule XL : 190 € de primes LCL (hors reversement Parrainio).",
+      "Formule XXL : 250 € de primes LCL (hors reversement Parrainio).",
       "Dépôt initial de 50 € nécessaire pour l'ouverture définitive.",
       "Livret L+ à souscrire depuis l'application avec au moins 10 € déposés.",
       "La formule XL est à 5 €/mois et la XXL à 9 €/mois.",
@@ -75,7 +75,7 @@ export const offerSeoProfiles: Record<string, OfferSeoProfile> = {
       "La formule XL est à 5 €/mois et la XXL à 9 €/mois.",
       "L'offre de parrainage est valable jusqu'au 31 décembre 2026.",
     ],
-    earnings: "Formule XL : 40 € de prime de parrainage, 70 € de Livret Plus et 80 € de mobilité bancaire, soit 190 € chez LCL, plus 10 € reversés par Parrainio pour un total de 200 €. Formule XXL : 70 € de prime de parrainage, 100 € de Livret Plus et 80 € de mobilité bancaire, soit 250 € chez LCL, plus 10 € reversés par Parrainio pour un total de 260 €.",
+    earnings: "Formule XL : 40 € de prime de parrainage, 70 € de Livret Plus et 80 € de mobilité bancaire, soit 190 € chez LCL. Formule XXL : 70 € de prime de parrainage, 100 € de Livret Plus et 80 € de mobilité bancaire, soit 250 € chez LCL. Le reversement Parrainio éventuel est indiqué sur la fiche.",
     rewardTiming: "La prime de parrainage est de 40 € en XL ou 70 € en XXL après ouverture définitive du compte, puis versée 14 jours après cette ouverture définitive. Le Livret Plus est crédité sur trois mois : 20 € puis 20 € puis 30 € en XL, ou 30 € puis 30 € puis 40 € en XXL.",
     internalLinks: [
       { label: "Comparer les offres de banque en ligne", slug: "boursobank" },
@@ -85,11 +85,11 @@ export const offerSeoProfiles: Record<string, OfferSeoProfile> = {
     faq: [
       {
         question: "Quelle différence entre les formules XL et XXL chez L by LCL ?",
-        answer: "La formule XL cumule 40 € de prime de parrainage, 70 € de Livret Plus et 80 € de mobilité bancaire. La formule XXL cumule 70 €, 100 € et 80 €. Le calcul inclut ensuite 10 € reversés par Parrainio.",
+        answer: "La formule XL cumule 40 € de prime de parrainage, 70 € de Livret Plus et 80 € de mobilité bancaire. La formule XXL cumule 70 €, 100 € et 80 €. Le reversement Parrainio éventuel s'ajoute à ces primes bancaires.",
       },
       {
-        question: "Combien peut-on gagner au maximum avec L by LCL ?",
-        answer: "Avec la formule XXL, le maximum indiqué est de 260 € : 250 € de primes bancaires et 10 € reversés par Parrainio.",
+        question: "Combien peut-on gagner avec L by LCL ?",
+        answer: "Avec la formule XXL, les primes bancaires atteignent 250 € : prime de parrainage, Livret Plus et mobilité bancaire. Le reversement Parrainio éventuel est affiché dans le bloc récompense de la fiche.",
       },
       {
         question: "Quel dépôt faut-il réaliser pour ouvrir le compte L by LCL ?",
@@ -100,8 +100,8 @@ export const offerSeoProfiles: Record<string, OfferSeoProfile> = {
         answer: "Souscrivez le Livret Plus depuis l'application L by LCL et effectuez un dépôt d'au moins 10 €. Les versements du bonus suivent ensuite le calendrier propre à XL ou XXL.",
       },
       {
-        question: "Les 10 € Parrainio sont-ils versés par LCL ?",
-        answer: "Non. Les 10 € sont un reversement supplémentaire effectué par Parrainio au filleul. Ils viennent s'ajouter aux primes bancaires versées par LCL.",
+        question: "Le reversement Parrainio est-il versé par LCL ?",
+        answer: "Non. Le reversement Parrainio est un versement supplémentaire effectué par Parrainio au filleul, le cas échéant. Il vient s'ajouter aux primes bancaires versées par LCL.",
       },
       {
         question: "Jusqu'à quelle date l'offre de parrainage est-elle valable ?",

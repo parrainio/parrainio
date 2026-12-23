@@ -55,7 +55,9 @@ function cloneRuleValue(value: unknown): unknown {
   return Array.isArray(value) ? JSON.parse(JSON.stringify(value)) : value;
 }
 
-export function applyVerifiedCorrections<T extends { slug: string }>(offer: T): T {
+export function applyVerifiedCorrections<
+  T extends { slug: string; reversalPresentation?: { source?: string } },
+>(offer: T): T {
   const rules = CORRECTIONS[String(offer.slug)];
   let changed = false;
   const next: Record<string, unknown> = { ...offer };
@@ -81,6 +83,12 @@ export function applyVerifiedCorrections<T extends { slug: string }>(offer: T): 
 
   for (const [field, rule] of Object.entries(rules)) {
     if (!rule || typeof rule !== "object") continue;
+    // Une valeur de reversement enregistrée dans l'administration est la
+    // source de vérité : aucune correction historique ne doit l'écraser ni
+    // réintroduire d'anciens textes de reversement (ex. Condate « 550 »).
+    if (offer.reversalPresentation?.source === "admin") {
+      if (field === "parrainioReward" || "whenAnyContains" in rule) continue;
+    }
 
     /* Remplacement par marqueur : couvre un champ texte comme un tableau
        (étapes). La règle ne s'applique que si la valeur contient encore le

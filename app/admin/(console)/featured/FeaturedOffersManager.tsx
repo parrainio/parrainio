@@ -37,8 +37,10 @@ export default function FeaturedOffersManager({
         return [
           slug,
           {
-            parrainioReward: boost?.parrainioReward ?? offer?.parrainioReward ?? "",
-            partnerReward: boost?.partnerReward ?? offer?.partnerReward ?? "",
+            // La valeur effective de l'offre (administration prioritaire) passe
+            // avant l'ancien libellé stocké dans la campagne.
+            parrainioReward: offer?.parrainioReward ?? boost?.parrainioReward ?? "",
+            partnerReward: offer?.partnerReward ?? boost?.partnerReward ?? "",
           },
         ];
       }),

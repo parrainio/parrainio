@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { getManagedOffers } from "@/data/managedOffers";
-import { applyBoostedCampaign, getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import PublicHeader from "@/components/PublicHeader";
@@ -24,12 +24,14 @@ type OffresPageProps = {
 
 export default async function OffresPage({ searchParams }: OffresPageProps) {
   await connection();
-  const [managedOffers, campaign, resolvedSearchParams] = await Promise.all([
-    getManagedOffers(),
+  const [effectiveOffers, campaign, resolvedSearchParams] = await Promise.all([
+    getEffectivePublicOffers(),
     getActiveBoostedCampaign(),
     searchParams,
   ]);
-  const offers = applyHelloBankReward(applyBoostedCampaign(managedOffers, campaign));
+  // Source effective unique (admin > campagne > politique), puis promotion
+  // Hello bank! uniquement si l'administration n'a rien fixé.
+  const offers = applyHelloBankReward(effectiveOffers);
   const hubSlugByCategory = Object.fromEntries(
     CATEGORY_HUBS.map((hub) => [hub.group, hub.slug] as const)
   );

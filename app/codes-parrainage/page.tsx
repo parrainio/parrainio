@@ -75,8 +75,8 @@ export default async function CodesParrainagePage() {
     .map((offer): HubItem | null => {
       const mechanism = classifyReferralMechanism(offer.slug, offer.referralCode);
       if (!mechanism) return null;
-      const reverse =
-        offer.parrainioReward && offer.parrainioReward !== "0 €" ? offer.parrainioReward : null;
+      // « 0 € » est une valeur explicite, distincte d'une absence de reversement.
+      const reverse = offer.parrainioReward ?? null;
       return {
         slug: offer.slug,
         name: offer.name,

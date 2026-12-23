@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getManagedOffer } from "@/data/managedOffers";
+import { getEffectivePublicOffer } from "@/lib/publicOffers";
 import {
   classifyParrainioMailError,
   createParrainioMailer,
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
     const slug = clean(body.slug, 120);
     const offerStartedAt = performance.now();
-    const offer = await getManagedOffer(slug);
+    const offer = await getEffectivePublicOffer(slug);
     offerMs = performance.now() - offerStartedAt;
     const firstName = clean(body.firstName, 100);
     const lastName = clean(body.lastName, 100);

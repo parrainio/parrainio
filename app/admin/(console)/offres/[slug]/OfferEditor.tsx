@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import OfferLogo from "@/components/OfferLogo";
 import { saveOfferAction, uploadOfferLogoAction } from "@/app/admin/actions";
 import styles from "../../../admin.module.css";
+
+type ReversalMode = "auto" | "commission" | "fixed" | "none";
 
 type EditorOffer = {
   slug: string;
@@ -13,6 +16,16 @@ type EditorOffer = {
   description: string;
   partnerReward: string;
   parrainioReward: string;
+  reversalMode: ReversalMode;
+  reversalFixedAmount: string;
+  reversalRate: string;
+  preview: {
+    label: string | null;
+    kind: string;
+    source: string;
+    boosted: boolean;
+    mode: string;
+  } | null;
   referralCode: string;
   referralLink: string;
   officialWebsiteUrl: string;
@@ -36,12 +49,28 @@ function moveItem<T>(list: T[], index: number, direction: -1 | 1) {
   return next;
 }
 
+const PREVIEW_SOURCE_LABELS: Record<string, string> = {
+  admin: "Valeur enregistrée dans l'administration",
+  policy: "Politique Parrainio (15 % / 30 % max)",
+  local: "Données locales / configuration",
+};
+
+const PREVIEW_MODE_LABELS: Record<string, string> = {
+  fixed: "Montant fixe",
+  percentage: "Pourcentage de commission",
+  none: "Aucun reversement",
+};
+
 export default function OfferEditor({ offer }: { offer: EditorOffer }) {
+  const router = useRouter();
   const [name, setName] = useState(offer.name);
   const [category, setCategory] = useState(offer.category);
   const [description, setDescription] = useState(offer.description);
   const [partnerReward, setPartnerReward] = useState(offer.partnerReward);
   const [parrainioReward, setParrainioReward] = useState(offer.parrainioReward);
+  const [reversalMode, setReversalMode] = useState<ReversalMode>(offer.reversalMode);
+  const [reversalFixedAmount, setReversalFixedAmount] = useState(offer.reversalFixedAmount);
+  const [reversalRate, setReversalRate] = useState(offer.reversalRate);
   const [referralCode, setReferralCode] = useState(offer.referralCode);
   const [referralLink, setReferralLink] = useState(offer.referralLink);
   const [officialWebsiteUrl, setOfficialWebsiteUrl] = useState(offer.officialWebsiteUrl || "");
@@ -56,18 +85,23 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
   const [logo, setLogo] = useState(offer.logo);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setMessage("");
+    setError("");
     try {
-      await saveOfferAction(offer.slug, {
+      const result = await saveOfferAction(offer.slug, {
         name,
         category,
         description,
         partnerReward,
         parrainioReward,
+        reversalMode,
+        reversalFixedAmount: reversalMode === "fixed" ? reversalFixedAmount : null,
+        reversalRate: reversalMode === "commission" ? reversalRate : null,
         referralCode,
         referralLink,
         officialWebsiteUrl,
@@ -78,9 +112,18 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
         manualReview,
         contactNote,
       });
-      setMessage("Modifications enregistrées. La page publique utilise déjà ces informations.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Enregistrement impossible.");
+      if (!result || result.ok !== true) {
+        setError(
+          result && result.ok === false && result.error
+            ? result.error
+            : "Enregistrement non confirmé : la modification n'a pas été sauvegardée.",
+        );
+        return;
+      }
+      setMessage("Modifications enregistrées. Les affichages publics sont actualisés.");
+      router.refresh();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Enregistrement impossible.");
     } finally {
       setSaving(false);
     }
@@ -114,6 +157,25 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
           </button>
         </div>
       </div>
+
+      <section className={`${styles.section} ${styles.card}`}>
+        <h2>Aperçu public effectif (valeur de référence)</h2>
+        <p style={{ margin: "0 0 6px", fontSize: 20, fontWeight: 700, color: "#075846" }}>
+          {offer.preview?.label ?? "Aucun reversement"}
+        </p>
+        {offer.preview ? (
+          <p className={styles.muted} style={{ margin: 0 }}>
+            {PREVIEW_MODE_LABELS[offer.preview.kind] ?? offer.preview.kind} ·{" "}
+            {PREVIEW_SOURCE_LABELS[offer.preview.source] ?? offer.preview.source}
+            {offer.preview.boosted ? " · offre boostée (campagne active)" : ""}
+          </p>
+        ) : null}
+        <p className={styles.muted} style={{ marginTop: 8 }}>
+          Cette valeur est celle utilisée par tous les affichages publics (catalogue, fiche,
+          accueil, catégories, recherche, comparateurs, pages éditoriales, SEO). L&apos;aperçu
+          se met à jour après enregistrement.
+        </p>
+      </section>
 
       <section className={`${styles.section} ${styles.card}`}>
         <h2>Logo</h2>
@@ -174,10 +236,72 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
               <input onChange={(event) => setPartnerReward(event.target.value)} value={partnerReward} />
             </label>
             <label className={styles.field}>
-              Récompense Parrainio
-              <input onChange={(event) => setParrainioReward(event.target.value)} value={parrainioReward} />
+              Mode de reversement Parrainio
+              <select
+                onChange={(event) => setReversalMode(event.target.value as ReversalMode)}
+                value={reversalMode}
+              >
+                <option value="auto">Automatique (texte ci-dessous ou politique Parrainio)</option>
+                <option value="fixed">Montant fixe en euros</option>
+                <option value="commission">Pourcentage de la commission (0 à 30 %)</option>
+                <option value="none">Aucun reversement</option>
+              </select>
             </label>
           </div>
+
+          {reversalMode === "fixed" ? (
+            <label className={styles.field}>
+              Montant fixe du reversement (€)
+              <input
+                inputMode="decimal"
+                min="0"
+                onChange={(event) => setReversalFixedAmount(event.target.value)}
+                placeholder="Ex. : 24"
+                step="0.01"
+                type="number"
+                value={reversalFixedAmount}
+              />
+              <span className={styles.muted}>
+                Montant prioritaire : il reste affiché tel quel partout, même si l&apos;offre
+                figure dans la campagne boostée. 0 € est accepté.
+              </span>
+            </label>
+          ) : null}
+
+          {reversalMode === "commission" ? (
+            <label className={styles.field}>
+              Taux de reversement (% de la commission)
+              <input
+                inputMode="decimal"
+                max="30"
+                min="0"
+                onChange={(event) => setReversalRate(event.target.value)}
+                placeholder="15"
+                step="0.1"
+                type="number"
+                value={reversalRate}
+              />
+              <span className={styles.muted}>
+                Laissez vide pour le taux standard de 15 %. Plafond : 30 % (offre boostée).
+              </span>
+            </label>
+          ) : null}
+
+          {reversalMode === "auto" ? (
+            <label className={styles.field}>
+              Récompense Parrainio (libellé affiché)
+              <input
+                onChange={(event) => setParrainioReward(event.target.value)}
+                placeholder="Ex. : 24 € ou 20 % de la commission"
+                value={parrainioReward}
+              />
+              <span className={styles.muted}>
+                Un montant en euros (ex. « 24 € ») est enregistré comme montant fixe prioritaire.
+                Un taux seul (ex. « 20 % ») est enregistré comme pourcentage (30 % maximum).
+                Un champ vide signifie « aucun reversement ».
+              </span>
+            </label>
+          ) : null}
         </section>
 
         <section className={`${styles.section} ${styles.card}`}>
@@ -194,8 +318,8 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
           </div>
           <label className={styles.field}>
             Site internet officiel
-            <input 
-              onChange={(event) => setOfficialWebsiteUrl(event.target.value)} 
+            <input
+              onChange={(event) => setOfficialWebsiteUrl(event.target.value)}
               value={officialWebsiteUrl}
               placeholder="https://example.com"
               type="url"
@@ -311,8 +435,13 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
         </section>
 
         {message ? <p className={styles.success}>{message}</p> : null}
+        {error ? (
+          <p role="alert" style={{ color: "#b42318", fontWeight: 600 }}>
+            {error}
+          </p>
+        ) : null}
         <button className={styles.primary} disabled={saving} type="submit">
-          Enregistrer les modifications
+          {saving ? "Enregistrement…" : "Enregistrer les modifications"}
         </button>
       </form>
     </main>

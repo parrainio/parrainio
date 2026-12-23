@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { SVGProps } from "react";
-import { getManagedOffers } from "@/data/managedOffers";
 import { extractEurosAmount, computePotentialAdvantage } from "@/lib/eurosAmount";
 import PublicHeader from "@/components/PublicHeader";
 import OfferLogo from "@/components/OfferLogo";
@@ -13,7 +12,8 @@ import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getCurrentPeriodLabel } from "@/lib/currentPeriod";
 import { REVERSAL_COPY } from "@/lib/reversalPolicy";
-import { applyBoostedCampaign, getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
 import { getOfferReferralUrl } from "@/data/offers";
 import { connection } from "next/server";
@@ -49,8 +49,10 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 
 export default async function Home() {
   await connection();
-  const [baseOffers, campaign] = await Promise.all([getManagedOffers(), getActiveBoostedCampaign()]);
-  const managedOffers = applyHelloBankReward(applyBoostedCampaign(baseOffers, campaign));
+  // Source effective unique : administration prioritaire, campagne pour les
+  // seules offres en pourcentage, puis politique et données locales.
+  const [effectiveOffers, campaign] = await Promise.all([getEffectivePublicOffers(), getActiveBoostedCampaign()]);
+  const managedOffers = applyHelloBankReward(effectiveOffers);
   const campaignOffers = campaign
     ? campaign.offerSlugs.map((slug) => managedOffers.find((offer) => offer.slug === slug)).filter((offer) => offer !== undefined)
     : [];

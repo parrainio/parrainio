@@ -17,8 +17,12 @@ import {
   loginBlockedForSeconds,
   recordLoginFailure,
 } from "@/lib/adminRateLimit";
-import { REVERSAL_POLICY, assertReversalLabelWithinPolicy, formatRate } from "@/lib/reversalPolicy";
+import { REVERSAL_POLICY, assertReversalLabelWithinPolicy, formatEuro, formatRate } from "@/lib/reversalPolicy";
+import { CATEGORY_HUBS } from "@/lib/categoryHubs";
+import { resolveEffectiveReversal } from "@/lib/effectiveReversal";
+import { getOfferReversalConfig } from "@/lib/reversal";
 import {
+  getAdminOfferSource,
   getManagedOffer,
   saveOfferOverride,
   toExportRecord,
@@ -124,6 +128,12 @@ export type OfferSavePayload = {
   description: string;
   partnerReward: string;
   parrainioReward: string;
+  /** Mode de reversement saisi dans l'admin ; « auto » infère depuis le texte. */
+  reversalMode?: "auto" | "commission" | "fixed" | "none";
+  /** Montant fixe en euros (champ du formulaire). */
+  reversalFixedAmount?: string | number | null;
+  /** Taux de commission en pourcentage (0 à 30). */
+  reversalRate?: string | number | null;
   referralCode: string;
   referralLink: string;
   officialWebsiteUrl: string;
@@ -135,22 +145,195 @@ export type OfferSavePayload = {
   contactNote?: string;
 };
 
-export async function saveOfferAction(slug: string, payload: OfferSavePayload) {
-  await requireAdmin();
-  const existing = await getManagedOffer(slug);
-  if (!existing) throw new Error("Offre introuvable.");
+/** Montant ou taux saisi dans un champ texte admin (« 24 », « 24,50 € », « 20 % »). */
+function parseNumericInput(raw: string | number | null | undefined): number | null {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  if (typeof raw !== "string") return null;
+  const cleaned = raw
+    .replace(/[\u00a0\u202f\s]/g, "")
+    .replace(/€|%/g, "")
+    .replace(",", ".");
+  if (!cleaned) return null;
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) ? value : null;
+}
 
-  // Garde-fou politique de reversement : un libellé public ne peut plus
-  // contenir un ancien taux (50 %, 25 %, 60 %, 40 %, 0,25 %). Le « 60 % » de
-  // commission partenaire de Systeme.io est légitime et neutralisé avant contrôle.
-  const reversalLabel = (payload.parrainioReward ?? "").replace(/de la commission de 60\s?%/g, "");
-  if (/(?:^|[^\d])(?:50|25|60|40)\s?%|0,25\s?%/.test(reversalLabel)) {
-    throw new Error(
-      `Libellé de reversement refusé : les anciens taux ne sont plus valides. La politique en vigueur est de ${formatRate(REVERSAL_POLICY.standardRate)} de la commission en standard et ${formatRate(REVERSAL_POLICY.boostedMaxRate)} maximum pour une offre boostée.`,
-    );
+const MAX_REVERSAL_RATE_PERCENT = REVERSAL_POLICY.boostedMaxRate * 100;
+
+/**
+ * Invalidation ciblée et partagée de toutes les surfaces publiques qui
+ * affichent un reversement. Utilisée par la fiche offre, la sélection boostée
+ * et les réglages de campagne pour éviter les listes divergentes.
+ */
+function revalidateReversalSurfaces(options: { slugs?: string[]; categoryGroups?: string[] } = {}) {
+  const { slugs = [], categoryGroups } = options;
+  const publicPaths = [
+    "/",
+    "/offres",
+    "/offres-boostees",
+    "/classement-primes-parrainage",
+    "/reversement-parrainage",
+    "/comparatif/parrainage-bancaire",
+    "/comparatif/boursobank-vs-fortuneo",
+    "/comparatif/cashback",
+    "/comparatif/paris-sportifs",
+    "/comparatif/parrainage-crypto",
+    "/comparatif/parrainage-immobilier",
+    "/observatoire-conditions-prime",
+    "/comprendre-prime-parrain-filleul-commission",
+    "/parcours-a",
+    "/parcours-b",
+    "/parrainage-energie",
+    "/codes-parrainage",
+    "/categories",
+    "/sitemap.xml",
+  ];
+  for (const path of publicPaths) revalidatePath(path);
+  // Cartes d'offres contextuelles des articles de blog (ISR).
+  revalidatePath("/blog", "layout");
+  for (const slug of new Set(slugs)) {
+    revalidatePath(`/offres/${slug}`);
+    revalidatePath(`/demander-ma-reverse/${slug}`);
   }
-  // Plafond générique : aucun libellé ne peut publier un taux supérieur à 30 %.
-  assertReversalLabelWithinPolicy(payload.parrainioReward);
+  // Les hubs sont adressés par leur slug d'URL (ex. « banque-finance ») et
+  // non par le libellé du groupe (« Banque & Finance »).
+  for (const hub of CATEGORY_HUBS) {
+    if (!categoryGroups || categoryGroups.length === 0 || categoryGroups.includes(hub.group)) {
+      revalidatePath(`/categories/${hub.slug}`);
+    }
+  }
+}
+
+export type SaveOfferResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Point d'entrée public de l'action : les erreurs attendues (validation,
+ * stockage, auth) sont retournées dans un résultat structuré pour que
+ * l'éditeur affiche le vrai motif au lieu d'un message générique masqué en
+ * production. Un échec n'est jamais converti en succès.
+ */
+export async function saveOfferAction(
+  slug: string,
+  payload: OfferSavePayload,
+): Promise<SaveOfferResult> {
+  try {
+    return await saveOfferInternal(slug, payload);
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error && error.message
+          ? error.message
+          : "Enregistrement impossible : la modification n'a pas été sauvegardée.",
+    };
+  }
+}
+
+async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promise<{ ok: true }> {
+  await requireAdmin();
+  // Lecture fraîche (no-store) de la source brute : le formulaire ne doit
+  // jamais réécrire une valeur issue d'un cache ni d'une valeur effective.
+  const source = await getAdminOfferSource(slug);
+  if (!source) throw new Error("Offre introuvable.");
+  const existing = source.offer;
+  const config = source.config ?? getOfferReversalConfig(slug);
+
+  // Résolution du reversement : les champs structurés (mode + montant/taux)
+  // sont la référence ; en mode « auto », un montant en euros ou un taux
+  // simple est converti en champ structuré, le reste devient un libellé legacy.
+  const modeInput = payload.reversalMode ?? "auto";
+  let reversalFields: Pick<
+    OfferOverride,
+    "reversalMode" | "reversalFixedAmount" | "reversalRate" | "parrainioReward"
+  >;
+
+  const buildFixed = (raw: string | number | null | undefined): typeof reversalFields => {
+    const amount = parseNumericInput(raw);
+    if (amount === null) {
+      throw new Error("Montant fixe invalide : indiquez un nombre en euros (ex. 24 ou 24,50).");
+    }
+    if (amount < 0) throw new Error("Le montant fixe ne peut pas être négatif.");
+    const rounded = Math.round(amount * 100) / 100;
+    const label = formatEuro(rounded);
+    return {
+      reversalMode: "fixed",
+      reversalFixedAmount: rounded,
+      reversalRate: undefined,
+      parrainioReward: label,
+    };
+  };
+
+  const buildCommission = (raw: string | number | null | undefined): typeof reversalFields => {
+    const rate = parseNumericInput(raw);
+    if (rate !== null) {
+      if (rate < 0 || rate > MAX_REVERSAL_RATE_PERCENT) {
+        throw new Error(
+          `Taux de reversement invalide : indiquez un pourcentage entre 0 et ${formatRate(REVERSAL_POLICY.boostedMaxRate)} maximum.`,
+        );
+      }
+    }
+    const resolved = resolveEffectiveReversal(slug, {
+      config,
+      adminOverride: { reversalMode: "commission", reversalRate: rate },
+      boosted: false,
+    });
+    return {
+      reversalMode: "commission",
+      reversalFixedAmount: undefined,
+      reversalRate: rate,
+      parrainioReward: resolved.label,
+    };
+  };
+
+  const buildNone = (): typeof reversalFields => ({
+    reversalMode: "none",
+    reversalFixedAmount: null,
+    reversalRate: null,
+    parrainioReward: null,
+  });
+
+  if (modeInput === "fixed") {
+    reversalFields = buildFixed(payload.reversalFixedAmount);
+  } else if (modeInput === "commission") {
+    reversalFields = buildCommission(payload.reversalRate);
+  } else if (modeInput === "none") {
+    reversalFields = buildNone();
+  } else {
+    const text = (payload.parrainioReward ?? "").trim();
+    const simpleEuro = text.match(/^(\d+(?:[.,]\d+)?)\s*€$/);
+    // Taux explicite en mode automatique : « 20 % » ou « 20 % de la commission
+    // (Parrainio) ». Sans cela, un taux saisi dans ce champ retombait
+    // silencieusement sur le taux standard de 15 %.
+    const commissionText = text.match(
+      /^(\d+(?:[.,]\d+)?)\s*%\s*(?:de\s+(?:la|sa|notre)\s+(?:commission|prime|r[ée]compense|r[ée]mun[ée]ration)(?:\s+Parrainio)?)?$/i,
+    );
+    const simpleNumber = text.match(/^(\d+(?:[.,]\d+)?)$/);
+    if (!text) {
+      reversalFields = buildNone();
+    } else if (commissionText) {
+      reversalFields = buildCommission(commissionText[1]);
+    } else if (simpleEuro) {
+      reversalFields = buildFixed(simpleEuro[1]);
+    } else if (simpleNumber) {
+      // Nombre seul saisi en mode auto : montant fixe en euros.
+      reversalFields = buildFixed(simpleNumber[1]);
+    } else {
+      // Plafond générique : un libellé legacy ne peut pas publier plus de 30 %.
+      assertReversalLabelWithinPolicy(text);
+      const resolved = resolveEffectiveReversal(slug, {
+        config,
+        adminOverride: { parrainioReward: text },
+        boosted: false,
+      });
+      reversalFields = {
+        reversalMode: undefined,
+        reversalFixedAmount: undefined,
+        reversalRate: undefined,
+        parrainioReward: resolved.label,
+      };
+    }
+  }
 
   // Les URLs sont strictement validées : http(s) uniquement, protocoles
   // dangereux (javascript:, data:, …) refusés, espaces parasites nettoyés.
@@ -174,12 +357,21 @@ export async function saveOfferAction(slug: string, payload: OfferSavePayload) {
   const conditions = Array.isArray(payload.conditions)
     ? payload.conditions.map((item) => String(item ?? "").trim()).filter(Boolean)
     : existing.conditions;
+  const normalizeStep = (step: unknown) => {
+    // Les overrides historiques peuvent contenir des étapes en texte simple :
+    // on les convertit sans jamais les perdre à l'enregistrement.
+    const value =
+      typeof step === "string"
+        ? { title: step, description: "" }
+        : ((step ?? {}) as { title?: unknown; description?: unknown });
+    return {
+      title: String(value.title ?? "").trim(),
+      description: String(value.description ?? "").trim(),
+    };
+  };
   const steps = Array.isArray(payload.steps)
     ? payload.steps
-        .map((step) => ({
-          title: String(step?.title ?? "").trim(),
-          description: String(step?.description ?? "").trim(),
-        }))
+        .map(normalizeStep)
         .filter((step) => step.title || step.description)
     : existing.steps;
 
@@ -188,7 +380,7 @@ export async function saveOfferAction(slug: string, payload: OfferSavePayload) {
     category: payload.category.trim() || existing.category,
     description: payload.description,
     partnerReward: payload.partnerReward.trim() || existing.partnerReward,
-    parrainioReward: payload.parrainioReward.trim() ? payload.parrainioReward.trim() : null,
+    ...reversalFields,
     /* Champ vidé dans l'admin = suppression explicite : on enregistre null.
        Auparavant l'ancienne valeur était réintroduite, ce qui rendait
        impossible la suppression d'un code obsolète. */
@@ -235,16 +427,14 @@ export async function saveOfferAction(slug: string, payload: OfferSavePayload) {
     );
   }
 
+  // Invalidation ciblée de toutes les surfaces qui affichent l'offre ou son
+  // reversement. writeAdminKvJson() a déjà invalidé le tag des overrides
+  // (`admin-offer-overrides`) et la synchronisation campagne a mis à jour le
+  // KV de campagne ; ces revalidations publient immédiatement les pages.
   revalidatePath("/admin/offres");
   revalidatePath(`/admin/offres/${slug}`);
-  revalidatePath(`/offres/${slug}`);
-  revalidatePath("/offres");
-  revalidatePath("/classement-primes-parrainage");
-  revalidatePath("/comparatif/parrainage-immobilier");
-  revalidatePath("/reversement-parrainage");
-  revalidatePath(`/categories/${existing.categoryGroup}`);
-  revalidatePath("/");
-  revalidatePath("/sitemap.xml");
+  revalidatePath("/admin/featured");
+  revalidateReversalSurfaces({ slugs: [slug], categoryGroups: [existing.categoryGroup] });
   /* IndexNow : soumission de la fiche modifiée + listes publiques.
      Réutilise le module existant SANS le modifier — submitIndexNow() est un
      no-op hors production et filtre lui-même les URLs canoniques. */
@@ -342,6 +532,7 @@ export async function saveBoostedSelectionAction(payload: BoostedSelectionPayloa
   }
 
   // Cœur partagé (validation + écriture) : aucune logique dupliquée ici.
+  const previous = await getBoostedCampaignConfig();
   const next = await saveBoostedSelection(payload);
 
   /* Miroir de la sélection historique (mise en avant des hubs/offres liées
@@ -352,18 +543,11 @@ export async function saveBoostedSelectionAction(payload: BoostedSelectionPayloa
     // La campagne reste enregistrée : le miroir est un repli, pas la source.
   }
 
-  revalidatePath("/");
+  revalidateReversalSurfaces({
+    slugs: [...(previous.offerSlugs ?? []), ...(next.offerSlugs ?? [])],
+  });
   revalidatePath("/admin/offres");
   revalidatePath("/admin/featured");
-  revalidatePath("/offres-boostees");
-  revalidatePath("/offres");
-  revalidatePath("/classement-primes-parrainage");
-  revalidatePath("/comparatif/parrainage-bancaire");
-  revalidatePath("/comparatif/parrainage-crypto");
-  revalidatePath("/comparatif/parrainage-immobilier");
-  revalidatePath("/reversement-parrainage");
-  revalidatePath("/offres/[slug]", "page");
-  revalidatePath("/categories/[slug]", "page");
 
   return { ok: true };
 }
@@ -387,16 +571,8 @@ export async function saveBoostedCampaignAction(settings: BoostedCampaignSetting
   if (!persisted) {
     throw new Error("Stockage persistant indisponible : la campagne n'a pas été enregistrée.");
   }
-  revalidatePath("/");
-  revalidatePath("/sitemap.xml");
-  revalidatePath("/offres");
-  revalidatePath("/classement-primes-parrainage");
-  revalidatePath("/comparatif/parrainage-bancaire");
-  revalidatePath("/comparatif/parrainage-crypto");
-  revalidatePath("/comparatif/parrainage-immobilier");
-  revalidatePath("/reversement-parrainage");
-  revalidatePath("/offres-boostees");
-  revalidatePath("/offres/[slug]", "page");
+  revalidateReversalSurfaces({ slugs: current.offerSlugs ?? [] });
+  revalidatePath("/admin/featured");
   return { ok: true };
 }
 

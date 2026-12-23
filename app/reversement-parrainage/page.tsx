@@ -7,8 +7,8 @@ import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import { REVERSAL_COPY, REVERSAL_POLICY, formatRate } from "@/lib/reversalPolicy";
 import {
-  REVERSAL_CUMUL_NOTES,
   formatReversalLabel,
+  getReversalCumulNote,
   getReversalOffers,
   hasPartnerReward,
   pickReversalSelection,
@@ -484,8 +484,8 @@ export default async function ReversementParrainagePage() {
                     {offer.partnerReward}
                   </p>
                 ) : null}
-                {REVERSAL_CUMUL_NOTES[offer.slug] ? (
-                  <p className={styles.offerCumul}>{REVERSAL_CUMUL_NOTES[offer.slug]}</p>
+                {getReversalCumulNote(offer.slug, offer.parrainioReward) ? (
+                  <p className={styles.offerCumul}>{getReversalCumulNote(offer.slug, offer.parrainioReward)}</p>
                 ) : null}
                 <p className={styles.offerCondition}>{offer.conditions?.[0] ?? "Conditions détaillées sur la fiche."}</p>
                 <Link href={`/offres/${offer.slug}`} className={styles.offerCta}>
@@ -554,9 +554,9 @@ export default async function ReversementParrainagePage() {
                         <span>Parrainio reverse</span>
                         <strong>{formatReversalLabel(offer)}</strong>
                       </p>
-                      {REVERSAL_CUMUL_NOTES[offer.slug] ? (
+                      {getReversalCumulNote(offer.slug, offer.parrainioReward) ? (
                         <p className={styles.immoCumul}>
-                          {REVERSAL_CUMUL_NOTES[offer.slug]}
+                          {getReversalCumulNote(offer.slug, offer.parrainioReward)}
                         </p>
                       ) : null}
                       {hasPartnerReward(offer) ? (

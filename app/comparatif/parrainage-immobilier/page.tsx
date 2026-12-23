@@ -11,7 +11,7 @@ import {
   getImmobilierComparison,
 } from "@/lib/immobilierComparison";
 import { getOfferReversalConfig } from "@/lib/reversal";
-import { REVERSAL_POLICY, computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
+import { computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -33,20 +33,21 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 const NOT_INDICATED = "Non communiqué";
-const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
 const CONDATE_MAX_COMMISSION = getOfferReversalConfig("condate")?.commission?.max ?? 0;
-const BLOT_MAX_BASE = getOfferReversalConfig("blot-immobilier")?.commission?.max ?? 0;
-const CONDATE_MAX_REVERSAL = CONDATE_MAX_COMMISSION
-  ? formatEuro(computeReversalAmount(CONDATE_MAX_COMMISSION, REVERSAL_POLICY.standardRate))
-  : "—";
-const BLOT_MAX_REVERSAL = BLOT_MAX_BASE
-  ? formatEuro(computeReversalAmount(BLOT_MAX_BASE, REVERSAL_POLICY.standardRate))
-  : "—";
-const CONDATE_MAX_COMMISSION_LABEL = CONDATE_MAX_COMMISSION ? formatEuro(CONDATE_MAX_COMMISSION) : "—";
 const EXEMPLE_COMMISSION = formatEuro(2000);
-const CONDATE_EXEMPLE_REVERSAL = formatEuro(computeReversalAmount(2000, REVERSAL_POLICY.standardRate));
 
-function buildFaq() {
+/** Taux affiché dans le libellé effectif de l'offre (jamais un taux codé en dur). */
+function parseDisplayedRate(label: string | null | undefined): { rate: number; percent: string } | null {
+  const match = label?.match(/(\d+(?:[.,]\d+)?)\s*%/);
+  if (!match) return null;
+  const value = Number(match[1].replace(",", "."));
+  if (!Number.isFinite(value) || value <= 0 || value > 30) return null;
+  return { rate: value / 100, percent: formatRate(value / 100) };
+}
+
+function buildFaq(condateReversal: string | null | undefined, blotReversal: string | null | undefined) {
+  const describe = (name: string, reversal: string | null | undefined) =>
+    reversal ? `${name} reverse ${reversal}.` : `${name} ne prévoit aucun reversement.`;
   return [
   {
     question: "Comment fonctionne le parrainage immobilier ?",
@@ -81,7 +82,7 @@ function buildFaq() {
   {
     question: "Pourquoi certains reversements sont-ils exprimés en pourcentage ?",
     answer:
-      `Deux offres indexent le reversement sur la commission réellement perçue par Parrainio. BLOT IMMOBILIER reverse ${STD_RATE} de la prime du parrain, soit jusqu'à ${BLOT_MAX_REVERSAL}. Condate reverse ${STD_RATE} de la commission que Parrainio perçoit sur les honoraires HT de la transaction, soit jusqu'à ${CONDATE_MAX_REVERSAL}. Dans les deux cas, le montant dépend de la vente : aucun montant fixe ne peut être annoncé à l'avance, et le versement arrive après réception de la commission.`,
+      `Le reversement dépend des conditions publiées sur chaque fiche. ${describe("BLOT IMMOBILIER", blotReversal)} ${describe("Condate", condateReversal)} Lorsqu'il est exprimé en pourcentage, le montant dépend de la vente : aucun montant fixe ne peut être annoncé à l'avance, et le versement arrive après réception de la commission.`,
   },
   {
     question: "Pourquoi Maisons Pierre n'apparaît pas dans le tableau ?",
@@ -122,8 +123,24 @@ const GUIDE_POINTS: { title: string; text: string; check: string }[] = [
 export default async function ComparatifParrainageImmobilierPage() {
   const comparison = await getImmobilierComparison();
   const { rows, families, excluded } = comparison;
-  const faq = buildFaq();
   const condate = rows.find((row) => row.slug === "condate");
+  const blot = rows.find((row) => row.slug === "blot-immobilier");
+  const faq = buildFaq(condate?.reversal, blot?.reversal);
+  const condateRate = parseDisplayedRate(condate?.reversal);
+  const condateMaxReversal =
+    condateRate && CONDATE_MAX_COMMISSION
+      ? formatEuro(computeReversalAmount(CONDATE_MAX_COMMISSION, condateRate.rate))
+      : "—";
+  const condateMaxCommissionLabel = CONDATE_MAX_COMMISSION ? formatEuro(CONDATE_MAX_COMMISSION) : "—";
+  const condateExempleReversal = condateRate
+    ? formatEuro(computeReversalAmount(2000, condateRate.rate))
+    : "—";
+  const blotSentence = blot?.reversal
+    ? `BLOT IMMOBILIER reverse ${blot.reversal}.`
+    : "BLOT IMMOBILIER ne prévoit aucun reversement.";
+  const condateSentence = condate?.reversal
+    ? `Condate reverse ${condate.reversal}.`
+    : "Condate ne prévoit aucun reversement.";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -578,10 +595,9 @@ export default async function ComparatifParrainageImmobilierPage() {
             <div>
               <h3>Les reversements en pourcentage</h3>
               <p>
-                BLOT IMMOBILIER reverse {STD_RATE} de la prime du parrain, soit
-                jusqu’à {BLOT_MAX_REVERSAL}. Condate reverse {STD_RATE} de la commission réellement
-                perçue par Parrainio, soit jusqu’à {CONDATE_MAX_REVERSAL}. Dans les deux cas, le
-                montant dépend des honoraires de la transaction, pas d’un barème fixe.
+                {blotSentence} {condateSentence} Lorsqu’un reversement est
+                exprimé en pourcentage, son montant dépend des honoraires de la
+                transaction, pas d’un barème fixe.
               </p>
             </div>
           </div>
@@ -596,10 +612,12 @@ export default async function ComparatifParrainageImmobilierPage() {
           </p>
           {condate && (
             <aside className={styles.caseStudy}>
-              <h3>Cas Condate : un reversement proportionnel</h3>
+              <h3>Cas Condate : le calcul du reversement</h3>
               <p>
-                Condate ne verse pas un montant fixe au filleul. Trois éléments
-                distincts entourent cette offre.
+                {condateRate
+                  ? "Condate ne verse pas un montant fixe au filleul."
+                  : "Le reversement applicable est celui affiché sur la fiche."}{" "}
+                Trois éléments distincts entourent cette offre.
               </p>
               <div className={styles.caseGrid}>
                 <div className={styles.caseItem}>
@@ -616,18 +634,25 @@ export default async function ComparatifParrainageImmobilierPage() {
                 </div>
                 <div className={styles.caseItem}>
                   <span>Reversement Parrainio</span>
-                  <strong>{STD_RATE} de la commission perçue</strong>
-                  <small>Soit jusqu’à {CONDATE_MAX_REVERSAL} (commission plafonnée à {CONDATE_MAX_COMMISSION_LABEL}).</small>
+                  <strong>{condate.reversal ?? "Aucun reversement"}</strong>
+                  <small>
+                    {condateRate
+                      ? `Soit jusqu’à ${condateMaxReversal} (commission plafonnée à ${condateMaxCommissionLabel}).`
+                      : "Montant ou taux affiché sur la fiche Condate."}
+                  </small>
                 </div>
               </div>
-              <p>
-                Exemple de calcul : si Parrainio perçoit {EXEMPLE_COMMISSION} de commission,
-                il reverse {CONDATE_EXEMPLE_REVERSAL} au filleul ({STD_RATE}). Ce chiffre illustre le calcul ; il
-                ne constitue pas une offre.
-              </p>
+              {condateRate ? (
+                <p>
+                  Exemple de calcul : si Parrainio perçoit {EXEMPLE_COMMISSION} de commission,
+                  il reverse {condateExempleReversal} au filleul ({condateRate.percent}). Ce chiffre illustre le calcul ; il
+                  ne constitue pas une offre.
+                </p>
+              ) : null}
               <p className={styles.caseNote}>
-                Le reversement est plafonné à {CONDATE_MAX_REVERSAL} ({STD_RATE} d’une commission maximale
-                de {CONDATE_MAX_COMMISSION_LABEL}) : le montant dépend des honoraires HT de chaque transaction.
+                {condateRate && CONDATE_MAX_COMMISSION
+                  ? `Le reversement est plafonné à ${condateMaxReversal} (${condateRate.percent} d’une commission maximale de ${condateMaxCommissionLabel}) : le montant dépend des honoraires HT de chaque transaction. `
+                  : "Le montant dépend des conditions publiées sur la fiche. "}
                 Le coffret est versé par Condate, le reversement par Parrainio.
               </p>
             </aside>

@@ -1,0 +1,658 @@
+{
+  "schemaVersion": 1,
+  "objet": "Réconciliation des données de production (KV) et du dépôt Git pour la refonte des reversements Parrainio",
+  "dateDuReleveProduction": "2026-12-22",
+  "statutGlobal": "NON BLOQUANT pour la préparation locale — 9 écarts documentés, accès KV absent, aucune écriture en production ; synchronisation KV à faire par l'utilisateur après export (Phase 2D). Phase 2E (23/12/2026) : prêt pour validation finale et déploiement sous réserve des validations et actions de l'utilisateur ; aucune opération de production.",
+  "sources": {
+    "production": "Pages publiques parrainio.fr scrappées le 22/12/2026 (/, /offres, /offres-boostees, fiches) — 264 offres dont 262 actives ; données archivées dans docs/audits/sources/prod-offers-2026-12-22.json",
+    "depotAvantRefonte": "Dump getManagedOffers() + applyBoostedCampaign() du dépôt avant refonte (docs/audits/sources/offers-avant-refonte.json) — 264 offres dont 262 actives",
+    "depotApresRefonte": "Dump getManagedOffers() + applyBoostedCampaign() après refonte (docs/audits/sources/offers-apres-refonte.json) et data/reversal-config.json",
+    "kv": "Non accessible : aucune variable d'environnement KV/SMTP, aucun fichier .env. artifacts/fix/kv-valid.json est un mock du 15/12/2026 et n'est pas une source de production.",
+    "prioriteDesSources": "En production, lib/adminKv.ts lit admin:offer-overrides et admin:boosted-campaign (KV) en priorité sur le dépôt (data/managedOffers.ts, data/boostedCampaign.ts). Le KV est donc la source de vérité réelle en production ; le dépôt est la référence de la refonte locale tant que le KV n'est pas réconcilié.",
+    "productionFraiche": "Contrôle public complémentaire des 9 fiches + Voissy le 22/12/2026 : docs/audits/sources/prod-fiches-9-2026-12-22.json (lecture seule, aucun POST).",
+    "analysePhase2D": "docs/audits/reconciliation-kv-2026-12-22.md (accès KV, mécanismes, 9 écarts, exports, proposition de fusion)."
+  },
+  "synthese": {
+    "production": {
+      "total": 264,
+      "actives": 262
+    },
+    "depot": {
+      "total": 265,
+      "actives": 263,
+      "note": "263 actives = 262 offres historiques + Voissy (mode none, publiée le 22/12/2026) ; 265 entrées avec les 2 offres terminées. La production n'a pas été modifiée."
+    },
+    "ecartsDetectes": 9,
+    "ecartsDeMontantReversement": [
+      "boursobank",
+      "enky",
+      "kast",
+      "n26",
+      "splint-invest",
+      "totalenergies",
+      "xtb"
+    ],
+    "ecartsSansImpactMontant": [
+      "assurancevie-com",
+      "trade-republic"
+    ],
+    "ecartsPrimePartenaire": [
+      "boursobank",
+      "kast",
+      "n26",
+      "trade-republic",
+      "xtb"
+    ],
+    "ecartsCosmetiques": [
+      "assurancevie-com"
+    ],
+    "incoherencesProdConnues": [
+      "BoursoBank : la même fiche affiche 75 € dans le corps/SEO et 20 € / Jusqu'à 180 € dans la carte, la campagne et le classement.",
+      "N26 : texte 0,25 €, carte 12,50 €, base 6,25 €.",
+      "KAST : carte/title 62 €, texte « environ 111 € (50 %) ».",
+      "Hubs et classement : n'appliquaient pas la campagne boostée (corrigé côté dépôt dans lib/categoryHubOffers.ts et app/classement-primes-parrainage/page.tsx, à répercuter dans le KV).",
+      "Comparateur bancaire Sumeria : surcharge locale 27,50 € / « 50 % de la commission générée : 25 € ou 55 € » (corrigée côté dépôt)."
+    ],
+    "blocages": {
+      "kv": "Synchronisation KV à préparer ultérieurement : variables ALERTS_KV_REST_API_URL et ALERTS_KV_REST_API_TOKEN absentes localement ; aucune écriture en production. Non bloquant pour la finalisation technique locale.",
+      "offresValidationManuelle": {
+        "nombre": 9,
+        "statut": "Validation financière prise en charge par l'utilisateur — non bloquante pour la finalisation technique locale"
+      },
+      "montantsFixesNonValides": {
+        "nombre": 81,
+        "statut": "Validation financière prise en charge par l'utilisateur — non bloquante pour la finalisation technique locale"
+      },
+      "smtpLocal": "SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD absents localement : 503 MAIL_NOT_CONFIGURED. Limite de recette locale, aucun envoi réel.",
+      "smtpProduction": "Non vérifiable sans accès aux variables d'environnement de production ni test d'envoi autorisé. À contrôler avant mise en ligne."
+    },
+    "voissy": {
+      "statut": "Ajoutée au dépôt et à l'inventaire local uniquement",
+      "mode": "none",
+      "active": true,
+      "slug": "voissy"
+    },
+    "validationsFinancieresUtilisateur": {
+      "offresManuelles": 9,
+      "montantsFixes": 81,
+      "bloquantPourFinalisationTechnique": false,
+      "listeOffresManuelles": "docs/audits/offres-manuelles-a-valider.csv",
+      "listeMontantsFixes": "docs/audits/montants-fixes-a-valider.csv"
+    }
+  },
+  "sourceDeVerite": {
+    "production": "KV (admin:offer-overrides, admin:boosted-campaign) — inaccessible depuis cet environnement",
+    "refonteLocale": "Dépôt Git (data/reversal-config.json + lib/reversalPolicy.ts + lib/reversal.ts), appliqué à getManagedOffers()",
+    "regle": "Ne pas déployer les données locales obsolètes en remplacement des données de production. Après export/validation du KV, fusionner manuellement : conserver les conditions et primes partenaires de production, appliquer la politique 15 % / 30 % de reversement, puis réimporter dans le KV.",
+    "donneesNonEcrasees": "Aucune écriture KV n'a été effectuée. Les conditions, primes partenaires et libellés spécifiques de production sont documentés ci-dessous sans être modifiés."
+  },
+  "ecarts": [
+    {
+      "slug": "assurancevie-com",
+      "nom": "assurancevie.com",
+      "champs": [
+        "partnerReward"
+      ],
+      "production": {
+        "name": "assurancevie.com",
+        "parrainioReward": "50 €",
+        "partnerReward": "50€ offerts",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "assurancevie.com",
+        "parrainioReward": "50 €",
+        "partnerReward": "50 € offerts",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "commission",
+        "statut": "manual-review",
+        "reversementStandard": "15 % de la commission Parrainio",
+        "reversementAfficheCampagne": "Jusqu'à 30 % de la commission Parrainio",
+        "primePartenaire": "50 € offerts",
+        "boost": true
+      },
+      "analyse": "Écart typographique uniquement : « 50€ offerts » (production) vs « 50 € offerts » (dépôt). Aucun écart de fond.",
+      "decision": "Conserver la formulation du dépôt (« 50 € offerts ») ; la valeur production est équivalente.",
+      "actionAvantMiseEnProduction": "Aucune action métier. Le libellé de reversement passe à « Jusqu'à 30 % de la commission Parrainio » (boost) / « 15 % de la commission Parrainio » (standard), sans montant en euros.",
+      "valeurLocale": "15 % de la commission Parrainio (boost : Jusqu'à 30 % de la commission Parrainio) ; prime : 50 € offerts — avant refonte : 50 € / 50 € offerts",
+      "valeurProduction": "Reversement : 50 € ; prime : 50€ offerts",
+      "valeurProposee": "Override KV : « 15 % de la commission Parrainio » (le 30 % est porté par la campagne) ; campagne : « Jusqu'à 30 % de la commission Parrainio » ; prime « 50 € offerts » inchangée ; commission à valider.",
+      "origineDifference": "Écart typographique uniquement : « 50€ offerts » (production) vs « 50 € offerts » (dépôt). Aucun écart de fond.",
+      "actionNecessaire": "Aucune action métier. Le libellé de reversement passe à « Jusqu'à 30 % de la commission Parrainio » (boost) / « 15 % de la commission Parrainio » (standard), sans montant en euros."
+    },
+    {
+      "slug": "boursobank",
+      "nom": "BoursoBank",
+      "champs": [
+        "parrainioReward",
+        "partnerReward"
+      ],
+      "production": {
+        "name": "BoursoBank",
+        "parrainioReward": "20 €",
+        "partnerReward": "Jusqu'à 180€",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "BoursoBank",
+        "parrainioReward": "75 €",
+        "partnerReward": "Jusqu'à 300 €",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "commission",
+        "statut": "manual-review",
+        "reversementStandard": "15 % de la commission Parrainio",
+        "reversementAfficheCampagne": "Jusqu'à 30 % de la commission Parrainio",
+        "primePartenaire": "Jusqu'à 300 €",
+        "boost": true
+      },
+      "analyse": "Double écart : production 20 € / Jusqu'à 180 € contre dépôt 75 € / Jusqu'à 300 €. La production est la donnée la plus récente (KV prioritaire) ; le dépôt ne doit pas l'écraser. Aucune commission partenaire n'est stockée.",
+      "decision": "Ne pas déployer les montants du dépôt en remplacement de la production. Après refonte, le reversement est exprimé en pourcentage (« Jusqu'à 30 % de la commission Parrainio » en boost, « 15 % de la commission Parrainio » en standard) sans montant inventé, ce qui neutralise la divergence de montants de reversement.",
+      "actionAvantMiseEnProduction": "Validation manuelle obligatoire avant migration KV : arbitrer la prime partenaire (180 € en prod vs 300 € en dépôt), retrouver la commission réellement perçue, puis mettre à jour le KV (override + campagne boostée) et le dépôt avec la même valeur.",
+      "valeurLocale": "15 % de la commission Parrainio (boost : Jusqu'à 30 % de la commission Parrainio) ; prime : Jusqu'à 300 € — avant refonte : 75 € / Jusqu'à 300 €",
+      "valeurProduction": "Reversement : 20 € ; prime : Jusqu'à 180€",
+      "valeurProposee": "Override KV : « 15 % de la commission Parrainio » (le 30 % est porté par la campagne) ; campagne : « Jusqu'à 30 % de la commission Parrainio » ; conserver la prime de production (180 €) et ne pas réimporter 300 € ; commission à valider.",
+      "origineDifference": "Double écart : production 20 € / Jusqu'à 180 € contre dépôt 75 € / Jusqu'à 300 €. La production est la donnée la plus récente (KV prioritaire) ; le dépôt ne doit pas l'écraser. Aucune commission partenaire n'est stockée.",
+      "actionNecessaire": "Validation manuelle obligatoire avant migration KV : arbitrer la prime partenaire (180 € en prod vs 300 € en dépôt), retrouver la commission réellement perçue, puis mettre à jour le KV (override + campagne boostée) et le dépôt avec la même valeur."
+    },
+    {
+      "slug": "enky",
+      "nom": "Enky",
+      "champs": [
+        "parrainioReward"
+      ],
+      "production": {
+        "name": "Enky",
+        "parrainioReward": "25 €",
+        "partnerReward": "Jusqu'à 300€ offerts en fonction du montant de l'investissement",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "Enky",
+        "parrainioReward": "50 € (500 € investis) / 100 € (5 000 € investis)",
+        "partnerReward": "Jusqu'à 300€ offerts en fonction du montant de l'investissement",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "fixed",
+        "statut": "legacy-fixed",
+        "reversementStandard": "50 € (500 € investis) / 100 € (5 000 € investis)",
+        "reversementAfficheCampagne": "50 € (500 € investis) / 100 € (5 000 € investis)",
+        "primePartenaire": "Jusqu'à 300€ offerts en fonction du montant de l'investissement",
+        "boost": false
+      },
+      "analyse": "Montant fixe divergent : production 25 € contre dépôt « 50 € (500 € investis) / 100 € (5 000 € investis) ». Aucune commission partenaire n'est stockée pour convertir au taux standard.",
+      "decision": "Ne pas écraser la production. L'offre reste en exception montant fixe (mode fixed, legacy-fixed), libellé du dépôt conservé.",
+      "actionAvantMiseEnProduction": "Arbitrage manuel du montant fixe avant migration KV (25 € en prod vs 50/100 € en dépôt) ; ne pas convertir en pourcentage sans commission vérifiée.",
+      "valeurLocale": "50 € (500 € investis) / 100 € (5 000 € investis) (montant fixe, non validé) ; prime : Jusqu'à 300€ offerts en fonction du montant de l'investissement — avant refonte : 50 € (500 € investis) / 100 € (5 000 € investis) / Jusqu'à 300€ offerts en fonction du montant de l'investissement",
+      "valeurProduction": "Reversement : 25 € ; prime : Jusqu'à 300€ offerts en fonction du montant de l'investissement",
+      "valeurProposee": "Montant fixe conservé provisoirement (50 € / 100 €, non validé — commission inconnue) ; ne pas écraser la production (25 €) avant arbitrage.",
+      "origineDifference": "Montant fixe divergent : production 25 € contre dépôt « 50 € (500 € investis) / 100 € (5 000 € investis) ». Aucune commission partenaire n'est stockée pour convertir au taux standard.",
+      "actionNecessaire": "Arbitrage manuel du montant fixe avant migration KV (25 € en prod vs 50/100 € en dépôt) ; ne pas convertir en pourcentage sans commission vérifiée."
+    },
+    {
+      "slug": "kast",
+      "nom": "KAST",
+      "champs": [
+        "parrainioReward",
+        "partnerReward"
+      ],
+      "production": {
+        "name": "KAST",
+        "parrainioReward": "Jusqu'à 62€",
+        "partnerReward": "Jusqu'à environ 373 € de paliers",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "KAST",
+        "parrainioReward": "Jusqu'à environ 111 € (50 % de la commission Parrainio après conversion en euros, aucun palier implicite)",
+        "partnerReward": "Jusqu'à environ 373 € de paliers KAST (approximatif, paliers en dollars validés manuellement)",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "commission",
+        "statut": "manual-review",
+        "reversementStandard": "15 % de la commission Parrainio",
+        "reversementAfficheCampagne": "15 % de la commission Parrainio",
+        "primePartenaire": "Jusqu'à environ 373 € de paliers KAST (approximatif, paliers en dollars validés manuellement)",
+        "boost": false
+      },
+      "analyse": "Le dépôt affiche « Jusqu'à environ 111 € (50 % de la commission Parrainio) », la production affiche 62 € en carte/title mais son corps de fiche mentionne « environ 111 € (50 %) ». Deux bases incompatibles : ≈ 222 € (111 € / 50 %, soit 33,30 € à 15 %) ou ≈ 124 € (62 € / 50 %, soit 18,60 € à 15 %).",
+      "decision": "Montant non publiable tant que la commission n'est pas confirmée : KAST passe en validation manuelle (mode commission, statut manual-review, aucun montant en euros). Libellé standard « 15 % de la commission Parrainio » ; boost « Jusqu'à 30 % de la commission Parrainio ».",
+      "actionAvantMiseEnProduction": "Confirmer la commission réelle (222 € vs 124 €) avant migration KV et publication ; corriger le KV qui contient 62 € ; si la base est confirmée, le libellé pourra être chiffré (33,30 € ou 18,60 €) via data/reversal-config.json.",
+      "valeurLocale": "15 % de la commission Parrainio ; prime : Jusqu'à environ 373 € de paliers KAST (approximatif, paliers en dollars validés manuellement) — avant refonte : Jusqu'à environ 111 € (50 % de la commission Parrainio après conversion en euros, aucun palier implicite) / Jusqu'à environ 373 € de paliers KAST (approximatif, paliers en dollars validés manuellement)",
+      "valeurProduction": "Reversement : Jusqu'à 62€ ; prime : Jusqu'à environ 373 € de paliers",
+      "valeurProposee": "Override KV : « 15 % de la commission Parrainio » ; prime de production (≈ 373 € de paliers) conservée ; aucun montant avant confirmation de la commission (222 € ou 124 €).",
+      "origineDifference": "Le dépôt affiche « Jusqu'à environ 111 € (50 % de la commission Parrainio) », la production affiche 62 € en carte/title mais son corps de fiche mentionne « environ 111 € (50 %) ». Deux bases incompatibles : ≈ 222 € (111 € / 50 %, soit 33,30 € à 15 %) ou ≈ 124 € (62 € / 50 %, soit 18,60 € à 15 %).",
+      "actionNecessaire": "Confirmer la commission réelle (222 € vs 124 €) avant migration KV et publication ; corriger le KV qui contient 62 € ; si la base est confirmée, le libellé pourra être chiffré (33,30 € ou 18,60 €) via data/reversal-config.json."
+    },
+    {
+      "slug": "n26",
+      "nom": "N26",
+      "champs": [
+        "partnerReward"
+      ],
+      "production": {
+        "name": "N26",
+        "parrainioReward": "12,50 €",
+        "partnerReward": "0 €",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "N26",
+        "parrainioReward": "12,50 €",
+        "partnerReward": "Aucun avantage filleul",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "commission",
+        "statut": "manual-review",
+        "reversementStandard": "15 % de la commission Parrainio",
+        "reversementAfficheCampagne": "Jusqu'à 30 % de la commission Parrainio",
+        "primePartenaire": "Aucun avantage filleul",
+        "boost": true
+      },
+      "analyse": "Montants divergents : production 12,50 € (campagne 50 %), dépôt 12,50 € en campagne mais 6,25 € en base et 0,25 € dans le texte de fiche. Prime partenaire : « 0 € » en production vs « Aucun avantage filleul » dans le dépôt.",
+      "decision": "Ne pas écraser la production. Libellé en pourcentage sans montant : « Jusqu'à 30 % de la commission Parrainio » (boost) / « 15 % de la commission Parrainio » (standard), statut validation manuelle (revue 31/12/2026). La formulation « Aucun avantage filleul » du dépôt est conservée.",
+      "actionAvantMiseEnProduction": "Validation manuelle de la commission partenaire avant migration KV ; aligner prime partenaire et libellé de reversement entre KV et dépôt.",
+      "valeurLocale": "15 % de la commission Parrainio (boost : Jusqu'à 30 % de la commission Parrainio) ; prime : Aucun avantage filleul — avant refonte : 12,50 € / Aucun avantage filleul",
+      "valeurProduction": "Reversement : 12,50 € ; prime : 0 €",
+      "valeurProposee": "Override KV : « 15 % de la commission Parrainio » ; campagne : « Jusqu'à 30 % de la commission Parrainio » ; prime de production conservée ; arbitrage formulation/commission.",
+      "origineDifference": "Montants divergents : production 12,50 € (campagne 50 %), dépôt 12,50 € en campagne mais 6,25 € en base et 0,25 € dans le texte de fiche. Prime partenaire : « 0 € » en production vs « Aucun avantage filleul » dans le dépôt.",
+      "actionNecessaire": "Validation manuelle de la commission partenaire avant migration KV ; aligner prime partenaire et libellé de reversement entre KV et dépôt."
+    },
+    {
+      "slug": "splint-invest",
+      "nom": "Splint Invest",
+      "champs": [
+        "parrainioReward"
+      ],
+      "production": {
+        "name": "Splint Invest",
+        "parrainioReward": "7,5 €",
+        "partnerReward": "50 € directement",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "Splint Invest",
+        "parrainioReward": "10 €",
+        "partnerReward": "50 € directement",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "fixed",
+        "statut": "legacy-fixed",
+        "reversementStandard": "10 €",
+        "reversementAfficheCampagne": "10 €",
+        "primePartenaire": "50 € directement",
+        "boost": false
+      },
+      "analyse": "Montant fixe divergent : production 7,5 € contre dépôt 10 €. Aucune commission partenaire n'est stockée.",
+      "decision": "Ne pas écraser la production. Exception montant fixe conservée avec le libellé du dépôt.",
+      "actionAvantMiseEnProduction": "Arbitrage manuel du montant fixe avant migration KV.",
+      "valeurLocale": "10 € (montant fixe, non validé) ; prime : 50 € directement — avant refonte : 10 € / 50 € directement",
+      "valeurProduction": "Reversement : 7,5 € ; prime : 50 € directement",
+      "valeurProposee": "Montant fixe conservé provisoirement (10 €, non validé — commission inconnue) ; ne pas écraser la production (7,5 €) avant arbitrage.",
+      "origineDifference": "Montant fixe divergent : production 7,5 € contre dépôt 10 €. Aucune commission partenaire n'est stockée.",
+      "actionNecessaire": "Arbitrage manuel du montant fixe avant migration KV."
+    },
+    {
+      "slug": "totalenergies",
+      "nom": "TotalEnergies",
+      "champs": [
+        "parrainioReward"
+      ],
+      "production": {
+        "name": "TotalEnergies",
+        "parrainioReward": "0 €",
+        "partnerReward": "20 €",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "TotalEnergies",
+        "parrainioReward": "12,50 €",
+        "partnerReward": "20 €",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "fixed",
+        "statut": "legacy-fixed",
+        "reversementStandard": "12,50 €",
+        "reversementAfficheCampagne": "12,50 €",
+        "primePartenaire": "20 €",
+        "boost": false
+      },
+      "analyse": "Montant fixe divergent : production 0 € contre dépôt 12,50 €. Aucune commission partenaire n'est stockée.",
+      "decision": "Ne pas écraser la production. Exception montant fixe conservée avec le libellé du dépôt.",
+      "actionAvantMiseEnProduction": "Arbitrage manuel du montant fixe avant migration KV (vérifier si 0 € signifie l'absence de reversement en production).",
+      "valeurLocale": "12,50 € (montant fixe, non validé) ; prime : 20 € — avant refonte : 12,50 € / 20 €",
+      "valeurProduction": "Reversement : 0 € ; prime : 20 €",
+      "valeurProposee": "Montant fixe conservé provisoirement (12,50 €, non validé — commission inconnue) ; vérifier si la production « 0 € » signifie absence de reversement avant tout choix.",
+      "origineDifference": "Montant fixe divergent : production 0 € contre dépôt 12,50 €. Aucune commission partenaire n'est stockée.",
+      "actionNecessaire": "Arbitrage manuel du montant fixe avant migration KV (vérifier si 0 € signifie l'absence de reversement en production)."
+    },
+    {
+      "slug": "trade-republic",
+      "nom": "Trade Republic",
+      "champs": [
+        "partnerReward"
+      ],
+      "production": {
+        "name": "Trade Republic",
+        "parrainioReward": "2,50 €",
+        "partnerReward": "10 €",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "Trade Republic",
+        "parrainioReward": "2,50 €",
+        "partnerReward": "10 € en action",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "fixed",
+        "statut": "legacy-fixed",
+        "reversementStandard": "2,50 €",
+        "reversementAfficheCampagne": "2,50 €",
+        "primePartenaire": "10 € en action",
+        "boost": false
+      },
+      "analyse": "Écart de formulation de la prime partenaire : « 10 € » (production) vs « 10 € en action » (dépôt). Le libellé de reversement (2,50 € fixe) est identique.",
+      "decision": "Conserver la formulation plus précise du dépôt (« 10 € en action ») ; aucun impact sur le reversement.",
+      "actionAvantMiseEnProduction": "Vérifier la formulation exacte de la prime partenaire dans le KV avant migration.",
+      "valeurLocale": "2,50 € (montant fixe, non validé) ; prime : 10 € en action — avant refonte : 2,50 € / 10 € en action",
+      "valeurProduction": "Reversement : 2,50 € ; prime : 10 €",
+      "valeurProposee": "Reversement : 2,50 € (inchangé, non validé — commission inconnue) ; prime : conserver « 10 € en action » après vérification du KV.",
+      "origineDifference": "Écart de formulation de la prime partenaire : « 10 € » (production) vs « 10 € en action » (dépôt). Le libellé de reversement (2,50 € fixe) est identique.",
+      "actionNecessaire": "Vérifier la formulation exacte de la prime partenaire dans le KV avant migration."
+    },
+    {
+      "slug": "xtb",
+      "nom": "XTB",
+      "champs": [
+        "parrainioReward",
+        "partnerReward"
+      ],
+      "production": {
+        "name": "XTB",
+        "parrainioReward": "5 €",
+        "partnerReward": "30 €",
+        "status": "active"
+      },
+      "depotAvantRefonte": {
+        "name": "XTB",
+        "parrainioReward": "8€",
+        "partnerReward": "33€",
+        "status": "active"
+      },
+      "depotApresRefonte": {
+        "mode": "fixed",
+        "statut": "legacy-fixed",
+        "reversementStandard": "8€",
+        "reversementAfficheCampagne": "8€",
+        "primePartenaire": "33€",
+        "boost": false
+      },
+      "analyse": "Montants divergents : production 5 € / prime 30 € contre dépôt 8 € / prime 33 €. Aucune commission partenaire n'est stockée.",
+      "decision": "Ne pas écraser la production. Exception montant fixe conservée avec le libellé du dépôt.",
+      "actionAvantMiseEnProduction": "Arbitrage manuel des montants fixe et prime partenaire avant migration KV.",
+      "valeurLocale": "8€ (montant fixe, non validé) ; prime : 33€ — avant refonte : 8€ / 33€",
+      "valeurProduction": "Reversement : 5 € ; prime : 30 €",
+      "valeurProposee": "Montant fixe conservé provisoirement (8 €, non validé — commission inconnue) ; prime 33 € à ne pas réimporter avant arbitrage.",
+      "origineDifference": "Montants divergents : production 5 € / prime 30 € contre dépôt 8 € / prime 33 €. Aucune commission partenaire n'est stockée.",
+      "actionNecessaire": "Arbitrage manuel des montants fixe et prime partenaire avant migration KV."
+    }
+  ],
+  "migration": {
+    "etat": "Non exécutée — en attente d'un export/accès KV autorisé (hors périmètre de la finalisation locale) ; aucune écriture en production.",
+    "etapesAvantMiseEnProduction": [
+      "Exporter admin:offer-overrides et admin:boosted-campaign depuis le KV de production et les archiver.",
+      "Comparer l'export avec les 9 écarts listés ci-dessous et arbitrer chaque ligne (notamment BoursoBank, KAST, N26, Enky, Splint Invest, TotalEnergies, XTB).",
+      "Appliquer aux overrides de production le libellé « 15 % de la commission Parrainio » pour les 18 offres commission (le 30 % des 5 offres boostées est porté par la campagne admin:boosted-campaign) sans écraser les conditions et primes partenaires plus récentes.",
+      "Mettre à jour admin:boosted-campaign : headline « Jusqu'à 30 % de notre commission reversée », libellés « Jusqu'à 30 % de la commission Parrainio » pour les 5 offres boostées, regularRewards « 15 % de la commission Parrainio ».",
+      "Relancer les tests (npm run test:reversal) et le build, puis contrôler les pages clés après migration.",
+      "Valider les 9 offres en validation manuelle (Bricks, La Première Brique, Bitpanda, KAST, BoursoBank, Kraken, N26, eToro, assurancevie.com) avant publication.",
+      "Documenter la commission des 81 montants fixes (ou acter explicitement leur maintien comme exceptions historiques) : aucun n'est validé au titre du 15 % / 30 % faute de commission stockée.",
+      "Confirmer en production la présence des variables SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD et autoriser un test d'envoi réel avant mise en ligne."
+    ]
+  },
+  "accesKvNecessaire": {
+    "etatLocal": "Indisponible : ni export KV, ni variables d'environnement, ni fichier .env dans l'espace de travail.",
+    "variablesEnvironnement": [
+      "ALERTS_KV_REST_API_URL",
+      "ALERTS_KV_REST_API_TOKEN"
+    ],
+    "clesAExporter": [
+      "admin:offer-overrides",
+      "admin:boosted-campaign"
+    ],
+    "commandesExportSouhaitees": [
+      "GET admin:offer-overrides (JSON complet, archive horodatée)",
+      "GET admin:boosted-campaign (JSON complet, archive horodatée)"
+    ],
+    "sourceDeVerite": "KV REST de production (Upstash) via lib/adminKv.ts ; le dépôt n'est qu'un repli local.",
+    "mockNonUtilisable": "artifacts/fix/kv-valid.json (15/12/2026) est un mock de test, pas une donnée de production."
+  },
+  "phase2D": {
+    "date": "2026-12-22",
+    "statut": "Préparation de production terminée localement — aucune autorisation de déploiement, aucune écriture KV",
+    "accesKv": {
+      "variablesPresentes": false,
+      "variables": [
+        "ALERTS_KV_REST_API_URL",
+        "ALERTS_KV_REST_API_TOKEN"
+      ],
+      "fichiersEnv": 0,
+      "contournement": false,
+      "conclusion": "Accès KV absent : aucun export réel, aucune lecture ni écriture KV ; le mock artifacts/fix/kv-valid.json n'est pas utilisé."
+    },
+    "outilFusion": {
+      "script": "scripts/preparer-fusion-kv.mjs",
+      "mode": "dry-run sans réseau, sans secret, sortie uniquement dans un dossier dédié",
+      "tests": "tests/kv-merge-proposal.test.mjs (5/5)",
+      "regles": "Override admin:offer-overrides : parrainioReward → « 15 % de la commission Parrainio » pour les 18 offres commission ; campagne admin:boosted-campaign : offers.*.parrainioReward → « Jusqu'à 30 % de la commission Parrainio » pour les 5 boostées, regularRewards.*.parrainioReward → « 15 % de la commission Parrainio ». Conditions et primes partenaires de production conservées ; montants fixes et offres sans reversement jamais modifiés automatiquement."
+    },
+    "validationFinanciere": {
+      "interface": "docs/audits/validation-financiere.html",
+      "fichier": "docs/audits/validation-financiere-a-remplir.csv",
+      "generateur": "scripts/generer-validation-financiere.mjs",
+      "lignes": 90,
+      "montantsFixes": 81,
+      "offresManuelles": 9,
+      "boostees": 5,
+      "valeursParDefaut": "À valider — montants actuels conservés, aucune écriture automatique"
+    },
+    "smtp": {
+      "variables": [
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_USER",
+        "SMTP_PASSWORD"
+      ],
+      "destinataire": "parrainage@parrainio.fr (constante PARRAINIO_CONTACT_EMAIL)",
+      "local": "Absent : 503 MAIL_NOT_CONFIGURED",
+      "production": "Inconnu — à vérifier dans Vercel (noms uniquement, sans afficher les valeurs)",
+      "testsSimules": {
+        "rapport": "docs/audits/sources/verification-smtp-locale-2026-12-22.json",
+        "resultat": "5/5 scénarios conformes (configuration absente, envoi accepté, destinataire refusé, authentification refusée, connexion impossible)",
+        "envoiReel": false
+      },
+      "codesErreur": [
+        "MAIL_NOT_CONFIGURED (503)",
+        "MAIL_RECIPIENT_REJECTED (502)",
+        "MAIL_AUTH_FAILED (502)",
+        "MAIL_CONNECTION_FAILED (502)",
+        "MAIL_SEND_FAILED (502)"
+      ]
+    },
+    "sauvegarde": "sauvegardes/phase2c-2026-12-22/ (archive worktree + patch + manifeste SHA256 ; artifacts/ exclu)",
+    "plan": "docs/audits/plan-mise-en-production-reversements.md",
+    "controlesSite": "docs/audits/sources/verification-site-phase2d-2026-12-22.json",
+    "ecritureKv": false,
+    "ecritureFinance": false,
+    "envoiEmailReel": false,
+    "commit": false,
+    "push": false,
+    "deploiement": false
+  },
+  "phase2E": {
+    "date": "2026-12-23",
+    "statut": "Prêt pour validation finale et déploiement, sous réserve des validations et actions personnelles de l'utilisateur — aucune opération de production",
+    "git": {
+      "branche": "freebuff/737626847a2b3aa6a6fbc5f5",
+      "head": "9588b35dd62376d2b1bdea66a343ed1d53b8644b",
+      "fichiersSuivisModifies": 67,
+      "fichiersSuivisSupprimes": 6,
+      "fichiersNonSuivis": 15,
+      "indexes": 0,
+      "commits": 0,
+      "push": false,
+      "sauvegarde": "sauvegardes/phase2d-2026-12-23/ — phase2d-worktree.tar.gz (1581 fichiers, 59 Mo), phase2d-suivi.patch, MANIFESTE.txt ; archive SHA256 2dc403c5453e0c353671a5f442b615de7fb9a7631d9368e41e9d2566eb3d5d1a, patch SHA256 c4f4e8aee2734c3ab45f16c6467c44e8ff9a70ba378575157b3f8a006ed7210a",
+      "artifacts": "507 fichiers préexistants intacts, ignorés par Git ; sauvegardes/ et exports-kv-*/ ignorés"
+    },
+    "accesKv": {
+      "variablesPresentes": false,
+      "variables": [
+        "ALERTS_KV_REST_API_URL",
+        "ALERTS_KV_REST_API_TOKEN"
+      ],
+      "fichiersEnv": 0,
+      "cliVercel": false,
+      "dossierVercel": false,
+      "apiVercelSansJeton": "403 (joignable, aucun jeton)",
+      "contournement": false,
+      "conclusion": "Accès KV toujours absent : aucune lecture ni écriture ; guide concret d'export au §B.2 du plan de mise en production ; outil de fusion testé sur copies uniquement."
+    },
+    "outilFusion": {
+      "script": "scripts/preparer-fusion-kv.mjs",
+      "mode": "dry-run strict sans réseau ni secret ; sortie confinée à --sortie (refus data/, .git/, .next/)",
+      "tests": "tests/kv-merge-proposal.test.mjs (5/5) + essai sur copies /tmp/kv-phase2e",
+      "essaiCopies": "5 overrides commission → 15 % (assurancevie-com, boursobank, kast, n26, sumeria) ; campagne alignée (headline 30 %, 5 offres 30 %, 5 regularRewards 15 %) ; 6 montants fixes conservés (bnp, enky, splint-invest, totalenergies, trade-republic, xtb) ; Voissy inchangée ; entrées non modifiées identiques (SHA) ; 9 écarts listés ; aucuneEcritureKv: true",
+      "ecritureKv": false
+    },
+    "priorite": {
+      "mecanisme": "resolveReversalLabel() dans lib/reversalPolicy.ts : commission → politique seule (override KV ignoré ; boost actif 30 %, sinon 15 %) ; fixed → valeur conservée (jamais boostée) ; none → 0 %",
+      "defautsCorriges": [
+        "app/comparatif/boursobank-vs-fortuneo/page.tsx : libellé public 30 % via getPublicOffer() au lieu du libellé brut de campagne KV",
+        "data/boostedCampaign.ts : boost limité aux offres commission (applyCampaignToOffer, saveBoostedSelection, saveBoostedCampaignConfig, syncBoostedOfferRewards)",
+        "priorité centralisée dans resolveReversalLabel()",
+        "date d'effet en dur supprimée",
+        "resolveReversalLabel() retourne null pour les offres none : aucun libellé résiduel KV ne peut être affiché",
+        "fuseau : décalage de Paris calculé à 00:00 heure locale (bornes des changements d heure 28/03/2027 et 31/10/2027 testées)",
+        "getBoostedCampaignConfig() normalise aussi offers.*.parrainioReward et regularRewards.*.parrainioReward à la lecture"
+      ],
+      "scenarios": "7 scénarios + plafond 30 % : classique 15 %, boostée active 30 %, boostée désactivée 15 %, non éligible 0 %, montant fixe conservé, override KV ignoré, ancien historique ; aucune combinaison > 30 %",
+      "tests": "npm run test:reversal 23/23",
+      "libellesCommissionConformes": "18/18 (audit site)"
+    },
+    "dateEffet": {
+      "mecanisme": "REVERSAL_POLICY_EFFECTIVE_DATE (AAAA-MM-JJ, 00:00 Europe/Paris), définie dans Vercel Production au déploiement",
+      "valeurLocale": null,
+      "comportementSansDate": "getReversalEffectiveDate() → null ; isUnderNewReversalPolicy() → false ; CGU « date d'effet à confirmer avant la mise en ligne » ; validation financière « à définir au déploiement »",
+      "valeurDeTest": "TEST_EFFECTIVE_DATE = 2027-01-15 (tests uniquement)",
+      "retroactivite": false,
+      "gardeFouDateFuture": "npm run preflight:production -- --strict refuse une date d'effet postérieure au jour du contrôle (heure de Paris) ; la date d'effet doit être le jour de la mise en ligne",
+      "fuseauxTestes": [
+        "2027-01-15 (hiver)",
+        "2027-03-28 (passage à l'heure d'été)",
+        "2027-10-31 (passage à l'heure d'hiver)"
+      ]
+    },
+    "validationFinanciere": {
+      "lignes": 90,
+      "montantsFixes": 81,
+      "offresManuelles": 9,
+      "boostees": 5,
+      "listeBoostees": [
+        "boursobank",
+        "kraken",
+        "n26",
+        "etoro",
+        "assurancevie-com"
+      ],
+      "testNavigateur": "90 lignes, 90 champs montant, 90 statuts, filtre boostées → 5, recherche KAST → 1, édition + localStorage, suggestions 15 %/30 %, export CSV 91 lignes (séparateur ;, BOM UTF-8), export JSON 90 lignes, reset → 90 À valider, 0 requête externe",
+      "ecritureAutomatique": false,
+      "montantsModifies": false,
+      "offresActives": true,
+      "fichiers": [
+        "docs/audits/validation-financiere.html",
+        "docs/audits/validation-financiere-a-remplir.csv"
+      ]
+    },
+    "smtp": {
+      "variables": [
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_USER",
+        "SMTP_PASSWORD"
+      ],
+      "local": "Absentes → 503 MAIL_NOT_CONFIGURED",
+      "production": "Inconnu — présence à vérifier dans Vercel (noms uniquement, aucune valeur)",
+      "destinataire": "parrainage@parrainio.fr (constante PARRAINIO_CONTACT_EMAIL)",
+      "codesErreur": [
+        "MAIL_NOT_CONFIGURED (503)",
+        "MAIL_RECIPIENT_REJECTED (502)",
+        "MAIL_AUTH_FAILED (502)",
+        "MAIL_CONNECTION_FAILED (502)",
+        "MAIL_SEND_FAILED (502)"
+      ],
+      "testSimule": "5/5 scénarios conformes, resultatGlobal: true (relancé le 23/12/2026 ; archive docs/audits/sources/verification-smtp-locale-2026-12-22.json)",
+      "envoiReel": false,
+      "testReelPrepare": "vers parrainage@parrainio.fr, à exécuter uniquement après autorisation explicite"
+    },
+    "auditSite": {
+      "archive": "docs/audits/sources/verification-site-phase2e-2026-12-23.json",
+      "resultatGlobal": true,
+      "erreurs": 0,
+      "offresActives": 263,
+      "offresTerminees": 2,
+      "offres200": 265,
+      "pagesCles200": 35,
+      "hubs": 12,
+      "sitemapUrls": 333,
+      "offresSitemapUniques": 265,
+      "libellesCommission": "18/18",
+      "formulairesSansReversement404": "164/164",
+      "formulairesManuels200": "9/9",
+      "visuels": "8/8",
+      "imagesLocalesTestees": "49/49 en 200 sur 10 pages clés",
+      "anciensTauxHorsPartenaires": 0,
+      "rechercheFiltresResponsive": "recherche voissy → 1 ; catégorie Banque & Finance → BoursoBank/N26 présents, Voissy absent ; 1440 px et 390 px sans débordement (/offres et hub)",
+      "voissy": "200, 5 liens affiliés, 2 CTA, referralCode null (aucun code promo par conception), aucun reversement, formulaire 404, SEO/catalogue/sitemap OK, 5/5 tests"
+    },
+    "tests": {
+      "tsc": "0 erreur",
+      "build": "succès (23/12/2026 07:24 UTC)",
+      "testReversal": "23/23 (dont date d'effet, bornes des changements d'heure 2027, priorité 7 scénarios, none sans libellé résiduel, plafond 30 %)",
+      "testKvMerge": "5/5",
+      "testSearch": "8/8",
+      "testVoissy": "5/5",
+      "testObservatoire": "40/40",
+      "observatoireExportCheck": "OK",
+      "eslintCible": "0 erreur",
+      "preflightNormal": "exit 0 (invariants locaux OK ; date/SMTP/KV absents signalés par noms)",
+      "preflightStrictLocal": "exit 1 attendu (date d'effet, SMTP, KV absents) ; date future refusée",
+      "preflightStrictCompletFactice": "exit 0 ; aucune valeur de secret affichée",
+      "smtpSimule": "5/5"
+    },
+    "verdict": "PRÊT POUR VALIDATION FINALE ET DÉPLOIEMENT, SOUS RÉSERVE DES VALIDATIONS ET ACTIONS PERSONNELLES DE L'UTILISATEUR — aucun blocage technique local",
+    "reserves": [
+      "Export, arbitrage des 9 écarts et synchronisation éventuelle du KV de production (accès absent localement)",
+      "Validation financière des 81 montants fixes et 9 offres manuelles par l'utilisateur",
+      "Contrôle de la présence des 4 variables SMTP en Production Vercel et test réel sur autorisation",
+      "Définition de REVERSAL_POLICY_EFFECTIVE_DATE dans Vercel Production au déploiement",
+      "Accord explicite de l'utilisateur pour commit, push et déploiement"
+    ],
+    "plan": "docs/audits/plan-mise-en-production-reversements.md",
+    "preflight": "docs/audits/preflight-production-phase2e.md",
+    "ecritureKv": false,
+    "ecritureFinance": false,
+    "envoiEmailReel": false,
+    "commit": false,
+    "push": false,
+    "deploiement": false
+  }
+}

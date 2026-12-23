@@ -4,7 +4,8 @@ import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
-import overridesJson from "@/data/offer-overrides.json";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
+import type { ManagedOffer } from "@/data/managedOffers";
 import {
   BASE_DELAI_LABEL,
   NATURE_REPRISE_LABEL,
@@ -42,14 +43,6 @@ export const metadata: Metadata = {
 // Les badges de campagne changent d'état sans attendre un nouveau déploiement.
 export const revalidate = 3600;
 
-type CatalogueSnapshot = {
-  partnerReward?: string;
-  parrainioReward?: string | null;
-  lastVerifiedAt?: string;
-  lastUpdated?: string;
-};
-
-const catalogueParSlug = overridesJson as Record<string, CatalogueSnapshot>;
 const stats = computeStats();
 const terrainStats = computeTerrainStats();
 const today = dateDuJourParis();
@@ -204,9 +197,14 @@ function TerrainDetails({ retour }: { retour: (typeof experienceTerrain.offres)[
   );
 }
 
-function OfficialOfferDetails({ offer }: { offer: (typeof observatoire.offres)[number] }) {
-  const catalogue = catalogueParSlug[offer.slug];
-  const catalogueDate = catalogue?.lastVerifiedAt ?? catalogue?.lastUpdated;
+function OfficialOfferDetails({
+  offer,
+  catalogue,
+}: {
+  offer: (typeof observatoire.offres)[number];
+  catalogue: ManagedOffer | undefined;
+}) {
+  const catalogueDate = catalogue?.lastVerifiedAt ?? catalogue?.lastUpdated ?? undefined;
   const noClawbackPublished = offer.reprise.nature === "aucune_publication";
 
   return (
@@ -317,12 +315,12 @@ function OfficialOfferDetails({ offer }: { offer: (typeof observatoire.offres)[n
           </details>
 
           <div className={styles.cataloguePanel}>
-            <h4>Instantané du catalogue Parrainio versionné</h4>
-            <p><strong>Prime partenaire :</strong> {catalogue?.partnerReward ?? "Non renseignée dans l’override versionné."}</p>
-            <p><strong>Reversement Parrainio :</strong> {catalogue?.parrainioReward ?? "Non renseigné dans l’override versionné."}</p>
+            <h4>Instantané du catalogue Parrainio (valeur effective)</h4>
+            <p><strong>Prime partenaire :</strong> {catalogue?.partnerReward ?? "Non renseignée dans le catalogue."}</p>
+            <p><strong>Reversement Parrainio :</strong> {catalogue?.parrainioReward ?? "Aucun reversement"}</p>
             <p className={styles.secondaryText}>
-              Fichier <code>data/offer-overrides.json</code>{catalogueDate ? ` · vérification indiquée : ${catalogueDate}` : " · date de vérification absente"}.
-              Cet instantané Git peut différer de la fiche actuellement servie si une valeur a été modifiée dans l’administration.
+              Valeur effective publiée : administration prioritaire, puis campagne et politique Parrainio, puis catalogue versionné{catalogueDate ? ` · vérification indiquée : ${catalogueDate}` : ""}.
+              Elle est relue à chaque sauvegarde administrative et peut différer du fichier <code>data/offer-overrides.json</code>.
             </p>
           </div>
         </div>
@@ -355,7 +353,11 @@ function TerrainOnlyDetails({ retour }: { retour: (typeof experienceTerrain.offr
   );
 }
 
-export default function ObservatoireConditionsPrimePage() {
+export default async function ObservatoireConditionsPrimePage() {
+  // Source effective unique : les montants du catalogue suivent l'administration
+  // (sinon la page resterait figée sur l'ancien fichier d'overrides local).
+  const publicOffers = await getEffectivePublicOffers();
+  const catalogueBySlug = new Map(publicOffers.map((offer) => [offer.slug, offer]));
   return (
     <main className={styles.page}>
       <PublicHeaderServer active="how" />
@@ -441,7 +443,13 @@ export default function ObservatoireConditionsPrimePage() {
             Les campagnes datées peuvent expirer : vérifiez le règlement affiché par le partenaire avant de souscrire.
           </p>
           <div className={styles.offerDetailList}>
-            {observatoire.offres.map((offer) => <OfficialOfferDetails key={offer.slug} offer={offer} />)}
+            {observatoire.offres.map((offer) => (
+              <OfficialOfferDetails
+                catalogue={catalogueBySlug.get(offer.slug)}
+                key={offer.slug}
+                offer={offer}
+              />
+            ))}
           </div>
         </div>
       </section>

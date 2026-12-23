@@ -239,7 +239,15 @@ export type ReversalOfferConfig = {
   reviewBy?: string;
 };
 
-function rateFor(config: ReversalOfferConfig, boosted: boolean): number {
+function rateFor(config: ReversalOfferConfig, boosted: boolean, rate?: number): number {
+  if (rate !== undefined) {
+    if (!isValidReversalRate(rate)) {
+      throw new Error(
+        `Taux de reversement ${rate} hors politique : plafond ${formatRate(REVERSAL_POLICY.boostedMaxRate)}.`,
+      );
+    }
+    return rate;
+  }
   return boosted ? getBoostedRate() : getStandardRate();
 }
 
@@ -252,19 +260,22 @@ function tieredAmounts(tiers: number[], rate: number): string[] {
  * configuration et de la politique. `boosted` applique le taux boosté plafonné
  * à 30 % (le libellé passe alors par « Jusqu'à … »).
  */
-export function buildReversalLabel(config: ReversalOfferConfig, options: { boosted?: boolean } = {}): string | null {
+export function buildReversalLabel(
+  config: ReversalOfferConfig,
+  options: { boosted?: boolean; rate?: number } = {},
+): string | null {
   if (config.mode === "none" || config.kind === "none") return null;
   if (config.mode === "fixed" || config.kind === "fixed") return config.fixedLabel ?? null;
 
   const boosted = Boolean(options.boosted);
-  const rate = rateFor(config, boosted);
+  const rate = rateFor(config, boosted, options.rate);
   const pct = formatRate(rate);
   const commission = config.commission;
 
   switch (config.kind) {
     case "pending":
       return boosted
-        ? `Jusqu'à ${formatRate(getBoostedRate())} de la commission Parrainio`
+        ? `Jusqu'à ${pct} de la commission Parrainio`
         : `${pct} de la commission Parrainio`;
     case "kast": {
       if (!commission?.max) throw new Error("Commission KAST manquante.");

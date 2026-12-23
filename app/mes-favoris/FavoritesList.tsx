@@ -14,6 +14,7 @@ import styles from "./page.module.css";
 export default function FavoritesList() {
   const [hydrated, setHydrated] = useState(false);
   const [slugs, setSlugs] = useState<string[]>([]);
+  const [liveRewards, setLiveRewards] = useState<Record<string, { name?: string; categoryGroup?: string; partnerReward: string | null; parrainioReward: string | null; color?: string; logo?: string | null; logoLetter?: string }>>({});
 
   useEffect(() => {
     const sync = () => setSlugs(initFavorites().filter((slug) => isFavorite(slug)));
@@ -22,8 +23,57 @@ export default function FavoritesList() {
     return subscribeFavorites(sync);
   }, []);
 
+  // Montants effectifs relus à la demande (jamais un ancien montant statique).
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/public-offers", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { offers?: Array<{ slug: string; name?: string; categoryGroup?: string; partnerReward?: string | null; parrainioReward?: string | null; color?: string; logo?: string | null; logoLetter?: string }> } | null) => {
+        if (cancelled || !Array.isArray(data?.offers)) return;
+        setLiveRewards(
+          Object.fromEntries(
+            data.offers
+              .filter((offer) => Boolean(offer?.slug))
+              .map((offer) => [
+                offer.slug,
+                {
+                  name: offer.name,
+                  categoryGroup: offer.categoryGroup,
+                  partnerReward: offer.partnerReward ?? null,
+                  parrainioReward: offer.parrainioReward ?? null,
+                  color: offer.color,
+                  logo: offer.logo ?? null,
+                  logoLetter: offer.logoLetter,
+                },
+              ]),
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const favorites = slugs
-    .map((slug) => offers.find((offer) => offer.slug === slug))
+    .map((slug) => {
+      const base = offers.find((offer) => offer.slug === slug);
+      if (!base) return undefined;
+      const live = liveRewards[slug];
+      return live
+        ? {
+            ...base,
+            ...live,
+            name: live.name || base.name,
+            categoryGroup: live.categoryGroup || base.categoryGroup,
+            color: live.color || base.color,
+            logoLetter: live.logoLetter || base.logoLetter,
+            /* null explicite = aucun reversement : ne jamais retomber sur le seed. */
+            partnerReward: live.partnerReward ?? "",
+            parrainioReward: live.parrainioReward,
+          }
+        : base;
+    })
     .filter((offer): offer is (typeof offers)[number] => Boolean(offer));
 
   if (!hydrated) {

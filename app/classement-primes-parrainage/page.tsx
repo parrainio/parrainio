@@ -6,8 +6,8 @@ import SiteFooter from "@/components/SiteFooter";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
-import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
-import { applyBoostedCampaign, getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import type { ManagedOffer } from "@/data/managedOffers";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
 import { getTotalBenefit, NON_PRIME_SLUGS } from "@/lib/offerFilters";
 import styles from "./page.module.css";
 import RankingTable, { type RankingRow } from "./RankingTable";
@@ -146,10 +146,9 @@ export default async function ClassementPrimesPage() {
   const others: ManagedOffer[] = [];
   const variables: ManagedOffer[] = [];
 
-  // Même source que les fiches : la campagne boostée (30 % max) s'applique
-  // aussi au classement pour éviter tout écart de montant ou de libellé.
-  const [baseOffers, campaign] = await Promise.all([getManagedOffers(), getActiveBoostedCampaign()]);
-  const rankingOffers = applyBoostedCampaign(baseOffers, campaign);
+  // Même source que les fiches : la source effective unique (admin > campagne
+  // > politique) évite tout écart de montant ou de libellé dans le classement.
+  const rankingOffers = await getEffectivePublicOffers();
 
   for (const offer of rankingOffers) {
     if (isExcludedFromRanking(offer)) continue;

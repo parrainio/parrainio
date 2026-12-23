@@ -1,4 +1,5 @@
-import { getManagedOffer, getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
+import type { ManagedOffer } from "@/data/managedOffers";
+import { getEffectivePublicOffer, getEffectivePublicOffers } from "@/lib/publicOffers";
 import { loadSignature, saveSignature, loadSignaturesBulk, type OfferSignatureRecord } from "./offerSignature";
 import { listActiveSubscribers } from "./alertSubscriptions";
 import { hashEmail, signAlertToken } from "./alertTokens";
@@ -188,9 +189,10 @@ export async function runOfferAlertCheck(options: {
   dryRun?: boolean;
 }): Promise<{ outcomes: OfferAlertOutcome[]; storageReady: boolean; smtpReady: boolean }> {
   const config = getAlertsConfig();
+  // Valeurs effectives : une alerte ne doit jamais citer un ancien montant.
   const targets = options.slug
-    ? [await getManagedOffer(options.slug)].filter(Boolean)
-    : await getManagedOffers();
+    ? [await getEffectivePublicOffer(options.slug)].filter((offer): offer is ManagedOffer => Boolean(offer))
+    : await getEffectivePublicOffers();
   const outcomes: OfferAlertOutcome[] = [];
 
   // B (P5.1) : lecture groupée des signatures (1 requête pipeline par tranche de 100).

@@ -237,7 +237,7 @@
         "primeObservee": "25 € après un achat de 30 €, jusqu'à 75 € liés à l'abonnement, 100 € au total selon la campagne",
         "reversementObserve": "Observation historique en pourcentage de la prime (non représentative de la politique actuelle : 15 % de la commission Parrainio, jusqu'à 30 % sur les offres boostées).",
         "concordance": "ecart",
-        "note": "La fiche affiche aujourd'hui 15 % de la commission Parrainio (jusqu'à 30 % sur les offres boostées) : les montants observés relèvent d'une autre campagne ou d'un autre parcours. À vérifier avant toute promesse."
+        "note": "La fiche affiche la valeur de reversement en vigueur pour cette offre : les montants observés relèvent d'une autre campagne ou d'un autre parcours. À vérifier avant toute promesse."
       }
     },
     {

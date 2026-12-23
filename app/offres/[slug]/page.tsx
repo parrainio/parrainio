@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import {
-  getOfferReferralUrl,
-  getFeaturedOffers,
-} from "@/data/offers";
+import { getOfferReferralUrl } from "@/data/offers";
 import { getPublicOffer, getPublicOffers } from "@/lib/publicOffers";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { applyVerifiedCorrections } from "@/lib/offerCorrections";
@@ -55,9 +52,12 @@ import OfferRewards from "@/components/OfferRewards";
 import OfferIllustration from "@/components/OfferIllustration";
 import { h1NamesParrainio, reversalPayerPending } from "@/lib/reversalSource";
 import { canRequestReverse } from "@/lib/reverseEligibility";
-import { getHelloBankPromotion, selectHelloBankParrainioReward } from "@/lib/helloBankPromotion";
+import { applyHelloBankReward, getHelloBankPromotion } from "@/lib/helloBankPromotion";
+import { harmonizeSeoProfile } from "@/lib/offerSeoRewrite";
 import ParrainioReverseRequest from "@/components/ParrainioReverseRequest";
 import OfferDelayNotice from "@/components/OfferDelayNotice";
+import { formatProductNames } from "@/lib/productNames";
+import { formatEuro } from "@/lib/reversalPolicy";
 import styles from "./page.module.css";
 
 // Les fiches sont rendues sur demande pour relire les overrides et recalculer
@@ -76,10 +76,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // Le title doit refléter exactement le montant affiché dans la fiche :
   // getPublicOffer applique la politique de reversement puis la campagne boostée,
   // et la promotion Hello bank! est appliquée ici comme dans le rendu.
-  const helloBankPromotion = slug === "hello-bank" ? getHelloBankPromotion(new Date()) : null;
-  const baseOffer = slug === "hello-bank"
-    ? { ...managedOffer, parrainioReward: selectHelloBankParrainioReward(new Date()) }
-    : managedOffer;
+  // La promotion Hello bank! n'écrase jamais une valeur enregistrée dans
+  // l'administration (applyHelloBankReward vérifie la source admin).
+  const baseOffer = applyHelloBankReward([managedOffer], new Date())[0];
   const offer = applyVerifiedCorrections(baseOffer);
   const seoRewrite = buildOfferSeoRewrite(offer);
 
@@ -145,10 +144,13 @@ export default async function OfferPage({
   }
 
   const campaign = await getActiveBoostedCampaign();
-  const helloBankPromotion = slug === "hello-bank" ? getHelloBankPromotion(new Date()) : null;
-  const baseOffer = slug === "hello-bank"
-    ? { ...managedOffer, parrainioReward: selectHelloBankParrainioReward(new Date()) }
-    : managedOffer;
+  // Promotion Hello bank! : uniquement si l'administration n'a pas fixé la
+  // valeur de reversement (sinon la valeur admin reste la référence).
+  const helloBankPromotion =
+    slug === "hello-bank" && managedOffer.reversalPresentation?.source !== "admin"
+      ? getHelloBankPromotion(new Date())
+      : null;
+  const baseOffer = applyHelloBankReward([managedOffer], new Date())[0];
   const offer = applyVerifiedCorrections(baseOffer);
   const observatoireOffre = observatoire.offres.find((entry) => entry.slug === offer.slug);
   // Les offres hors observatoire (crypto, courtage) n'ont pas de citation
@@ -184,7 +186,8 @@ export default async function OfferPage({
         url: offer.officialWebsiteUrl ?? verifiedOfficialDestination.url,
       }
     : null;
-  const relatedOffers = getRelatedOffers(offer, await getPublicOffers(), 3);
+  const publicOffers = await getPublicOffers();
+  const relatedOffers = getRelatedOffers(offer, publicOffers, 3);
   const categoryHub = getCategoryHubForGroup(offer.categoryGroup);
   // Fil d'Ariane (même pattern que hubs/blog/comparatifs) :
   // Accueil → Offres → [Catégorie de l'offre] → [Offre]. La catégorie vient des
@@ -210,11 +213,30 @@ export default async function OfferPage({
     })),
   };
   const featuredOfferSlugs = await getFeaturedOfferSlugsServer();
-  const featuredOffers = getFeaturedOffers(featuredOfferSlugs);
-  const seoProfile = adaptCampaignDeep(lot22Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot21Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot20Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot19Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot18Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot17Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot16Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot15Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot14Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot13Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot12Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot11Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot10Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot09Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot08Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot07Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot06Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot05Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot02Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(offerSeoProfiles[offer.slug], offer.slug);
+  // Mise en avant issue de la source effective (jamais des données seed).
+  const featuredOffers = featuredOfferSlugs
+    .map((featuredSlug) => publicOffers.find((candidate) => candidate.slug === featuredSlug))
+    .filter((candidate): candidate is (typeof publicOffers)[number] => candidate !== undefined);
+  const rawSeoProfile = adaptCampaignDeep(lot22Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot21Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot20Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot19Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot18Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot17Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot16Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot15Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot14Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot13Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot12Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot11Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot10Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot09Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot08Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot07Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot06Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot05Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(lot02Profiles[offer.slug], offer.slug) ?? adaptCampaignDeep(offerSeoProfiles[offer.slug], offer.slug);
+  // FAQ et textes éditoriaux alignés sur la valeur effective de l'offre.
+  const seoProfile = harmonizeSeoProfile(rawSeoProfile, offer);
   const editorialLinks = getOfferEditorialLinks(offer);
   const parrainOnlyReward = /pour le parrain|au parrain/i.test(offer.partnerReward ?? "");
   const requestableReverse = canRequestReverse(offer);
+  // Bloc L by LCL : le reversement et les totaux qui l'incluent suivent la
+  // valeur effective. Un montant fixe s'ajoute aux primes bancaires ; un taux,
+  // une absence ou un 0 € explicite sont affichés tels quels sans total inventé.
+  const lclFixedAmount =
+    offer.slug === "l-by-lcl" &&
+    offer.reversalPresentation?.kind === "fixed" &&
+    typeof offer.reversalPresentation.fixedAmount === "number"
+      ? offer.reversalPresentation.fixedAmount
+      : null;
+  const lclXlTotal = lclFixedAmount !== null ? 190 + lclFixedAmount : null;
+  const lclXxlTotal = lclFixedAmount !== null ? 250 + lclFixedAmount : null;
+  const lclReversalLabel = offer.parrainioReward
+    ? formatProductNames(offer.parrainioReward)
+    : "Aucun reversement";
   // FAQPage (JSON-LD) : la MÊME donnée `faq` que le rendu visible ci-dessous
   // (seoProfile.faq) — aucune duplication de texte, aucune réécriture.
   // Garde-fous : sans FAQ valide, aucun nœud FAQPage ; une question ou une
@@ -494,7 +516,7 @@ export default async function OfferPage({
                         <article className={styles.lclFormulaCard}>
                           <div className={styles.lclFormulaTitle}>
                             <h3>Formule XL</h3>
-                            <strong>200 € au total</strong>
+                            <strong>{lclXlTotal !== null ? `${formatEuro(lclXlTotal)} au total` : "Primes bancaires et reversement Parrainio"}</strong>
                           </div>
                           <dl className={styles.lclFormulaList}>
                             <div><dt>Prime de parrainage LCL</dt><dd>40 €</dd></div>
@@ -508,14 +530,14 @@ export default async function OfferPage({
                           </div>
                           <div className={styles.lclFormulaTotals}>
                             <p><span>Primes bancaires</span><strong>190 €</strong></p>
-                            <p className={styles.lclParrainioTotal}><span>Reversement Parrainio</span><strong>+10 €</strong></p>
+                            <p className={styles.lclParrainioTotal}><span>Reversement Parrainio</span><strong>{lclFixedAmount !== null ? `+${formatEuro(lclFixedAmount)}` : lclReversalLabel}</strong></p>
                           </div>
                         </article>
                         <article className={`${styles.lclFormulaCard} ${styles.lclFormulaFeatured}`}>
-                          <div className={styles.lclFormulaBadge}>JUSQU&apos;À 260 €</div>
+                          <div className={styles.lclFormulaBadge}>{lclXxlTotal !== null ? `JUSQU'À ${formatEuro(lclXxlTotal)}` : "FORMULE XXL"}</div>
                           <div className={styles.lclFormulaTitle}>
                             <h3>Formule XXL</h3>
-                            <strong>260 € au total</strong>
+                            <strong>{lclXxlTotal !== null ? `${formatEuro(lclXxlTotal)} au total` : "Primes bancaires et reversement Parrainio"}</strong>
                           </div>
                           <dl className={styles.lclFormulaList}>
                             <div><dt>Prime de parrainage LCL</dt><dd>70 €</dd></div>
@@ -529,7 +551,7 @@ export default async function OfferPage({
                           </div>
                           <div className={styles.lclFormulaTotals}>
                             <p><span>Primes bancaires</span><strong>250 €</strong></p>
-                            <p className={styles.lclParrainioTotal}><span>Reversement Parrainio</span><strong>+10 €</strong></p>
+                            <p className={styles.lclParrainioTotal}><span>Reversement Parrainio</span><strong>{lclFixedAmount !== null ? `+${formatEuro(lclFixedAmount)}` : lclReversalLabel}</strong></p>
                           </div>
                         </article>
                       </div>
@@ -850,7 +872,7 @@ export default async function OfferPage({
                   <div className={styles.sidebarFeatured}>
                     <span className={styles.sidebarFeaturedLabel}>🔥 Offres boostées</span>
                     <div className={styles.sidebarFeaturedList}>
-                      {campaign ? <Link href="/offres-boostees" className={styles.campaignLandingLink}>Découvrir les 5 offres · {campaign.durationLabel} →</Link> : null}
+                      {campaign ? <Link href="/offres-boostees" className={styles.campaignLandingLink}>Découvrir les {campaign.offerSlugs.length} offres · {campaign.durationLabel} →</Link> : null}
                       {featuredOffers.map((featuredOffer) => (
                         <Link
                           href={`/offres/${featuredOffer.slug}`}

@@ -14,7 +14,11 @@
     "blog:validate": "node --experimental-strip-types --no-warnings scripts/validate-blog-schedule.mjs",
     "test:blog-schedule": "node --experimental-strip-types --no-warnings --test tests/blog-schedule.test.mjs",
     "test:search": "node --experimental-strip-types --no-warnings --test tests/offer-search.test.mjs",
-    "test:reversal": "node --experimental-strip-types --no-warnings --test tests/reversal-policy.test.mjs"
+    "test:reversal": "node --experimental-strip-types --no-warnings --test tests/reversal-policy.test.mjs",
+    "test:effective": "node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test tests/effective-offer.test.mjs",
+    "test:runtime": "node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs tests/runtime-admin-sync.mjs",
+    "test:kv-merge": "node --experimental-strip-types --no-warnings --test tests/kv-merge-proposal.test.mjs",
+    "preflight:production": "node --experimental-strip-types --no-warnings scripts/verifier-preflight-production.mjs"
   },
   "dependencies": {
     "imapflow": "^2.5.8",

@@ -42,14 +42,25 @@ export function selectHelloBankParrainioReward(now: Date | number = Date.now()):
     : campaign.parrainioReward.regular;
 }
 
-export function applyHelloBankReward<T extends { slug: string; parrainioReward: string | null }>(
-  offers: T[],
-  now: Date | number = Date.now(),
-): T[] {
+/**
+ * Applique le montant de la promotion Hello bank! uniquement si l'offre n'a
+ * pas de valeur explicitement enregistrée dans l'administration. Une valeur
+ * admin (montant fixe, taux ou absence) est prioritaire et n'est jamais
+ * écrasée par le JSON local de promotion.
+ */
+export function applyHelloBankReward<
+  T extends {
+    slug: string;
+    parrainioReward: string | null;
+    reversalPresentation?: { source?: string };
+  },
+>(offers: T[], now: Date | number = Date.now()): T[] {
   const reward = selectHelloBankParrainioReward(now);
-  return offers.map((offer) =>
-    offer.slug === "hello-bank" ? { ...offer, parrainioReward: reward } : offer,
-  );
+  return offers.map((offer) => {
+    if (offer.slug !== "hello-bank") return offer;
+    if (offer.reversalPresentation?.source === "admin") return offer;
+    return { ...offer, parrainioReward: reward };
+  });
 }
 
 /**

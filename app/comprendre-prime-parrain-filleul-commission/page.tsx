@@ -1,9 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
+import { formatProductNames } from "@/lib/productNames";
 import { REVERSAL_COPY, REVERSAL_POLICY, computeReversalAmount, formatEuro, formatRate } from "@/lib/reversalPolicy";
 
 const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
@@ -24,26 +27,36 @@ export const metadata: Metadata = {
   },
 };
 
-const exemples = [
-  {
-    offre: "BoursoBank",
-    primeFilleul: "Jusqu’à 150 €",
-    primePartenaire: "Jusqu’à 160 € annoncés pour le parrain",
-    reversement: `${STD_RATE} de la commission Parrainio (jusqu’à ${MAX_RATE} avec l’offre boostée en cours)`,
-  },
-  {
-    offre: "Fortuneo",
-    primeFilleul: "90 € (Fosfo) ou 150 € (Gold) pendant la campagne de décembre 2026",
-    primePartenaire: "90 € (Fosfo) ou 150 € (Gold), selon la carte",
-    reversement: "20 € (Fosfo) à 27 € (Gold)",
-  },
-  {
-    offre: "Hello bank!",
-    primeFilleul: "Jusqu’à 130 € (Hello Prime)",
-    primePartenaire: "Prime parrain de l’opération en cours",
-    reversement: "5 €",
-  },
-];
+function buildExemples(
+  offers: Awaited<ReturnType<typeof getEffectivePublicOffers>>,
+) {
+  const reversalOf = (slug: string) => {
+    const offer = offers.find((item) => item.slug === slug);
+    if (!offer) return "Non communiqué";
+    const label = offer.parrainioReward?.trim();
+    return label ? formatProductNames(label) : "Aucun reversement";
+  };
+  return [
+    {
+      offre: "BoursoBank",
+      primeFilleul: "Jusqu’à 150 €",
+      primePartenaire: "Jusqu’à 160 € annoncés pour le parrain",
+      reversement: reversalOf("boursobank"),
+    },
+    {
+      offre: "Fortuneo",
+      primeFilleul: "90 € (Fosfo) ou 150 € (Gold) pendant la campagne de décembre 2026",
+      primePartenaire: "90 € (Fosfo) ou 150 € (Gold), selon la carte",
+      reversement: reversalOf("fortuneo"),
+    },
+    {
+      offre: "Hello bank!",
+      primeFilleul: "Jusqu’à 130 € (Hello Prime)",
+      primePartenaire: "Prime parrain de l’opération en cours",
+      reversement: reversalOf("hello-bank"),
+    },
+  ];
+}
 
 const confusions = [
   {
@@ -119,7 +132,9 @@ const jsonLd = {
   })),
 };
 
-export default function ComprendreTroisMontantsPage() {
+export default async function ComprendreTroisMontantsPage() {
+  await connection();
+  const exemples = buildExemples(await getEffectivePublicOffers());
   return (
     <main className={styles.page}>
       <PublicHeaderServer active="how" />
@@ -206,9 +221,9 @@ export default function ComprendreTroisMontantsPage() {
           </div>
           <p className={styles.note}>
             Les primes partenaires sont des plafonds de campagne. Le reversement Parrainio, lui, est
-            calculé sur la commission et affiché sur la fiche : BoursoBank fait partie des cinq
-            offres temporairement boostées, son reversement peut donc atteindre {MAX_RATE} de la commission
-            pendant la campagne, contre {STD_RATE} en standard.
+            calculé sur la commission et affiché sur la fiche : {STD_RATE} de la commission pour les
+            offres en pourcentage, jusqu’à {MAX_RATE} pour les offres boostées, ou montant fixe enregistré
+            dans l’administration. Un montant fixe n’est jamais remplacé par le taux boosté.
           </p>
         </div>
       </section>

@@ -4,9 +4,9 @@ import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getPublicOffers } from "@/lib/publicOffers";
+import { formatPublicReversal } from "@/lib/effectiveReversal";
 import type { ManagedOffer } from "@/data/managedOffers";
 import styles from "./page.module.css";
-import { formatProductNames } from "@/lib/productNames";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 
@@ -62,7 +62,7 @@ function rowOf(offer: ManagedOffer): EnergieRow {
     slug: offer.slug,
     name: offer.name,
     partnerReward: (offer.partnerReward ?? "").trim() || NOT_INDICATED,
-    parrainioReward: formatProductNames(offer.parrainioReward?.trim()) || NOT_INDICATED,
+    parrainioReward: formatPublicReversal(offer) ?? NOT_INDICATED,
     conditions: conditions || "Détails sur la fiche de l'offre.",
     color: offer.color,
     logoLetter: offer.logoLetter,

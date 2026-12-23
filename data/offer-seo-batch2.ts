@@ -1,4 +1,4 @@
-import { OfferSeoProfile } from "./offer-seo";
+import type { OfferSeoProfile } from "./offer-seo";
 
 export const lot02Profiles: Record<string, OfferSeoProfile> = {
   // Poulpeo and PayPal use the detailed profiles maintained in offer-seo.ts.

@@ -36,6 +36,11 @@ type DockOffer = {
   logoLetter: string;
 };
 
+type LiveDockOffer = Pick<
+  DockOffer,
+  "name" | "categoryGroup" | "partnerReward" | "parrainioReward" | "color" | "logo" | "logoLetter"
+> & { isCampaignBoosted?: boolean };
+
 let dockOffersCache: DockOffer[] | null = null;
 function dockOffers(): DockOffer[] {
   // data/offers est un module de données pur (aucun node:fs) : importable
@@ -90,11 +95,48 @@ const BUTTON_ID = "favorites-dock-button";
 export default function FavoritesDock() {
   const favorites = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [open, setOpen] = useState(false);
+  const [liveOffers, setLiveOffers] = useState<Record<string, LiveDockOffer>>({});
   const panelId = "favorites-dock-panel";
 
   /* Initialisation explicite de l'état local au montage (lecture unique). */
   useEffect(() => {
     initFavorites();
+  }, []);
+
+  /* Montants effectifs relus à la demande : le panneau ne doit jamais afficher
+     l'ancienne valeur statique d'une offre modifiée dans l'administration. */
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/public-offers", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { offers?: Array<{ slug: string; name?: string; categoryGroup?: string; partnerReward?: string | null; parrainioReward?: string | null; color?: string; logo?: string | null; logoLetter?: string; isCampaignBoosted?: boolean }> } | null) => {
+        if (cancelled || !Array.isArray(data?.offers)) return;
+        setLiveOffers(
+          Object.fromEntries(
+            data.offers
+              .filter((offer) => Boolean(offer?.slug))
+              .map((offer) => [
+                offer.slug,
+                {
+                  name: offer.name ?? "",
+                  categoryGroup: offer.categoryGroup ?? "",
+                  partnerReward: offer.partnerReward ?? null,
+                  parrainioReward: offer.parrainioReward ?? null,
+                  color: offer.color ?? "",
+                  logo: offer.logo ?? null,
+                  logoLetter: offer.logoLetter ?? "",
+                  isCampaignBoosted: Boolean(offer.isCampaignBoosted),
+                },
+              ]),
+          ),
+        );
+      })
+      .catch(() => {
+        /* API indisponible : repli sur les données statiques, sans casser le panneau. */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   /* Panneau ouvert : fermeture au clic extérieur et à Échap. */
@@ -127,7 +169,23 @@ export default function FavoritesDock() {
   }, []);
 
   const items = favorites
-    .map((slug) => bySlug.get(slug))
+    .map((slug) => {
+      const base = bySlug.get(slug);
+      if (!base) return undefined;
+      const live = liveOffers[slug];
+      return live
+        ? {
+            ...base,
+            ...live,
+            name: live.name || base.name,
+            categoryGroup: live.categoryGroup || base.categoryGroup,
+            color: live.color || base.color,
+            logoLetter: live.logoLetter || base.logoLetter,
+            /* null explicite = aucun reversement : ne jamais retomber sur le seed. */
+            parrainioReward: live.parrainioReward,
+          }
+        : { ...base, parrainioReward: null };
+    })
     .filter((offer): offer is DockOffer => Boolean(offer));
   const count = favorites.length;
 

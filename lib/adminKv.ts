@@ -146,6 +146,29 @@ export async function readAdminKvJson<T>(key: string): Promise<T | null> {
   return parseKvJson<T>(await kvRestScalar(["GET", key]));
 }
 
+export type AdminKvStrictRead<T> =
+  | { ok: true; value: T | null }
+  | { ok: false; reason: string };
+
+/**
+ * Lecture stricte : distingue une clé réellement absente (ok:true, value:null)
+ * d'une erreur réseau/HTTP/JSON (ok:false). Le read-modify-write des overrides
+ * DOIT l'utiliser : en cas d'erreur KV, il faut annuler l'écriture plutôt que
+ * de fusionner puis réécrire la map locale du dépôt à la place du KV.
+ */
+export async function readAdminKvJsonStrict<T>(key: string): Promise<AdminKvStrictRead<T>> {
+  const result = await kvRestScalar(["GET", key]);
+  if (!result.ok) return { ok: false, reason: result.reason };
+  if (typeof result.value !== "string" || result.value.length === 0) {
+    return { ok: true, value: null };
+  }
+  try {
+    return { ok: true, value: JSON.parse(result.value) as T };
+  } catch {
+    return { ok: false, reason: "kv-json-invalide" };
+  }
+}
+
 /** Lecture TAGUÉE (fetch cache Next) — sûr en rendu statique. */
 async function readAdminKvJsonTagged<T>(key: string, tag: string): Promise<T | null> {
   return parseKvJson<T>(await kvRestScalar(["GET", key], { tag }));

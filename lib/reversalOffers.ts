@@ -1,5 +1,5 @@
-import { applyCampaignToOffer, getActiveBoostedCampaign } from "@/data/boostedCampaign";
-import { getManagedOffers, type ManagedOffer } from "@/data/managedOffers";
+import type { ManagedOffer } from "@/data/managedOffers";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
 import { applyVerifiedCorrections } from "@/lib/offerCorrections";
 import { adaptCampaignDeep } from "@/lib/offerCampaigns";
 import { reverseValue } from "@/lib/offerFilters";
@@ -81,9 +81,17 @@ function compareReversals(a: ManagedOffer, b: ManagedOffer): number {
 /** Précision affichée sous le montant quand le libellé peut laisser croire à
  *  un cumul. Texte de lecture : aucun montant n'est recalculé. Partagé avec le
  *  comparateur immobilier pour que les deux pages disent la même chose. */
-export const REVERSAL_CUMUL_NOTES: Record<string, string> = {
-  comeca: "Les 20 € offerts sont déjà compris dans les 520 €.",
-};
+export function getReversalCumulNote(slug: string, reward: string | null | undefined): string | null {
+  if (slug !== "comeca" || !reward) return null;
+  // Libellé composite « total (base + complément) » : le complément est déjà
+  // inclus dans le total. Les montants sont lus dans la valeur effective pour
+  // qu'aucun ancien montant ne subsiste après une modification admin.
+  const composite = reward.match(/^(\d[\d\u00a0\u202f\s.,]*)\s*€\s*\(\s*(\d[\d\u00a0\u202f\s.,]*)\s*€\s*\+\s*(\d[\d\u00a0\u202f\s.,]*)\s*€\s*\)/);
+  if (!composite) return null;
+  const total = composite[1].trim();
+  const complement = composite[3].trim();
+  return `Les ${complement} € offerts sont déjà compris dans les ${total} €.`;
+}
 
 /** Reversement tel qu'il est rendu sur la fiche (noms produits). */
 export function formatReversalLabel(offer: ManagedOffer): string {
@@ -124,16 +132,12 @@ export function registrationPeriodEnded(
 
 /** Offres actives qui prévoient un reversement payé par Parrainio, triées par montant. */
 export async function getReversalOffers(now = new Date()): Promise<ManagedOffer[]> {
-  const [offers, campaign] = await Promise.all([
-    getManagedOffers(),
-    getActiveBoostedCampaign(now.getTime()),
-  ]);
+  // Source effective unique : administration prioritaire, campagne pour les
+  // seules offres en pourcentage, puis politique et données locales.
+  const offers = await getEffectivePublicOffers(now.getTime());
 
   return offers
-    .map((offer) => {
-      const boosted = applyCampaignToOffer(offer, campaign);
-      return adaptCampaignDeep(applyVerifiedCorrections(boosted), offer.slug);
-    })
+    .map((offer) => adaptCampaignDeep(applyVerifiedCorrections(offer), offer.slug))
     .filter((offer) => offer.offerStatus !== "terminated")
     .filter((offer) => !EDITORIAL_EXCLUSIONS.has(offer.slug))
     .filter((offer) => !registrationPeriodEnded(offer, now))

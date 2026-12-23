@@ -3,9 +3,13 @@ import {
   REVERSAL_POLICY,
   assertReversalConfigValid,
   buildReversalLabel,
-  resolveReversalLabel,
   type ReversalOfferConfig,
 } from "./reversalPolicy";
+import {
+  resolveEffectiveReversal,
+  type AdminReversalFields,
+  type ReversalPresentation,
+} from "./effectiveReversal";
 
 /**
  * Pont entre la politique centrale (`lib/reversalPolicy.ts`) et la
@@ -58,19 +62,30 @@ export function getBoostedReversalLabel(slug: string): string | null {
 }
 
 /**
- * Applique la politique à une offre fusionnée (seed + override + corrections).
- * Seules les offres en mode « commission » sont réécrites : les exceptions en
- * euros et les offres sans reversement gardent leur valeur (KV/Git).
- * Un override KV à 15 %/autre ne peut donc jamais écraser la politique ; le
- * boost éventuel (30 %) est appliqué ensuite par la campagne active.
+ * Applique la résolution effective (administration > campagne > politique)
+ * à une offre fusionnée (seed + override + corrections). Le résultat porte
+ * aussi `reversalPresentation`, utilisé ensuite par la campagne boostée pour
+ * ne jamais remplacer un montant fixe ni une offre sans reversement.
  */
-export function applyReversalPolicy<T extends { slug: string; parrainioReward: string | null }>(offer: T): T {
-  const label = resolveReversalLabel(CONFIG.offers[offer.slug], {
-    boosted: false,
+export type ApplyReversalContext = {
+  override?: AdminReversalFields | null;
+  config?: ReversalOfferConfig;
+  boosted?: boolean;
+};
+
+export function applyReversalPolicy<T extends { slug: string; parrainioReward: string | null }>(
+  offer: T,
+  context: ApplyReversalContext = {},
+): T & { reversalPresentation: ReversalPresentation } {
+  const config = context.config ?? CONFIG.offers[offer.slug];
+  const resolved = resolveEffectiveReversal(offer.slug, {
+    config,
+    adminOverride: context.override ?? null,
     currentLabel: offer.parrainioReward,
+    boosted: context.boosted,
   });
-  if (label === offer.parrainioReward) return offer;
-  return { ...offer, parrainioReward: label };
+  const { label, ...presentation } = resolved;
+  return { ...offer, parrainioReward: label, reversalPresentation: presentation };
 }
 
 /** Contrôle tous les invariants de la configuration (tests et scripts). */

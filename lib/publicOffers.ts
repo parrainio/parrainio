@@ -4,30 +4,47 @@ import {
   applyBoostedCampaignToOffer,
   getActiveBoostedCampaign,
 } from "@/data/boostedCampaign";
+import { applyHelloBankReward } from "@/lib/helloBankPromotion";
+import { harmonizeOfferReversalTexts } from "@/lib/offerSeoRewrite";
 
 /**
- * Sélecteur public unique : politique de reversement (via getManagedOffers)
- * PUIS campagne boostée active. Toutes les surfaces publiques qui affichent un
- * libellé `parrainioReward` doivent passer par ici pour qu'une offre boostée
- * affiche toujours « Jusqu'à 30 % de la commission Parrainio » (et jamais le
- * libellé standard 15 %), au même titre que la fiche et les hubs.
+ * SOURCE DE VÉRITÉ PUBLIQUE UNIQUE.
  *
- * `now` permet de tester une date donnée (activation/désactivation temporaire).
+ * Chaque offre est résolue en une seule fois par `getManagedOffers()` :
+ *   1. valeurs explicitement enregistrées dans l'administration (champs
+ *      structurés puis libellé `parrainioReward`, montant fixe prioritaire) ;
+ *   2. campagne boostée active : elle n'élève que les offres réellement
+ *      exprimées en pourcentage de commission (plafond 30 %) ;
+ *   3. politique de reversement (15 % standard / 30 % max) et données locales.
+ *
+ * Toutes les surfaces publiques (accueil, catalogue, fiche, catégories,
+ * recherche, comparateurs, pages éditoriales, SEO) doivent consommer ces
+ * fonctions et jamais recalculer un libellé ou un taux de leur côté.
  */
-export async function getPublicOffers(now: number = Date.now()): Promise<ManagedOffer[]> {
+export async function getEffectivePublicOffers(now: number = Date.now()): Promise<ManagedOffer[]> {
   const [offers, campaign] = await Promise.all([
     getManagedOffers(),
     getActiveBoostedCampaign(now),
   ]);
-  return applyBoostedCampaign(offers, campaign);
+  // La promotion Hello bank! (valeur locale datée) n'écrase jamais une valeur
+  // admin ; l'appliquer ici garantit que l'API, les favoris et toutes les
+  // pages consomment exactement la même valeur effective.
+  return applyHelloBankReward(applyBoostedCampaign(offers, campaign), now).map(
+    harmonizeOfferReversalTexts,
+  );
 }
 
-/** Offre publique unique avec campagne boostée active appliquée. */
-export async function getPublicOffer(
+/** Offre publique effective avec campagne boostée active appliquée. */
+export async function getEffectivePublicOffer(
   slug: string,
   now: number = Date.now(),
 ): Promise<ManagedOffer | undefined> {
   const offer = await getManagedOffer(slug);
   if (!offer) return undefined;
-  return applyBoostedCampaignToOffer(offer, now);
+  const boosted = await applyBoostedCampaignToOffer(offer, now);
+  return harmonizeOfferReversalTexts(applyHelloBankReward([boosted], now)[0]);
 }
+
+/** Alias historiques conservés pour les appelants existants. */
+export const getPublicOffers = getEffectivePublicOffers;
+export const getPublicOffer = getEffectivePublicOffer;

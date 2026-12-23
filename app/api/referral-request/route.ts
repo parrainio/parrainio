@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getManagedOffer } from "@/data/managedOffers";
+import { getEffectivePublicOffer } from "@/lib/publicOffers";
 import { createParrainioMailer, PARRAINIO_CONTACT_EMAIL } from "@/lib/parrainioMailer";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const offer = await getManagedOffer(slug);
+  const offer = await getEffectivePublicOffer(slug);
   if (!offer) {
     return NextResponse.json({ error: "Offre introuvable." }, { status: 400 });
   }
