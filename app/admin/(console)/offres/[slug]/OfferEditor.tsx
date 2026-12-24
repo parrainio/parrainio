@@ -7,7 +7,7 @@ import OfferLogo from "@/components/OfferLogo";
 import { saveOfferAction, uploadOfferLogoAction } from "@/app/admin/actions";
 import styles from "../../../admin.module.css";
 
-type ReversalMode = "auto" | "commission" | "fixed" | "none";
+type ReversalMode = "auto" | "commission" | "fixed" | "range" | "none";
 
 type EditorOffer = {
   slug: string;
@@ -18,6 +18,8 @@ type EditorOffer = {
   parrainioReward: string;
   reversalMode: ReversalMode;
   reversalFixedAmount: string;
+  reversalMinAmount: string;
+  reversalMaxAmount: string;
   reversalRate: string;
   preview: {
     label: string | null;
@@ -57,6 +59,7 @@ const PREVIEW_SOURCE_LABELS: Record<string, string> = {
 
 const PREVIEW_MODE_LABELS: Record<string, string> = {
   fixed: "Montant fixe",
+  range: "Fourchette de reversement",
   percentage: "Pourcentage de commission",
   none: "Aucun reversement",
 };
@@ -70,6 +73,8 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
   const [parrainioReward, setParrainioReward] = useState(offer.parrainioReward);
   const [reversalMode, setReversalMode] = useState<ReversalMode>(offer.reversalMode);
   const [reversalFixedAmount, setReversalFixedAmount] = useState(offer.reversalFixedAmount);
+  const [reversalMinAmount, setReversalMinAmount] = useState(offer.reversalMinAmount);
+  const [reversalMaxAmount, setReversalMaxAmount] = useState(offer.reversalMaxAmount);
   const [reversalRate, setReversalRate] = useState(offer.reversalRate);
   const [referralCode, setReferralCode] = useState(offer.referralCode);
   const [referralLink, setReferralLink] = useState(offer.referralLink);
@@ -101,6 +106,8 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
         parrainioReward,
         reversalMode,
         reversalFixedAmount: reversalMode === "fixed" ? reversalFixedAmount : null,
+        reversalMinAmount: reversalMode === "range" ? reversalMinAmount : null,
+        reversalMaxAmount: reversalMode === "range" ? reversalMaxAmount : null,
         reversalRate: reversalMode === "commission" ? reversalRate : null,
         referralCode,
         referralLink,
@@ -243,6 +250,7 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
               >
                 <option value="auto">Automatique (texte ci-dessous ou politique Parrainio)</option>
                 <option value="fixed">Montant fixe en euros</option>
+                <option value="range">Fourchette de reversement (minimum à maximum)</option>
                 <option value="commission">Pourcentage de la commission (0 à 30 %)</option>
                 <option value="none">Aucun reversement</option>
               </select>
@@ -266,6 +274,50 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
                 figure dans la campagne boostée. 0 € est accepté.
               </span>
             </label>
+          ) : null}
+
+          {reversalMode === "range" ? (
+            <>
+              <div className={styles.grid}>
+                <label className={styles.field}>
+                  Montant minimum de la fourchette (€)
+                  <input
+                    inputMode="decimal"
+                    min="0"
+                    onChange={(event) => setReversalMinAmount(event.target.value)}
+                    placeholder="Ex. : 2"
+                    step="0.01"
+                    type="number"
+                    value={reversalMinAmount}
+                  />
+                </label>
+                <label className={styles.field}>
+                  Montant maximum de la fourchette (€)
+                  <input
+                    inputMode="decimal"
+                    min="0"
+                    onChange={(event) => setReversalMaxAmount(event.target.value)}
+                    placeholder="Ex. : 20"
+                    step="0.01"
+                    type="number"
+                    value={reversalMaxAmount}
+                  />
+                </label>
+              </div>
+              <label className={styles.field}>
+                Libellé public de la fourchette
+                <input
+                  onChange={(event) => setParrainioReward(event.target.value)}
+                  placeholder="Ex. : Entre 2 € et 20 € selon la valeur de l'action gratuite reçue"
+                  value={parrainioReward}
+                />
+                <span className={styles.muted}>
+                  Le libellé doit commencer par « Entre X € et Y € » ; les bornes sont réécrites
+                  depuis les montants enregistrés et le texte qui suit est conservé. Une fourchette
+                  n&apos;est jamais convertie en montant fixe et n&apos;est jamais boostée.
+                </span>
+              </label>
+            </>
           ) : null}
 
           {reversalMode === "commission" ? (
@@ -297,6 +349,8 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
               />
               <span className={styles.muted}>
                 Un montant en euros (ex. « 24 € ») est enregistré comme montant fixe prioritaire.
+                Une fourchette (ex. « Entre 2 € et 20 € selon les conditions ») est enregistrée
+                comme fourchette structurée (minimum et maximum), jamais comme montant fixe.
                 Un taux seul (ex. « 20 % ») est enregistré comme pourcentage (30 % maximum).
                 Un champ vide signifie « aucun reversement ».
               </span>

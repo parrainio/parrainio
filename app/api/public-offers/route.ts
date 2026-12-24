@@ -17,6 +17,21 @@ export async function GET() {
         description: offer.description,
         partnerReward: offer.partnerReward,
         parrainioReward: offer.parrainioReward,
+        /* Type de reversement résolu (fixe, fourchette, pourcentage, aucun) :
+           permet aux clients de distinguer une fourchette d'un montant fixe
+           sans interpréter le texte du libellé. */
+        reversal: offer.reversalPresentation
+          ? {
+              kind: offer.reversalPresentation.kind,
+              mode: offer.reversalPresentation.mode,
+              source: offer.reversalPresentation.source,
+              rate: offer.reversalPresentation.rate,
+              fixedAmount: offer.reversalPresentation.fixedAmount,
+              minAmount: offer.reversalPresentation.minAmount,
+              maxAmount: offer.reversalPresentation.maxAmount,
+              boosted: offer.reversalPresentation.boosted,
+            }
+          : null,
         logo: offer.logo ?? null,
         logoVerified: Boolean(offer.logoVerified),
         color: offer.color,

@@ -17,9 +17,15 @@ import {
   loginBlockedForSeconds,
   recordLoginFailure,
 } from "@/lib/adminRateLimit";
-import { REVERSAL_POLICY, assertReversalLabelWithinPolicy, formatEuro, formatRate } from "@/lib/reversalPolicy";
+import {
+  REVERSAL_POLICY,
+  assertReversalLabelWithinPolicy,
+  buildEuroRangeLabel,
+  formatEuro,
+  formatRate,
+} from "@/lib/reversalPolicy";
 import { CATEGORY_HUBS } from "@/lib/categoryHubs";
-import { resolveEffectiveReversal } from "@/lib/effectiveReversal";
+import { parseEuroRange, resolveEffectiveReversal } from "@/lib/effectiveReversal";
 import { getOfferReversalConfig } from "@/lib/reversal";
 import {
   getAdminOfferSource,
@@ -129,9 +135,13 @@ export type OfferSavePayload = {
   partnerReward: string;
   parrainioReward: string;
   /** Mode de reversement saisi dans l'admin ; « auto » infère depuis le texte. */
-  reversalMode?: "auto" | "commission" | "fixed" | "none";
+  reversalMode?: "auto" | "commission" | "fixed" | "range" | "none";
   /** Montant fixe en euros (champ du formulaire). */
   reversalFixedAmount?: string | number | null;
+  /** Borne basse en euros d'une fourchette (mode range). */
+  reversalMinAmount?: string | number | null;
+  /** Borne haute en euros d'une fourchette (mode range). */
+  reversalMaxAmount?: string | number | null;
   /** Taux de commission en pourcentage (0 à 30). */
   reversalRate?: string | number | null;
   referralCode: string;
@@ -245,7 +255,12 @@ async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promi
   const modeInput = payload.reversalMode ?? "auto";
   let reversalFields: Pick<
     OfferOverride,
-    "reversalMode" | "reversalFixedAmount" | "reversalRate" | "parrainioReward"
+    | "reversalMode"
+    | "reversalFixedAmount"
+    | "reversalMinAmount"
+    | "reversalMaxAmount"
+    | "reversalRate"
+    | "parrainioReward"
   >;
 
   const buildFixed = (raw: string | number | null | undefined): typeof reversalFields => {
@@ -259,6 +274,51 @@ async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promi
     return {
       reversalMode: "fixed",
       reversalFixedAmount: rounded,
+      reversalMinAmount: undefined,
+      reversalMaxAmount: undefined,
+      reversalRate: undefined,
+      parrainioReward: label,
+    };
+  };
+
+  const buildRange = (
+    rawMin: string | number | null | undefined,
+    rawMax: string | number | null | undefined,
+    rawLabel?: string | null,
+  ): typeof reversalFields => {
+    const min = parseNumericInput(rawMin);
+    if (min === null) {
+      throw new Error("Montant minimum de la fourchette invalide : indiquez un nombre en euros (ex. 2).");
+    }
+    if (min < 0) throw new Error("Le montant minimum de la fourchette ne peut pas être négatif.");
+    const max = parseNumericInput(rawMax);
+    if (max === null) {
+      throw new Error("Montant maximum de la fourchette invalide : indiquez un nombre en euros (ex. 20).");
+    }
+    if (max < 0) throw new Error("Le montant maximum de la fourchette ne peut pas être négatif.");
+    const roundedMin = Math.round(min * 100) / 100;
+    const roundedMax = Math.round(max * 100) / 100;
+    if (roundedMax <= roundedMin) {
+      throw new Error("Le montant maximum de la fourchette doit être supérieur au montant minimum.");
+    }
+    const custom = (rawLabel ?? "").trim();
+    if (
+      custom &&
+      !/^(?:entre\s+.+?\s+et\s+.+?€|de\s+.+?\s+à\s+.+?€)\s*(?:.*)?$/i.test(
+        custom.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " "),
+      )
+    ) {
+      throw new Error(
+        "Libellé public de la fourchette invalide : commencez par « Entre X € et Y € » ou « De X € à Y € » (ex. « Entre 2 € et 20 € selon les conditions de l'offre »).",
+      );
+    }
+    const label = buildEuroRangeLabel(roundedMin, roundedMax, custom || null);
+    assertReversalLabelWithinPolicy(label);
+    return {
+      reversalMode: "range",
+      reversalFixedAmount: undefined,
+      reversalMinAmount: roundedMin,
+      reversalMaxAmount: roundedMax,
       reversalRate: undefined,
       parrainioReward: label,
     };
@@ -281,6 +341,8 @@ async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promi
     return {
       reversalMode: "commission",
       reversalFixedAmount: undefined,
+      reversalMinAmount: undefined,
+      reversalMaxAmount: undefined,
       reversalRate: rate,
       parrainioReward: resolved.label,
     };
@@ -289,12 +351,16 @@ async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promi
   const buildNone = (): typeof reversalFields => ({
     reversalMode: "none",
     reversalFixedAmount: null,
+    reversalMinAmount: null,
+    reversalMaxAmount: null,
     reversalRate: null,
     parrainioReward: null,
   });
 
   if (modeInput === "fixed") {
     reversalFields = buildFixed(payload.reversalFixedAmount);
+  } else if (modeInput === "range") {
+    reversalFields = buildRange(payload.reversalMinAmount, payload.reversalMaxAmount, payload.parrainioReward);
   } else if (modeInput === "commission") {
     reversalFields = buildCommission(payload.reversalRate);
   } else if (modeInput === "none") {
@@ -302,6 +368,9 @@ async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promi
   } else {
     const text = (payload.parrainioReward ?? "").trim();
     const simpleEuro = text.match(/^(\d+(?:[.,]\d+)?)\s*€$/);
+    // Fourchette explicite en mode automatique : « Entre 2 € et 20 € … » est
+    // enregistrée comme fourchette structurée (jamais comme montant fixe 2 €).
+    const detectedRange = text ? parseEuroRange(text) : null;
     // Taux explicite en mode automatique : « 20 % » ou « 20 % de la commission
     // (Parrainio) ». Sans cela, un taux saisi dans ce champ retombait
     // silencieusement sur le taux standard de 15 %.
@@ -311,6 +380,8 @@ async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promi
     const simpleNumber = text.match(/^(\d+(?:[.,]\d+)?)$/);
     if (!text) {
       reversalFields = buildNone();
+    } else if (detectedRange) {
+      reversalFields = buildRange(detectedRange.min, detectedRange.max, text);
     } else if (commissionText) {
       reversalFields = buildCommission(commissionText[1]);
     } else if (simpleEuro) {
@@ -329,6 +400,8 @@ async function saveOfferInternal(slug: string, payload: OfferSavePayload): Promi
       reversalFields = {
         reversalMode: undefined,
         reversalFixedAmount: undefined,
+        reversalMinAmount: undefined,
+        reversalMaxAmount: undefined,
         reversalRate: undefined,
         parrainioReward: resolved.label,
       };

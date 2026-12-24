@@ -2728,5 +2728,24 @@
     "lastVerifiedAt": "2026-12-22",
     "researchSource": "Informations commerciales transmises par Voissy à Parrainio le 22/12/2026 ; lien affilié dédié fourni par Voissy et vérifié le 22/12/2026 ; logo officiel Voissy (voissy.com).",
     "manualReview": false
+  },
+  "cashbee": {
+    "reversalMode": "fixed",
+    "reversalFixedAmount": 2,
+    "parrainioReward": "2 €",
+    "lastVerifiedAt": "2026-12-24",
+    "researchSource": "Informations et conditions actuelles transmises par le responsable de Parrainio le 24/12/2026 ; lien de parrainage personnel Cashbee fourni le 24/12/2026 ; site officiel cashbee.fr.",
+    "manualReview": false,
+    "lastUpdated": "2026-12-24T10:30:00.000Z"
+  },
+  "trading-212": {
+    "reversalMode": "range",
+    "reversalMinAmount": 2,
+    "reversalMaxAmount": 20,
+    "parrainioReward": "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue",
+    "lastVerifiedAt": "2026-12-24",
+    "researchSource": "Informations et conditions actuelles transmises par le responsable de Parrainio le 24/12/2026 ; lien de parrainage personnel Trading 212 fourni le 24/12/2026 (4 places disponibles) ; action gratuite de 10 € à 100 € selon la campagne et dépôt minimum de 1 € par virement ou 10 € par carte.",
+    "manualReview": false,
+    "lastUpdated": "2026-12-24T10:30:00.000Z"
   }
 }

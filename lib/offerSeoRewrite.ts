@@ -3,9 +3,10 @@ import type { OfferSeoProfile } from "@/data/offer-seo";
 import { h1NamesParrainio, isParrainLabelled } from "./reversalSource";
 import { formatProductNames, parseProductReverses, type ProductReverse } from "./productNames";
 import { formatEuro } from "./reversalPolicy";
+import { parseEuroRange } from "./effectiveReversal";
 
 /** Jetons remplacés par la valeur effective de l'offre (jamais un ancien montant). */
-const TOKEN_PATTERN = /\{\{(REVERSE_LABEL|REVERSE_HEADLINE|REVERSE_TITLE|REVERSE_CLAUSE|REVERSE_AMOUNT)\}\}/g;
+const TOKEN_PATTERN = /\{\{(REVERSE_LABEL|REVERSE_HEADLINE|REVERSE_TITLE|REVERSE_CLAUSE|REVERSE_AMOUNT|REVERSE_MIN|REVERSE_MAX|CONTACT_NOTE)\}\}/g;
 /**
  * Réécriture SEO des fiches d'offres.
  *
@@ -321,6 +322,22 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     lead:
       "Filon BTP est une plateforme de prospection et un logiciel BTP qui repère les chantiers autorisés près de chez vous.",
   },
+  cashbee: {
+    title: "Parrainage Cashbee : 10 € offerts + {{REVERSE_TITLE}}",
+    description:
+      "Parrainage Cashbee : 10 € offerts après un dépôt de 10 € sur le Livret + {{REVERSE_TITLE}} par Parrainio, soit 12 €. Reversement retirable le 5 janvier suivant.",
+    h1: "Lien de parrainage Cashbee : 10 € offerts par Cashbee + {{REVERSE_TITLE}} par Parrainio (12 € au total)",
+    lead:
+      "Le lien de parrainage Cashbee ouvre l'inscription, sans code à saisir. Cashbee offre 10 € au filleul après un premier dépôt de 10 € minimum sur le Livret Cashbee ; Parrainio reverse {{REVERSE_AMOUNT}} en plus au filleul, soit 12 € au total. Le reversement Parrainio est cumulé sur l'année civile et retirable uniquement le 5 janvier de l'année suivante ; le bonus de 10 € versé par Cashbee n'est pas concerné par cette règle annuelle.",
+  },
+  "trading-212": {
+    title: "Parrainage Trading 212 : action offerte, {{REVERSE_TITLE}}",
+    description:
+      "Parrainage Trading 212 : action gratuite de 10 € à 100 €, {{REVERSE_HEADLINE}} reversés par Parrainio. Dépôt 1 € par virement, 10 € par carte. Risque de perte en capital.",
+    h1: "Lien de parrainage Trading 212 : action gratuite de 10 € à 100 € et {{REVERSE_HEADLINE}} reversés par Parrainio",
+    lead:
+      "Le lien de parrainage Trading 212 ouvre l'inscription, sans code à saisir. Le filleul peut recevoir une action gratuite aléatoire de 10 € à 100 € selon les conditions de la campagne, après un dépôt minimum de 1 € par virement bancaire ou de 10 € par carte bancaire. {{REVERSE_CLAUSE}} La disponibilité actuelle du lien de parrainage est indiquée près du lien sur cette fiche. Investir comporte un risque de perte en capital : la valeur d'une action peut évoluer à la hausse comme à la baisse.",
+  },
   voissy: {
     title: "Parrainage Voissy : 1 500 points après confirmation",
     description:
@@ -596,7 +613,9 @@ function reverseClause(offer: Offer): string {
   if (/%/.test(amount)) {
     return `Parrainio vous reverse ${amount.replace(/ de sa prime$/, " de sa commission")}.`;
   }
-  return `Parrainio vous reverse ${amount}.`;
+  // Une fourchette se lit « entre X € et Y € », jamais comme un montant fixe.
+  const between = amount.replace(/^de\s+(.+?)\s+à\s+(.+)$/i, "entre $1 et $2");
+  return `Parrainio vous reverse ${between}.`;
 }
 
 function benefitLabel(offer: Offer): string {
@@ -945,17 +964,68 @@ export function buildOfferSeoRewrite(offer: Offer): OfferSeoRewrite {
 /** Remplace les jetons `{{REVERSE_*}}` par la valeur effective de l'offre. */
 function applySeoTokens(text: string, offer: Offer): string {
   if (!text || !text.includes("{{")) return text;
+  const presentation = (
+    offer as Offer & {
+      reversalPresentation?: {
+        kind?: string;
+        minAmount?: number | null;
+        maxAmount?: number | null;
+      };
+    }
+  ).reversalPresentation;
+  const structuredRange =
+    presentation?.kind === "range" &&
+    typeof presentation.minAmount === "number" &&
+    typeof presentation.maxAmount === "number"
+      ? { min: presentation.minAmount, max: presentation.maxAmount }
+      : null;
+  const range = structuredRange ?? parseEuroRange(effectiveRewardText(offer));
+  const headline = reverseHeadline(offer);
+  // Hors mode fourchette, les jetons de bornes prennent la valeur courte du
+  // mode courant (montant fixe, taux ou « 0 € » sentinelle pour « aucun ») :
+  // les phrases « compris entre … et … » ne deviennent jamais « entre et ».
+  const boundFallback = (headline || "0 €").replace(/^jusqu['’]?à\s+/i, "");
   const values: Record<string, string> = {
     REVERSE_LABEL: reverseLabelText(offer),
-    REVERSE_HEADLINE: reverseHeadline(offer),
+    REVERSE_HEADLINE: headline,
     REVERSE_TITLE: reverseTitle(offer),
     REVERSE_CLAUSE: reverseClause(offer),
     REVERSE_AMOUNT: reverseAmount(offer),
+    REVERSE_MIN: range ? formatEuro(range.min) : boundFallback,
+    REVERSE_MAX: range ? formatEuro(range.max) : boundFallback,
+    CONTACT_NOTE:
+      offer.contactNote?.trim() ||
+      "La disponibilité actuelle n'est pas communiquée sur cette fiche : vérifiez-la auprès du partenaire avant de vous inscrire.",
   };
-  return normalize(text.replace(TOKEN_PATTERN, (_match, key: string) => values[key] ?? ""))
+  let out = text.replace(TOKEN_PATTERN, (_match, key: string) => values[key] ?? "");
+  if (!values.REVERSE_HEADLINE) {
+    out = out
+      .replace(/\s+et\s+reversés\s+par\s+Parrainio\b/gi, "")
+      .replace(/\s*,?\s*reversés\s+par\s+Parrainio\b/gi, "");
+  }
+  if (!values.REVERSE_TITLE) {
+    out = out.replace(/[\s,+]+$/, "");
+  }
+  return normalize(out)
+    .replace(/\s*,\s*([.!?;:])/g, "$1")
     .replace(/\s+([.,])/g, "$1")
     .replace(/\(\s*\)/g, "")
     .trim();
+}
+
+/** Applique les jetons éditoriaux (reversement, disponibilité) à un profil SEO. */
+function applyProfileTokens<T>(value: T, offer: Offer): T {
+  const walk = (item: unknown): unknown => {
+    if (typeof item === "string") return applySeoTokens(item, offer);
+    if (Array.isArray(item)) return item.map(walk);
+    if (item && typeof item === "object") {
+      return Object.fromEntries(
+        Object.entries(item as Record<string, unknown>).map(([key, entry]) => [key, walk(entry)]),
+      );
+    }
+    return item;
+  };
+  return walk(value) as T;
 }
 
 /**
@@ -995,15 +1065,152 @@ function harmonizeReversalValue<T>(value: T, offer: Offer): T {
     : clause
       ? `${clause.charAt(0).toUpperCase()}${clause.slice(1)}`
       : "";
-  const isFixed = !isNone && (presentation.kind === "fixed" || (!/%/.test(clean) && /€/.test(clean)));
+  const isRange = !isNone && presentation.kind === "range";
+  const isFixed =
+    !isNone && !isRange && (presentation.kind === "fixed" || (!/%/.test(clean) && /€/.test(clean)));
   const inline = isNone
     ? "aucun reversement Parrainio"
     : label.replace(/^Jusqu([’']à)/, (_, rest: string) => `jusqu${rest}`);
   const noReverse = "Aucun reversement Parrainio n'est prévu.";
   const capLabel = label.match(/\(jusqu['’]à\s+([^)]+)\)/i)?.[1] ?? null;
   const comecaComposite = /500\s*€\s*\+\s*20\s*€/.test(label);
+  // « de 2 € à 20 € » → « 2 € et 20 € » pour les phrases « compris entre … et … ».
+  const rangeBare = fragment.replace(/^de\s+/, "");
+  const rangeBetween = rangeBare.replace(/\s+à\s+/, " et ");
 
   const replacements: Array<[RegExp, string]> = [
+    // Fourchette en euros : les formulations « de X € à Y € » restent des
+    // fourchettes cohérentes (jamais « de de » ni un montant fixe tronqué).
+    ...(isRange
+      ? ([
+          [/\bde\s+\d[\d\s.,]*\s*€\s*(?:à|et)\s*\d[\d\s.,]*\s*€\s+reversés par Parrainio\b/gi, `${fragment} reversés par Parrainio`],
+          [/\b\d[\d\s.,]*\s*€\s*(?:à|et)\s*\d[\d\s.,]*\s*€\s+reversés par Parrainio\b/gi, `${rangeBare} reversés par Parrainio`],
+          [/\bde\s+\d[\d\s.,]*\s*€\s*(?:à|et)\s*\d[\d\s.,]*\s*€\s+reversés\b/gi, `${fragment} reversés`],
+          [/\b\d[\d\s.,]*\s*€\s*(?:à|et)\s*\d[\d\s.,]*\s*€\s+reversés\b/gi, `${rangeBare} reversés`],
+          [/\b(Le|le|Un|un)\s+reversement(?:\s+Parrainio)?\s+est\s+de\s+\d[\d\s.,]*\s*€\s*(?:à|et)\s*\d[\d\s.,]*\s*€/g, `$1 reversement Parrainio est ${fragment}`],
+          [/\b(Le|le|Un|un|du|Du)\s+reversement(?:\s+Parrainio)?\s+de\s+\d[\d\s.,]*\s*€\s*(?:à|et)\s*\d[\d\s.,]*\s*€/g, `$1 reversement Parrainio ${fragment}`],
+        ] as Array<[RegExp, string]>)
+      : []),
+    // Phrases « compris entre X € et Y € » qui parlent du reversement
+    // Parrainio (jamais de la prime du partenaire, ex. action 10–100 €).
+    ...(isRange
+      ? ([
+          [
+            /\bLe reversement Parrainio est compris entre \d[\d\s.,]*\s*€\s+et\s+\d[\d\s.,]*\s*€([^.]*)\./gi,
+            `Le reversement Parrainio est compris entre ${rangeBetween}$1.`,
+          ],
+        ] as Array<[RegExp, string]>)
+      : []),
+    ...(isRange
+      ? ([
+          [/\b(reversement[^.]*?compris entre)\s+\d[\d\s.,]*\s*€\s+et\s+\d[\d\s.,]*\s*€/gi, `$1 ${rangeBetween}`],
+        ] as Array<[RegExp, string]>)
+      : []),
+    ...( !isRange
+      ? ([
+          // Phrase d'audience propres aux fourchettes : elle ne doit pas dire
+          // qu'un montant fixe ne convient pas quand l'administration en fixe un.
+          [
+            /\bElle ne convient pas à une personne qui recherche un montant fixe ou un gain garanti\s*:\s*[Ll]e reversement Parrainio[^.]*\./g,
+            isNone
+              ? "Elle ne convient pas à une personne qui recherche un gain garanti : aucun reversement Parrainio n'est prévu."
+              : isFixed
+                ? `Le reversement Parrainio est un montant fixe de ${lowerFirst(fragment)} ; aucun gain n'est garanti et l'offre s'adresse à un investisseur qui accepte un risque de perte en capital.`
+                : "Le reversement Parrainio dépend de la commission perçue : aucun montant fixe ni gain garanti n'est promis.",
+          ],
+          // « Parrainio ajoute un reversement … compris entre … ».
+          [
+            /\bParrainio ajoute un reversement(?:\s+suppl[ée]mentaire)?(?:\s+de)?(?:\s+Parrainio)?,?\s+compris entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%)[^.]*\./g,
+            isNone
+              ? noReverse
+              : isFixed
+                ? `Parrainio ajoute un reversement de ${lowerFirst(fragment)}.`
+                : sentence || noReverse,
+          ],
+          // Phrases complètes « le/Le reversement Parrainio (est) (ensuite) compris entre … ».
+          [
+            /\bLe reversement Parrainio\s+est\s+(?:ensuite\s+)?compris entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%)[^.]*\./g,
+            isNone
+              ? noReverse
+              : isFixed
+                ? `Le reversement Parrainio affiché : ${lowerFirst(fragment)}.`
+                : `Le reversement Parrainio affiché : ${lowerFirst(label)}.`,
+          ],
+          [
+            /\ble reversement Parrainio\s+est\s+(?:ensuite\s+)?compris entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%)[^.]*\./g,
+            isNone
+              ? "aucun reversement Parrainio n'est prévu."
+              : isFixed
+                ? `le reversement Parrainio affiché : ${lowerFirst(fragment)}.`
+                : `le reversement Parrainio affiché : ${lowerFirst(label)}.`,
+          ],
+          // Groupe nominal « un reversement … compris entre … ».
+          [
+            /\bun reversement(?:\s+suppl[ée]mentaire)?(?:\s+de)?(?:\s+Parrainio)?,?\s+compris entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%)[^.]*\./g,
+            isNone
+              ? "aucun reversement Parrainio."
+              : isFixed
+                ? `un reversement Parrainio de ${lowerFirst(fragment)}.`
+                : `un reversement Parrainio : ${lowerFirst(label)}.`,
+          ],
+          // Formulation « Reversement Parrainio compris entre … » (résumés, FAQ).
+          [
+            /\bReversement Parrainio(?:\s*:\s*|\s+)compris entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%)[^.]*\./g,
+            isNone
+              ? noReverse
+              : isFixed
+                ? `Reversement Parrainio : ${fragment}.`
+                : `Reversement Parrainio : ${label}.`,
+          ],
+          // « le/Le reversement Parrainio varie entre … ».
+          [
+            /\bLe reversement Parrainio varie entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%)[^.]*\./g,
+            isNone
+              ? noReverse
+              : isFixed
+                ? `Le reversement Parrainio affiché : ${lowerFirst(fragment)}.`
+                : `Le reversement Parrainio affiché : ${lowerFirst(label)}.`,
+          ],
+          [
+            /\ble reversement Parrainio varie entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%)[^.]*\./g,
+            isNone
+              ? "aucun reversement Parrainio n'est prévu."
+              : isFixed
+                ? `le reversement Parrainio affiché : ${lowerFirst(fragment)}.`
+                : `le reversement Parrainio affiché : ${lowerFirst(label)}.`,
+          ],
+          // Encadré de risque : l'action gratuite reste due par le partenaire.
+          [
+            /L'action gratuite aléatoire de 10 € à 100 € et le reversement Parrainio compris entre \d[\d\s.,]*\s*(?:€|%)\s+et\s+\d[\d\s.,]*\s*(?:€|%) dépendent des conditions de la campagne et de la valeur de l'action obtenue : aucun montant fixe ni rendement n'est garanti\./g,
+            isNone
+              ? "L'action gratuite aléatoire de 10 € à 100 € dépend des conditions de la campagne. Aucun rendement n'est garanti."
+              : isFixed
+                ? `L'action gratuite aléatoire de 10 € à 100 € dépend des conditions de la campagne ; le reversement Parrainio affiché : ${lowerFirst(fragment)}. Aucun rendement n'est garanti.`
+                : `L'action gratuite aléatoire de 10 € à 100 € dépend des conditions de la campagne ; le reversement Parrainio affiché : ${lowerFirst(label)}. Aucun rendement n'est garanti.`,
+          ],
+          // Mentions « fourchette / pas un montant fixe » : valables uniquement
+          // quand le mode effectif est bien une fourchette.
+          [
+            /[ \t]*Ce reversement n'est pas un montant fixe\s*:\s*il s'agit d'une fourchette, sans barème de calcul détaillé publié au-delà de ces bornes\./g,
+            isFixed ? " Ce reversement est un montant fixe." : " ",
+          ],
+          [
+            /[ \t]*Il s'agit d'une fourchette, jamais d'un montant fixe\s*:[^.]*\./g,
+            isFixed ? " Il s'agit d'un montant fixe." : " ",
+          ],
+          [
+            /[ \t]*Le montant du reversement n'est pas fixe et aucun barème de calcul détaillé n'est publié au-delà de cette fourchette\./g,
+            isFixed ? " Le montant du reversement est fixe." : " ",
+          ],
+          ...(isNone
+            ? ([
+                [/[ \t]*Ces deux avantages sont distincts et se cumulent : le reversement Parrainio s'ajoute à l'action gratuite\./g, " L'action gratuite est versée par Trading 212 ; aucun reversement Parrainio n'est prévu sur cette offre."],
+                [/[ \t]*Le reversement Parrainio s'ajoute à l'action gratuite(?:\s+offerte par Trading 212)?\s*:\s*il ne (?:la remplace pas|remplace pas l'action gratuite) et n'en réduit pas la valeur\./g, " Aucun reversement Parrainio n'est prévu sur cette offre."],
+                [/[ \t]*Le reversement Parrainio s'ajoute à l'action gratuite\./g, " "],
+              ] as Array<[RegExp, string]>)
+            : []),
+        ] as Array<[RegExp, string]>)
+      : []),
     // Champs texte de l'offre (description, conditions, étapes) : les mentions
     // propres à l'offre suivent la valeur effective, sans toucher aux primes.
     [/Le reversement Parrainio\s*\([^)]*\)/gi, isNone ? "Le reversement Parrainio" : `Le reversement Parrainio (${label})`],
@@ -1048,7 +1255,7 @@ function harmonizeReversalValue<T>(value: T, offer: Offer): T {
     [/Parrainio\s*:\s*\d[\d\s.,]*\s*%\s*de\s+(?:sa|la)\s+(?:commission|prime|r[ée]compense|r[ée]mun[ée]ration)[^.;]*/gi, isNone ? "Aucun reversement Parrainio" : `Parrainio : ${fragment}`],
     [/\breverse Parrainio de \d[\d\s.,]*\s*%[^.,]*/gi, isNone ? "aucun reversement Parrainio" : `reversement Parrainio : ${fragment}`],
     [/(?:Reverse|Reversement) Parrainio\s*:\s*\d[\d\s.,]*\s*(?:€|%)[^.]*\./gi, isNone ? noReverse : `Reversement Parrainio : ${label}.`],
-    [/\b\d[\d\s.,]*\s*€\s+(?:supplémentaires?\s+)?reversés?\s+(?:au\s+filleul\s+)?par\s+(?:le\s+parrain|Parrainio)\b/gi, isNone ? "aucun reversement Parrainio" : isFixed ? `${fragment} reversés par Parrainio` : "un reversement Parrainio"],
+    [/(?<!€\s*(?:à|et)\s*)\b\d[\d\s.,]*\s*€\s+(?:supplémentaires?\s+)?reversés?\s+(?:au\s+filleul\s+)?par\s+(?:le\s+parrain|Parrainio)\b/gi, isNone ? "aucun reversement Parrainio" : isFixed ? `${fragment} reversés par Parrainio` : "un reversement Parrainio"],
     // Fortuneo : « 20 € avec Fosfo ou 27 € avec Gold ».
     [/Le reversement Parrainio affiché sur la fiche reste une donnée séparée\s*:\s*[^.]*\./gi, isNone ? `Le reversement Parrainio affiché sur la fiche reste une donnée séparée : ${noReverse}` : `Le reversement Parrainio affiché sur la fiche reste une donnée séparée : ${label}.`],
     // N26 : conditions générales sur le taux.
@@ -1070,7 +1277,7 @@ function harmonizeReversalValue<T>(value: T, offer: Offer): T {
     [/(^|[.;]\s+)Reversement(?:\s+Parrainio)?\s*:\s*[^.]*\.?/g, `$1${isNone ? noReverse : `Reversement Parrainio : ${fragment}.`}`],
     [/\b(Le|le|Un|un)\s+reversement(?:\s+Parrainio)?\s+est\s+de\s+\d[\d\s.,]*\s*€(?:\s*\([^)]*\))?(?:\s+(?:pour|dès)\s+\d[\d\s.,]*\s*€[^.;,]*)?(?:\s*,?\s*(?:ou|et)\s+(?:de\s+)?\d[\d\s.,]*\s*€(?:\s*\([^)]*\))?(?:\s+(?:pour|dès)\s+\d[\d\s.,]*\s*€[^.;,]*)?)?/g, isNone ? noReverse : `$1 reversement Parrainio est de ${fragment}`],
     [/\b(Le\s+|le\s+|Un\s+|un\s+|du\s+|Du\s+)reversement(?:\s+Parrainio)?\s+de\s+\d[\d\s.,]*\s*€(?:\s*\([^)]*\))?(?:\s*(?:,|ou|et)\s+(?:de\s+)?\d[\d\s.,]*\s*€(?:\s*\([^)]*\))?)?(?:\s+selon le palier)?/g, isNone ? "aucun reversement Parrainio" : `$1reversement Parrainio de ${fragment}`],
-    [/\b\d[\d\s.,]*\s*€\s+reversés\b/gi, isNone ? "aucun reversement Parrainio" : isFixed ? `${fragment} reversés` : "un reversement Parrainio"],
+    [/(?<!€\s*(?:à|et)\s*)\b\d[\d\s.,]*\s*€\s+reversés\b/gi, isNone ? "aucun reversement Parrainio" : isFixed ? `${fragment} reversés` : "un reversement Parrainio"],
     [/\b\d[\d\s.,]*\s*€\s+de\s+reverse(?:\s+Parrainio)?\b/gi, isNone ? "aucun reversement Parrainio" : `${fragment} de reverse Parrainio`],
     [/\breverse(?:\s+Parrainio)?\s+(?:de|est\s+de|s['’]élève\s+à)\s+\d[\d\s.,]*\s*€/gi, isNone ? "sans reversement Parrainio" : `reverse de ${fragment}`],
     [/\breverse(?:\s+Parrainio)?\s+\d[\d\s.,]*\s*€/gi, isNone ? "sans reversement Parrainio" : `reverse ${fragment}`],
@@ -1132,7 +1339,10 @@ export function harmonizeSeoProfile<T extends OfferSeoProfile | undefined>(
   offer: Offer,
 ): T {
   if (!profile) return profile;
-  return harmonizeReversalValue(profile, offer);
+  // Les jetons (reversement effectif, disponibilité admin) sont résolus AVANT
+  // l'harmonisation des anciennes formulations : un changement de fourchette
+  // dans l'administration met à jour FAQ, encadrés et textes sans ancien montant.
+  return harmonizeReversalValue(applyProfileTokens(profile, offer), offer);
 }
 
 /**

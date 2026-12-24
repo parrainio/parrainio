@@ -198,6 +198,9 @@ export default async function ReversementParrainagePage() {
   const reversalOffers = await getReversalOffers();
   const selection = pickReversalSelection(reversalOffers, 12, 2);
   const selectionSlugs = new Set(selection.map((offer) => offer.slug));
+  const rangeOffers = reversalOffers.filter(
+    (offer) => offer.reversalPresentation?.kind === "range" && !selectionSlugs.has(offer.slug),
+  );
   const immobilierOffers = reversalOffers.filter(
     (offer) => offer.categoryGroup === "Immobilier" && isParrainioFunded(offer.slug),
   );
@@ -455,6 +458,19 @@ export default async function ReversementParrainagePage() {
               reversement est versé en crédits de jeu sont écartées ; leur fiche reste
               consultable.
             </p>
+            {rangeOffers.length > 0 ? (
+              <p>
+                Les offres dont le reversement est une fourchette, comme{" "}
+                {rangeOffers.map((offer, index) => (
+                  <span key={offer.slug}>
+                    {index > 0 ? " ou " : " "}
+                    <Link href={`/offres/${offer.slug}`}>{offer.name}</Link>
+                  </span>
+                ))}{" "}
+                , ne sont pas classées avec les montants fixes : consultez leur fiche pour
+                connaître les bornes et les conditions du reversement.
+              </p>
+            ) : null}
           </div>
 
           <div className={styles.offerGrid}>

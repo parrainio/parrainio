@@ -25,12 +25,20 @@ import styles from "./FavoritesDock.module.css";
  *   depuis une carte, le panneau ou la page /favoris reste synchronisé.
  */
 
+type DockReversal = {
+  kind?: string;
+  fixedAmount?: number | null;
+  minAmount?: number | null;
+  maxAmount?: number | null;
+};
+
 type DockOffer = {
   slug: string;
   name: string;
   categoryGroup: string;
   partnerReward: string | null;
   parrainioReward: string | null;
+  reversal?: DockReversal | null;
   color: string;
   logo: string | null;
   logoLetter: string;
@@ -38,7 +46,14 @@ type DockOffer = {
 
 type LiveDockOffer = Pick<
   DockOffer,
-  "name" | "categoryGroup" | "partnerReward" | "parrainioReward" | "color" | "logo" | "logoLetter"
+  | "name"
+  | "categoryGroup"
+  | "partnerReward"
+  | "parrainioReward"
+  | "reversal"
+  | "color"
+  | "logo"
+  | "logoLetter"
 > & { isCampaignBoosted?: boolean };
 
 let dockOffersCache: DockOffer[] | null = null;
@@ -81,9 +96,33 @@ function getServerSnapshot(): readonly string[] {
 
 /* ── Affichage compact du reversement dans le panneau ──────────────────────── */
 
-function shortReverse(reward: string | null): string | null {
+function compactEuro(value: number): string {
+  const text = Number.isInteger(value) ? String(value) : String(value).replace(".", ",");
+  return `${text} €`;
+}
+
+/** Libellé compact du reversement : une fourchette reste une fourchette et
+ *  n'est jamais réduite à son premier montant. */
+function shortReverse(reward: string | null, reversal?: DockReversal | null): string | null {
+  if (reversal?.kind === "none" || reversal?.kind === "percentage") return null;
+  if (
+    reversal?.kind === "range" &&
+    typeof reversal.minAmount === "number" &&
+    typeof reversal.maxAmount === "number"
+  ) {
+    return `Entre ${compactEuro(reversal.minAmount)} et ${compactEuro(reversal.maxAmount)}`;
+  }
+  if (reversal?.kind === "fixed" && typeof reversal.fixedAmount === "number") {
+    return `+ ${compactEuro(reversal.fixedAmount)}`;
+  }
   if (!reward) return null;
-  const m = reward.match(/(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:€|euros)/i);
+  const clean = reward.replace(/[\u00a0\u202f]/g, " ").trim();
+  const range = clean.match(
+    /^(?:entre|de)\s+(\d[\d\s.,]*\s*€)\s+(?:et|à)\s+(\d[\d\s.,]*\s*€)/i,
+  );
+  if (range) return `Entre ${range[1].trim()} et ${range[2].trim()}`;
+  if (/^(?:entre|de)\s+/i.test(clean)) return null;
+  const m = clean.match(/(\d[\d\u00a0\u202f\s]*(?:[,.]\d+)?)\s*(?:€|euros)/i);
   if (!m) return null;
   return `+ ${m[1].replace(/[\u00a0\u202f\s]/g, " ").trim()} €`;
 }
@@ -109,7 +148,7 @@ export default function FavoritesDock() {
     let cancelled = false;
     fetch("/api/public-offers", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { offers?: Array<{ slug: string; name?: string; categoryGroup?: string; partnerReward?: string | null; parrainioReward?: string | null; color?: string; logo?: string | null; logoLetter?: string; isCampaignBoosted?: boolean }> } | null) => {
+      .then((data: { offers?: Array<{ slug: string; name?: string; categoryGroup?: string; partnerReward?: string | null; parrainioReward?: string | null; reversal?: DockReversal | null; color?: string; logo?: string | null; logoLetter?: string; isCampaignBoosted?: boolean }> } | null) => {
         if (cancelled || !Array.isArray(data?.offers)) return;
         setLiveOffers(
           Object.fromEntries(
@@ -122,6 +161,7 @@ export default function FavoritesDock() {
                   categoryGroup: offer.categoryGroup ?? "",
                   partnerReward: offer.partnerReward ?? null,
                   parrainioReward: offer.parrainioReward ?? null,
+                  reversal: offer.reversal ?? null,
                   color: offer.color ?? "",
                   logo: offer.logo ?? null,
                   logoLetter: offer.logoLetter ?? "",
@@ -248,7 +288,7 @@ export default function FavoritesDock() {
             <>
               <ul className={styles.list}>
                 {items.map((offer) => {
-                  const reverse = shortReverse(offer.parrainioReward);
+                  const reverse = shortReverse(offer.parrainioReward, offer.reversal);
                   return (
                     <li key={offer.slug} className={styles.item}>
                       <Link href={`/offres/${offer.slug}`} className={styles.itemLink}>

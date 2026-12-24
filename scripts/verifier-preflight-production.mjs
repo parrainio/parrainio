@@ -10,8 +10,9 @@
  *  - la date d'effet de la politique (`REVERSAL_POLICY_EFFECTIVE_DATE`, AAAA-MM-JJ,
  *    heure de Paris), à définir dans Vercel (Production) au moment du déploiement ;
  *  - la seule PRÉSENCE (jamais la valeur) des variables SMTP et KV ;
- *  - les invariants du catalogue (265 entrées, 263 actives, 81 montants fixes,
- *    18 offres commission dont 5 boostées, aucun ancien taux dans les libellés).
+ *  - les invariants du catalogue (267 entrées, 265 actives, 82 montants fixes,
+ *    1 fourchette structurée, 18 offres commission dont 5 boostées, aucun
+ *    ancien taux dans les libellés).
  *
  * Sans --strict : le script est informatif (code 0), sauf si une date d'effet
  * est définie mais invalide. Avec --strict : code 1 si la date d'effet, une
@@ -84,10 +85,10 @@ check(
       : `${effectiveDate} est postérieure à ${parisToday} : ne pas publier la nouvelle politique avant cette date (définir la date du jour de mise en ligne)`,
 );
 
-check("265 entrées configurées", entries.length === 265, `${entries.length} entrées`);
-check("263 offres actives", active.length === 263, `${active.length} actives`);
+check("267 entrées configurées", entries.length === 267, `${entries.length} entrées`);
+check("265 offres actives", active.length === 265, `${active.length} actives`);
 check("2 offres terminées conservées", terminated.size === 2 && entries.some(([slug]) => slug === "parions-sport") && entries.some(([slug]) => slug === "fdj-francaise-des-jeux"), `${terminated.size} terminées`);
-check("81 montants fixes", byMode.fixed === 81 && byStatus["legacy-fixed"] === 81, `fixed=${byMode.fixed ?? 0}, legacy-fixed=${byStatus["legacy-fixed"] ?? 0}`);
+check("82 montants fixes et 1 fourchette structurée", byMode.fixed === 82 && byStatus["legacy-fixed"] === 82 && byMode.range === 1 && byStatus["legacy-range"] === 1, `fixed=${byMode.fixed ?? 0}, legacy-fixed=${byStatus["legacy-fixed"] ?? 0}, range=${byMode.range ?? 0}, legacy-range=${byStatus["legacy-range"] ?? 0}`);
 check("18 offres commission (9 migrées + 9 manuelles)", byMode.commission === 18 && byStatus.migrated === 9 && byStatus["manual-review"] === 9, `commission=${byMode.commission ?? 0}, migrated=${byStatus.migrated ?? 0}, manual-review=${byStatus["manual-review"] ?? 0}`);
 check("166 offres sans reversement", byMode.none === 166, `none=${byMode.none ?? 0}`);
 check(

@@ -217,16 +217,22 @@ export type ReversalLabelKind =
   | "none";
 
 export type ReversalOfferConfig = {
-  mode: "commission" | "fixed" | "none";
+  mode: "commission" | "fixed" | "range" | "none";
   kind: ReversalLabelKind;
-  /** Statut de migration : migré, exception fixe, à valider manuellement. */
-  status?: "migrated" | "manual-review" | "legacy-fixed" | "none";
+  /** Statut de migration : migré, exception fixe, fourchette, à valider manuellement. */
+  status?: "migrated" | "manual-review" | "legacy-fixed" | "legacy-range" | "none";
   /** Base de commission documentée (offres en pourcentage de commission). */
   commission?: CommissionBase;
   /** Libellé de base (ex. « ma prime », « notre récompense »). */
   baseLabel?: string;
   /** Montant fixe en euros conservé (exceptions). */
   fixedLabel?: string;
+  /** Borne basse en euros d'une fourchette de reversement (mode range). */
+  rangeMin?: number;
+  /** Borne haute en euros d'une fourchette de reversement (mode range). */
+  rangeMax?: number;
+  /** Libellé public d'une fourchette (mode range), ex. « Entre 2 € et 20 € selon… ». */
+  rangeLabel?: string;
   /** Ancienne valeur publique, conservée pour l'historique et le rapport. */
   legacyLabel?: string;
   /** Motif du blocage en validation manuelle. */
@@ -256,15 +262,53 @@ function tieredAmounts(tiers: number[], rate: number): string[] {
 }
 
 /**
+ * Construit le libellé public d'une fourchette en euros : « Entre X € et Y € ».
+ * Un libellé personnalisé commençant par « Entre … et … € » conserve son
+ * texte explicatif (ex. « selon la valeur de l'action gratuite reçue »),
+ * mais ses bornes sont réécrites depuis les montants structurés.
+ */
+export function buildEuroRangeLabel(
+  min: number,
+  max: number,
+  template?: string | null,
+): string {
+  const base = `Entre ${formatEuro(min)} et ${formatEuro(max)}`;
+  const text =
+    typeof template === "string"
+      ? template.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim()
+      : "";
+  if (!text) return base;
+  const match = text.match(/^entre\s+.+?\s+et\s+.+?€\s*(.*)$/i);
+  if (match) {
+    const suffix = match[1].trim();
+    return suffix ? `${base} ${suffix}` : base;
+  }
+  return text;
+}
+
+/**
  * Construit le libellé public `parrainioReward` d'une offre à partir de sa
  * configuration et de la politique. `boosted` applique le taux boosté plafonné
- * à 30 % (le libellé passe alors par « Jusqu'à … »).
+ * à 30 % (le libellé passe alors par « Jusqu'à … »). Une fourchette en euros
+ * (`mode: range`) n'est jamais boostée : son libellé reste inchangé.
  */
 export function buildReversalLabel(
   config: ReversalOfferConfig,
   options: { boosted?: boolean; rate?: number } = {},
 ): string | null {
   if (config.mode === "none" || config.kind === "none") return null;
+  if (config.mode === "range") {
+    if (config.rangeLabel?.trim()) return config.rangeLabel;
+    if (
+      typeof config.rangeMin === "number" &&
+      typeof config.rangeMax === "number" &&
+      Number.isFinite(config.rangeMin) &&
+      Number.isFinite(config.rangeMax)
+    ) {
+      return buildEuroRangeLabel(config.rangeMin, config.rangeMax);
+    }
+    return null;
+  }
   if (config.mode === "fixed" || config.kind === "fixed") return config.fixedLabel ?? null;
 
   const boosted = Boolean(options.boosted);
@@ -341,6 +385,7 @@ export function resolveReversalLabel(
   if (!config) return options.currentLabel ?? null;
   if (config.mode === "commission") return buildReversalLabel(config, { boosted: Boolean(options.boosted) });
   if (config.mode === "fixed") return options.currentLabel ?? config.fixedLabel ?? null;
+  if (config.mode === "range") return buildReversalLabel(config) ?? options.currentLabel ?? null;
   return null;
 }
 
@@ -406,6 +451,35 @@ export function assertReversalConfigValid(slug: string, config: ReversalOfferCon
       commission.partnerRate !== undefined
     ) {
       throw new Error(`${slug} : base chiffrée interdite sur un montant fixe non validé.`);
+    }
+  }
+  if (config.mode === "range") {
+    if (config.kind !== "range") throw new Error(`${slug} : type de fourchette invalide.`);
+    if (config.status !== "legacy-range") throw new Error(`${slug} : statut de fourchette invalide.`);
+    if (!config.rangeLabel?.trim()) throw new Error(`${slug} : fourchette sans libellé public.`);
+    const min = config.rangeMin;
+    const max = config.rangeMax;
+    if (typeof min !== "number" || !Number.isFinite(min) || min < 0) {
+      throw new Error(`${slug} : montant minimum de fourchette invalide.`);
+    }
+    if (typeof max !== "number" || !Number.isFinite(max) || max <= min) {
+      throw new Error(`${slug} : montant maximum de fourchette invalide.`);
+    }
+    if (config.fixedLabel) {
+      throw new Error(`${slug} : une fourchette ne peut pas porter de libellé fixe.`);
+    }
+    const commission = config.commission;
+    if (!commission || commission.verified !== false) {
+      throw new Error(`${slug} : une fourchette ne peut pas reposer sur une commission vérifiée.`);
+    }
+    if (
+      commission.amount !== undefined ||
+      commission.min !== undefined ||
+      commission.max !== undefined ||
+      commission.tiers !== undefined ||
+      commission.partnerRate !== undefined
+    ) {
+      throw new Error(`${slug} : base chiffrée interdite sur une fourchette non validée.`);
     }
   }
   if (config.mode === "none" && (config.kind !== "none" || config.fixedLabel || config.commission)) {

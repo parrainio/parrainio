@@ -6,7 +6,7 @@
  *   node --experimental-strip-types --no-warnings scripts/auditer-site-phase2d.mjs \
  *     [--base http://127.0.0.1:3000] [--out docs/audits/sources/verification-site-phase2d-2026-12-22.json]
  *
- * Vérifie : 265 pages d'offres (263 actives + 2 terminées), métadonnées SEO,
+ * Vérifie : 267 pages d'offres (265 actives + 2 terminées), métadonnées SEO,
  * H1, canonical, Open Graph, JSON-LD, libellés de reversement attendus
  * (15 % / 30 % / fixes / sans reversement), anciennes promesses, sitemap,
  * URLs du sitemap, liens internes des pages clés, hubs, visuels actifs et
@@ -191,7 +191,9 @@ const offerResults = await mapLimit(ALL_SLUGS, 8, async (slug) => {
     ? buildReversalLabel(cfg, { boosted })
     : cfg.mode === "fixed"
       ? cfg.fixedLabel ?? null
-      : null;
+      : cfg.mode === "range"
+        ? buildReversalLabel(cfg, { boosted: false })
+        : null;
   const item = {
     slug,
     status: page.status,

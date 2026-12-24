@@ -72,9 +72,11 @@
 .seoSummary,.seoPractical,.seoEssential { padding:10px 12px; border:1px solid #dfe9e1; border-radius:16px; background:#fff; box-shadow:0 8px 18px rgba(28,61,48,.03); }
 .seoSummary h2,.seoPractical h2,.seoEssential h2 { margin:0 0 8px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:1.08rem; letter-spacing:-.035em; }
 .seoPractical { background:#f8faf7; box-shadow:0 12px 26px rgba(28,61,48,.04); }
-.seoSteps { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:0; padding:0; list-style:none; }
-.seoSteps li { display:flex; align-items:flex-start; gap:9px; color:var(--muted); font-size:.8rem; line-height:1.5; }
+.seoSteps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; padding:0; list-style:none; }
+.seoSteps li { display:flex; align-items:flex-start; gap:9px; padding:11px 12px; border:1px solid #dfe9e1; border-radius:16px; background:#fff; color:var(--muted); font-size:.8rem; line-height:1.55; box-shadow:0 8px 20px rgba(28,61,48,.025); }
 .seoSteps strong { display:grid; width:28px; height:28px; place-items:center; flex:none; border-radius:50%; color:var(--orange); background:#fff1e2; font-size:.7rem; }
+.seoSteps b { display:block; margin-bottom:3px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.84rem; line-height:1.35; }
+.seoSteps p { margin:0; }
 .seoEssential { background:#fffdf9; padding:9px 12px; }
 .seoGroup { display:flex; flex-direction:column; gap:9px; }
 .seoGroupLabel { color:var(--green); font-size:.66rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
@@ -82,6 +84,7 @@
 .seoAccordion { border:1px solid #dfe9e1; border-radius:16px; background:#fff; box-shadow:0 8px 20px rgba(28,61,48,.025); }
 .seoAccordion summary { cursor:pointer; padding:14px 16px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.92rem; font-weight:800; list-style:none; }
 .seoAccordion summary::-webkit-details-marker { display:none; }
+.seoAccordion summary h2 { display:inline; margin:0; color:inherit; font:inherit; letter-spacing:inherit; }
 .seoAccordion summary::after { content:"+"; float:right; color:var(--orange); font-size:1.1rem; }
 .seoAccordion[open] > summary::after { content:"−"; }
 .seoAccordion > p,.seoAccordion > ul { margin:0; padding:0 16px 16px; color:var(--muted); font-size:.84rem; line-height:1.65; }
@@ -168,7 +171,7 @@
 .sidebarFeaturedItem:hover { color:var(--green); background:#edf6ef; }
 .miniLogo { width:23px; height:23px; display:grid; place-items:center; border-radius:6px; color:#fff; font-size:.65rem; font-weight:800; }
 @media (max-width:900px) { .compactLayout{grid-template-columns:1fr}.actionSidebar{position:static}.relatedList{grid-template-columns:repeat(3,1fr)} .headerActionSummary{margin-top:0}.headerSteps small{display:inline} }
-@media (max-width:620px) { .container{width:calc(100% - 34px);min-width:0}.offerSection{padding:20px 0 36px}.compactLayout{display:block}.actionSidebar{display:none}.mainContent{width:100%;min-width:0}.offerHeader{min-width:0;padding:14px 15px;flex-direction:column}.offerTitle{font-size:1.4rem;overflow-wrap:anywhere}.identityRow{row-gap:6px;min-width:0}.headerSteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}.headerSteps small{display:none}.headerSteps li + li::before{display:none}.stepsRow,.conditionsBlock ul,.relatedList{grid-template-columns:minmax(0,1fr)}.seoEssential .seoList{grid-template-columns:1fr}.compactStep{display:flex;align-items:center;gap:9px}.stepNumber{flex:none;margin:0}.actionCard,.rewardsSection,.referralSection,.codeRow,.referralContact,.alertBox{width:100%;min-width:0;max-width:100%;box-sizing:border-box}.actionCard{padding:14px}.desktopActionContent{display:none}.mobileActionSlot{display:block;width:100%;min-width:0}.headerInner{min-height:68px}.seoGroup,.seoAccordion,.seoSummary,.seoPractical,.seoEssential{min-width:0;max-width:100%;box-sizing:border-box}.seoAccordion summary,.seoAccordion>p,.seoAccordion>ul{overflow-wrap:anywhere}.relatedItem{min-width:0}.relatedInfo{min-width:0}.referralValueRow{flex-wrap:wrap}.referralValueRow a{max-width:100%;overflow-wrap:anywhere;white-space:normal}.primaryButton{width:100%;box-sizing:border-box} }
+@media (max-width:620px) { .seoSteps{grid-template-columns:1fr}.container{width:calc(100% - 34px);min-width:0}.offerSection{padding:20px 0 36px}.compactLayout{display:block}.actionSidebar{display:none}.mainContent{width:100%;min-width:0}.offerHeader{min-width:0;padding:14px 15px;flex-direction:column}.offerTitle{font-size:1.4rem;overflow-wrap:anywhere}.identityRow{row-gap:6px;min-width:0}.headerSteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}.headerSteps small{display:none}.headerSteps li + li::before{display:none}.stepsRow,.conditionsBlock ul,.relatedList{grid-template-columns:minmax(0,1fr)}.seoEssential .seoList{grid-template-columns:1fr}.compactStep{display:flex;align-items:center;gap:9px}.stepNumber{flex:none;margin:0}.actionCard,.rewardsSection,.referralSection,.codeRow,.referralContact,.alertBox{width:100%;min-width:0;max-width:100%;box-sizing:border-box}.actionCard{padding:14px}.desktopActionContent{display:none}.mobileActionSlot{display:block;width:100%;min-width:0}.headerInner{min-height:68px}.seoGroup,.seoAccordion,.seoSummary,.seoPractical,.seoEssential{min-width:0;max-width:100%;box-sizing:border-box}.seoAccordion summary,.seoAccordion>p,.seoAccordion>ul{overflow-wrap:anywhere}.relatedItem{min-width:0}.relatedInfo{min-width:0}.referralValueRow{flex-wrap:wrap}.referralValueRow a{max-width:100%;overflow-wrap:anywhere;white-space:normal}.primaryButton{width:100%;box-sizing:border-box} }
 /* Encadré d'avertissement très visible (ex. : KAST — validation manuelle
    des paliers ; XTB — risque de perte en capital). Rendu uniquement pour
    les fiches qui définissent alertBox dans leur profil SEO. */

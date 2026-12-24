@@ -29,7 +29,13 @@ const GENERIC_CODE_SLUGS = new Set([
 
 // Rattachement documenté par lien d'invitation ou e-mail du parrain
 // (conditions officielles de l'offre) — jamais un code.
-const EMAIL_MECHANISM_SLUGS = new Set(["bebe-boutik", "i-run-fr", "shoes-fr"]);
+const EMAIL_MECHANISM_SLUGS = new Set([
+  "bebe-boutik",
+  "i-run-fr",
+  "shoes-fr",
+  "cashbee",
+  "trading-212",
+]);
 
 export type ReferralMechanism = "CODE_PUBLIC" | "CODE_PARRAIN" | "NUMERO_PARRAIN" | "LIEN_EMAIL";
 

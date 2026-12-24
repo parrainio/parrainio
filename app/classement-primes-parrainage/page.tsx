@@ -166,7 +166,13 @@ export default async function ClassementPrimesPage() {
     if (NON_PRIME_SLUGS.has(offer.slug)) {
       continue;
     }
-    if (VARIABLE_PATTERN.test(reward) || VARIABLE_PATTERN.test(reverse)) {
+    // Une fourchette structurée (mode range) est un avantage variable : elle
+    // n'est jamais classée comme un montant fixe (pas de rang sur un seul chiffre).
+    if (
+      offer.reversalPresentation?.kind === "range" ||
+      VARIABLE_PATTERN.test(reward) ||
+      VARIABLE_PATTERN.test(reverse)
+    ) {
       variables.push(offer);
       continue;
     }
@@ -494,6 +500,9 @@ export default async function ClassementPrimesPage() {
                 <li key={offer.slug}>
                   <Link href={`/offres/${offer.slug}`}>{offer.name}</Link>
                   <span> — {(offer.partnerReward ?? "").trim()}</span>
+                  {offer.reversalPresentation?.kind === "range" && offer.parrainioReward ? (
+                    <span> · Reversement Parrainio : {offer.parrainioReward}</span>
+                  ) : null}
                 </li>
               ))}
             </ul>

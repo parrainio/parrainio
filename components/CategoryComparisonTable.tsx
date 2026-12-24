@@ -18,6 +18,20 @@ function firstEuroValue(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Montant de reversement utilisable pour le tableau : une fourchette n'est
+ *  jamais classée sur son premier chiffre ni sur une moyenne inventée. */
+function reverseAmount(offer: Offer): number | null {
+  const presentation = (
+    offer as Offer & { reversalPresentation?: { kind?: string | null } | null }
+  ).reversalPresentation;
+  if (presentation?.kind === "range") return null;
+  const raw = (offer.parrainioReward ?? "").replace(/[\u00a0\u202f]/g, " ").trim();
+  if (/^(?:entre|de)\s+\d[\d\s.,]*\s*(?:€|euros)\s+(?:et|à)\s+\d[\d\s.,]*\s*(?:€|euros)/i.test(raw)) {
+    return null;
+  }
+  return firstEuroValue(offer.parrainioReward);
+}
+
 /**
  * Tableau de comparaison des reversements d'une catégorie.
  *
@@ -33,7 +47,7 @@ export default function CategoryComparisonTable({
   const rows = offers
     .map((offer) => ({
       offer,
-      amount: firstEuroValue(offer.parrainioReward),
+      amount: reverseAmount(offer),
       partnerAmount: firstEuroValue(offer.partnerReward) ?? 0,
     }))
     .filter(
@@ -60,9 +74,10 @@ export default function CategoryComparisonTable({
           Les reversements Parrainio de la catégorie
         </h2>
         <p className={styles.intro}>
-          Les reversements en euros de la catégorie {groupLabel}, classés par
-          premier montant annoncé. La prime du partenaire reste distincte et
-          figure sur chaque fiche.{" "}
+          Les reversements à montant fixe en euros de la catégorie {groupLabel},
+          classés par montant annoncé. Les fourchettes ne sont pas classées avec
+          les montants fixes. La prime du partenaire reste distincte et figure
+          sur chaque fiche.{" "}
           <Link href="/reversement-parrainage">Comment Parrainio reverse une part de sa commission ?</Link>
         </p>
       </div>

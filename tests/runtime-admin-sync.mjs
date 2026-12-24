@@ -212,7 +212,7 @@ const BOURSO_PAGES = [
 ];
 
 // Toutes les surfaces publiques éditoriales et listes (hors fiches, testées
-// individuellement pour les 265 slugs, et hors hubs, ajoutés dynamiquement).
+// individuellement pour les 267 slugs, et hors hubs, ajoutés dynamiquement).
 const PUBLIC_SURFACES = [
   "/",
   "/offres",
@@ -294,12 +294,12 @@ try {
 
   // 1. État initial : BoursoBank enregistrée à 24 € fixe dans le KV simulé.
   const api0 = await (await fetch(`${BASE}/api/public-offers`)).json();
-  assert.equal(api0.offers.length, 265, "265 fiches doivent être conservées");
-  assert.equal(new Set(api0.offers.map((offer) => offer.slug)).size, 265, "slugs uniques");
+  assert.equal(api0.offers.length, 267, "267 fiches doivent être conservées");
+  assert.equal(new Set(api0.offers.map((offer) => offer.slug)).size, 267, "slugs uniques");
   assert.equal(
     api0.offers.filter((offer) => offer.offerStatus !== "terminated").length,
-    263,
-    "263 offres actives",
+    265,
+    "265 offres actives",
   );
   assert.equal(
     norm(api0.offers.find((offer) => offer.slug === "boursobank")?.parrainioReward),
@@ -312,7 +312,7 @@ try {
     await Promise.all(surfacePaths.slice(i, i + 6).map((surface) => getRaw(surface)));
   }
 
-  // 1b. Les 265 fiches existantes répondent et affichent exactement la valeur
+  // 1b. Les 267 fiches existantes répondent et affichent exactement la valeur
   // effective de l'API (ou aucun bloc de reversement si la valeur est absente).
   let auditedFiches = 0;
   for (let i = 0; i < api0.offers.length; i += 10) {
@@ -342,7 +342,7 @@ try {
       }),
     );
   }
-  assert.equal(auditedFiches, 265, "les 265 fiches doivent être auditées");
+  assert.equal(auditedFiches, 267, "les 267 fiches doivent être auditées");
 
   // 1c. Politique standard 15 %, offre boostée 30 % et valeurs initiales.
   const apiScramble = api0.offers.find((offer) => offer.slug === "scramble");
@@ -363,7 +363,7 @@ try {
   const fiche24 = clean(await getRaw("/offres/boursobank"));
   lacks(fiche24, /Jusqu.à 30\s*% de la commission/i, "fiche 24 €");
   console.log(
-    `✓ 1. ${surfacePaths.length} surfaces + 265 fiches auditées, 263 actives, 24 € / 15 % / 30 % / 30 % boosté conformes`,
+    `✓ 1. ${surfacePaths.length} surfaces + 267 fiches auditées, 265 actives, 24 € / 15 % / 30 % / 30 % boosté conformes`,
   );
 
   // 2. Échecs de validation : jamais de faux succès, KV inchangé.
@@ -616,7 +616,229 @@ try {
   has(metaContent(condateRaw, "name", "description"), "Parrainio vous reverse 550 €.", "meta Condate 550 €");
   console.log("✓ 12. Montant fixe 550 € prioritaire sur l'ancienne correction historique");
 
-  console.log("\nRuntime admin → public : 12/12 vérifications PASS");
+  // 13. Cashbee (fixe 2 €) et Trading 212 (fourchette structurée range 2 € → 20 €) :
+  //     type range dans l'API, l'admin, la fiche, le JSON-LD et le SEO ;
+  //     disponibilité « 4 places » dynamique via contactNote (jamais figée SEO).
+  const rangeLabel = "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue";
+  const rangeLabel325 = "Entre 3 € et 25 € selon la valeur de l'action gratuite reçue";
+  const apiNew = await (await fetch(`${BASE}/api/public-offers`)).json();
+  const cashbee = apiNew.offers.find((offer) => offer.slug === "cashbee");
+  assert.equal(norm(cashbee?.parrainioReward), "2 €", "API Cashbee : 2 €");
+  assert.equal(cashbee?.reversal?.kind, "fixed", "API Cashbee : type fixe");
+  assert.equal(cashbee?.reversal?.fixedAmount, 2, "API Cashbee : montant fixe 2 €");
+  assert.equal(cashbee?.reversal?.minAmount, null, "API Cashbee : pas de fourchette");
+  assert.equal(cashbee?.isCampaignBoosted, false, "Cashbee : fixe jamais boosté");
+  const cashbeeRaw = await getRaw("/offres/cashbee");
+  const cashbeeText = clean(cashbeeRaw);
+  has(cashbeeText, "10 € offerts par Cashbee", "fiche Cashbee (bonus 10 €)");
+  has(cashbeeText, "12 €", "fiche Cashbee (total 12 €)");
+  has(cashbeeText, "premier dépôt d'au moins 10 €", "fiche Cashbee (dépôt minimum 10 €)");
+  has(cashbeeText, "5 janvier 2027", "fiche Cashbee (5 janvier 2027)");
+  has(cashbeeText, "5 janvier 2028", "fiche Cashbee (5 janvier 2028)");
+  has(cashbeeText, "n'est pas soumis", "fiche Cashbee (bonus hors règle annuelle)");
+  has(cashbeeText, "Faut-il un code de parrainage Cashbee ?", "fiche Cashbee (FAQ code)");
+  has(cashbeeText, "Fonctionnement du parrainage et du reversement Parrainio Cashbee", "fiche Cashbee (H2 fonctionnement)");
+  has(cashbeeRaw.match(/<title[^>]*>([^<]*)<\/title>/)?.[1] ?? "", "Parrainage Cashbee : 10 € offerts + 2 € reversés", "title Cashbee");
+  has(metaContent(cashbeeRaw, "name", "description"), "12 €", "meta Cashbee (total 12 €)");
+  has(jsonLdText(cashbeeRaw), "5 janvier 2027", "JSON-LD Cashbee (5 janvier 2027)");
+  has(jsonLdText(cashbeeRaw), "12 €", "JSON-LD Cashbee (12 €)");
+  lacks(jsonLdText(cashbeeRaw), /\b60\s*€|\b160\s*€/, "JSON-LD Cashbee (anciens montants)");
+  lacks(metaContent(cashbeeRaw, "name", "description"), /\b60\s*€|\b160\s*€/, "meta Cashbee (anciens montants)");
+
+  const t212Initial = apiNew.offers.find((offer) => offer.slug === "trading-212");
+  assert.equal(norm(t212Initial?.parrainioReward), rangeLabel, "API Trading 212 : fourchette initiale");
+  assert.equal(t212Initial?.reversal?.kind, "range", "API Trading 212 : type range");
+  assert.equal(t212Initial?.reversal?.mode, "range", "API Trading 212 : mode range");
+  assert.equal(t212Initial?.reversal?.fixedAmount, null, "API Trading 212 : aucun montant fixe");
+  assert.equal(t212Initial?.reversal?.minAmount, 2, "API Trading 212 : minimum 2 €");
+  assert.equal(t212Initial?.reversal?.maxAmount, 20, "API Trading 212 : maximum 20 €");
+  assert.equal(t212Initial?.reversal?.rate, null, "API Trading 212 : aucun taux");
+  assert.equal(t212Initial?.isCampaignBoosted, false, "Trading 212 : fourchette jamais boostée");
+  const t212InitialRaw = await getRaw("/offres/trading-212");
+  const t212InitialText = clean(t212InitialRaw);
+  has(t212InitialText, "4 places disponibles", "fiche Trading 212 (4 places près du lien)");
+  has(t212InitialText, "1 € par virement bancaire", "fiche Trading 212 (dépôt virement)");
+  has(t212InitialText, "10 € par carte bancaire", "fiche Trading 212 (dépôt carte)");
+  has(t212InitialText, "action gratuite aléatoire de 10 € à 100 €", "fiche Trading 212 (action 10–100 €)");
+  has(t212InitialText, "risque de perte en capital", "fiche Trading 212 (risque)");
+  has(t212InitialText, "2 € et 20 €", "fiche Trading 212 (fourchette 2–20 €)");
+  has(jsonLdText(t212InitialRaw), "4 places", "JSON-LD Trading 212 (4 places dynamiques)");
+  has(jsonLdText(t212InitialRaw), "2 € et 20 €", "JSON-LD Trading 212 (fourchette)");
+  lacks(jsonLdText(t212InitialRaw), /\b60\s*€|\b160\s*€/, "JSON-LD Trading 212 (anciens montants)");
+  lacks(t212InitialText, /\b5\s*places\b|\b5\s*personnes\b|cinq\s+places/i, "fiche Trading 212 (ancienne limite de 5)");
+  const t212TitleInitial = t212InitialRaw.match(/<title[^>]*>([^<]*)<\/title>/)?.[1] ?? "";
+  assert.equal(t212TitleInitial.includes("4 places"), false, "title Trading 212 : disponibilité non figée");
+  assert.equal(metaContent(t212InitialRaw, "name", "description").includes("4 places"), false, "meta Trading 212 : disponibilité non figée");
+  has(metaContent(t212InitialRaw, "name", "description"), "2 € à 20 € reversés par Parrainio", "meta Trading 212");
+  has(t212TitleInitial, "2 € à 20 € reversés", "title Trading 212");
+  // Aperçu admin : fourchette sélectionnée, bornes 2 / 20 et libellé de prévisualisation.
+  const adminT212Preview = norm(
+    await (await fetch(`${BASE}/admin/offres/trading-212`, { headers: { Cookie: `parrainio_admin=${TOKEN}` } })).text(),
+  );
+  has(adminT212Preview, "Fourchette de reversement (minimum à maximum)", "admin Trading 212 (option fourchette)");
+  has(adminT212Preview, "value=\"range\"", "admin Trading 212 (mode range)");
+  has(adminT212Preview, "Montant minimum de la fourchette", "admin Trading 212 (champ minimum)");
+  has(adminT212Preview, "Montant maximum de la fourchette", "admin Trading 212 (champ maximum)");
+  assert.ok(
+    /value="2"[^>]*name="reversalMinAmount"|name="reversalMinAmount"[^>]*value="2"|value="2"/.test(adminT212Preview),
+    "admin Trading 212 : borne minimum 2 préremplie",
+  );
+  // Aperçu admin Cashbee : fixe 2 €.
+  const adminCbPreview = norm(
+    await (await fetch(`${BASE}/admin/offres/cashbee`, { headers: { Cookie: `parrainio_admin=${TOKEN}` } })).text(),
+  );
+  has(adminCbPreview, "Montant fixe en euros", "admin Cashbee (option fixe)");
+  has(adminCbPreview, "Montant fixe", "admin Cashbee (aperçu fixe)");
+
+  // Enregistrement admin en mode auto d'une fourchette : converti en range structuré.
+  assertOk(
+    await save("trading-212", {
+      reversalMode: "auto",
+      reversalFixedAmount: null,
+      reversalRate: null,
+      parrainioReward: rangeLabel,
+    }),
+    "Trading 212 fourchette en mode auto",
+  );
+  const t212Kv = (await kvOverrides())["trading-212"];
+  assert.equal(norm(t212Kv.parrainioReward), norm(rangeLabel), "KV Trading 212 : libellé conservé");
+  assert.equal(t212Kv.reversalMode, "range", "KV Trading 212 : mode range structuré");
+  assert.equal(t212Kv.reversalMinAmount, 2, "KV Trading 212 : minimum 2 €");
+  assert.equal(t212Kv.reversalMaxAmount, 20, "KV Trading 212 : maximum 20 €");
+  assert.equal(t212Kv.reversalFixedAmount, undefined, "KV Trading 212 : aucun montant fixe");
+  assert.equal(t212Kv.reversalRate, undefined, "KV Trading 212 : aucun taux");
+  const apiT212 = await (await fetch(`${BASE}/api/public-offers`)).json();
+  const t212 = apiT212.offers.find((offer) => offer.slug === "trading-212");
+  assert.equal(norm(t212?.parrainioReward), rangeLabel, "API Trading 212 : fourchette");
+  assert.equal(t212?.reversal?.kind, "range", "API Trading 212 : type range après auto");
+  assert.equal(t212?.reversal?.minAmount, 2);
+  assert.equal(t212?.reversal?.maxAmount, 20);
+  assert.equal(t212?.reversal?.fixedAmount, null);
+  assert.equal(t212?.isCampaignBoosted, false, "Trading 212 : fourchette jamais boostée");
+  const t212Raw = await getRaw("/offres/trading-212");
+  const t212Text = clean(t212Raw);
+  has(t212Text, rangeLabel, "fiche Trading 212 (fourchette)");
+  has(t212Text, "4 places disponibles", "fiche Trading 212 (4 places)");
+  has(t212Text, "1 € par virement bancaire", "fiche Trading 212 (dépôt virement)");
+  has(t212Text, "risque de perte en capital", "fiche Trading 212 (risque)");
+  has(jsonLdText(t212Raw), "4 places", "JSON-LD Trading 212 (4 places)");
+  has(jsonLdText(t212Raw), "2 € et 20 €", "JSON-LD Trading 212 (fourchette)");
+  lacks(jsonLdText(t212Raw), /\b60\s*€|\b160\s*€/, "JSON-LD Trading 212 (anciens montants)");
+  lacks(metaContent(t212Raw, "name", "description"), /\b60\s*€|\b160\s*€/, "meta Trading 212 (anciens montants)");
+  lacks(t212Text, /\b5\s*places\b|\b5\s*personnes\b|cinq\s+places/i, "fiche Trading 212 (ancienne limite de 5)");
+  has(metaContent(t212Raw, "name", "description"), "2 € à 20 € reversés par Parrainio", "meta Trading 212");
+
+  // Bornes invalides en mode range : erreur explicite, aucun KV modifié.
+  const kvBeforeErrors = JSON.stringify(await kvOverrides());
+  const minError = await save("trading-212", {
+    reversalMode: "range",
+    reversalMinAmount: "30",
+    reversalMaxAmount: "20",
+    parrainioReward: rangeLabel,
+  });
+  assertError(minError, "Trading 212 range max <= min", "supérieur au montant minimum");
+  const negativeError = await save("trading-212", {
+    reversalMode: "range",
+    reversalMinAmount: "-1",
+    reversalMaxAmount: "20",
+    parrainioReward: rangeLabel,
+  });
+  assertError(negativeError, "Trading 212 range min négatif", "Montant minimum de la fourchette invalide");
+  assert.equal(JSON.stringify(await kvOverrides()), kvBeforeErrors, "KV inchangé après erreurs de fourchette");
+
+  // Enregistrement structuré 3 € → 25 € : le libellé est normalisé sur les bornes,
+  // la fiche, le SEO, le JSON-LD et les textes suivent sans toucher à l'action 10–100 €.
+  assertOk(
+    await save("trading-212", {
+      reversalMode: "range",
+      reversalMinAmount: "3",
+      reversalMaxAmount: "25",
+      reversalFixedAmount: null,
+      reversalRate: null,
+      parrainioReward: rangeLabel,
+    }),
+    "Trading 212 range 3 € → 25 €",
+  );
+  const t212Kv325 = (await kvOverrides())["trading-212"];
+  assert.equal(t212Kv325.reversalMode, "range");
+  assert.equal(t212Kv325.reversalMinAmount, 3);
+  assert.equal(t212Kv325.reversalMaxAmount, 25);
+  assert.equal(norm(t212Kv325.parrainioReward), norm(rangeLabel325), "KV Trading 212 : libellé normalisé 3–25 €");
+  const apiT212325 = await (await fetch(`${BASE}/api/public-offers`)).json();
+  const t212325 = apiT212325.offers.find((offer) => offer.slug === "trading-212");
+  assert.equal(norm(t212325?.parrainioReward), rangeLabel325, "API Trading 212 : fourchette 3–25 €");
+  assert.equal(t212325?.reversal?.kind, "range");
+  assert.equal(t212325?.reversal?.minAmount, 3);
+  assert.equal(t212325?.reversal?.maxAmount, 25);
+  assert.equal(t212325?.reversal?.fixedAmount, null);
+  const t212Raw325 = await getRaw("/offres/trading-212");
+  const t212Text325 = clean(t212Raw325);
+  has(t212Text325, rangeLabel325, "fiche Trading 212 (3–25 €)");
+  has(t212Text325, "compris entre 3 € et 25 €", "fiche Trading 212 (textes alignés 3–25 €)");
+  has(t212Text325, "10 € à 100 €", "fiche Trading 212 (action 10–100 € conservée)");
+  has(t212Text325, "10 € et 100 €", "fiche Trading 212 (action 10–100 € conservée conditions)");
+  has(t212Text325, "3 € et 25 €", "fiche Trading 212 (fourchette 3–25 €)");
+  assert.equal(/\b2 € et 20 €\b|\b2 € à 20 €\b/.test(t212Text325), false, "fiche Trading 212 : ancienne fourchette 2–20 € résiduelle");
+  has(metaContent(t212Raw325, "name", "description"), "3 € à 25 € reversés par Parrainio", "meta Trading 212 3–25 €");
+  has(t212Raw325.match(/<title[^>]*>([^<]*)<\/title>/)?.[1] ?? "", "3 € à 25 € reversés", "title Trading 212 3–25 €");
+  has(jsonLdText(t212Raw325), "3 € et 25 €", "JSON-LD Trading 212 (3–25 €)");
+  lacks(jsonLdText(t212Raw325), /\b2 € et 20 €\b|\b2 € à 20 €\b/, "JSON-LD Trading 212 (ancienne fourchette)");
+
+  // Disponibilité temporaire : vider contactNote retire « 4 places » de la fiche
+  // et du JSON-LD (repli neutre), puis restauration de la mention.
+  assertOk(
+    await save("trading-212", {
+      reversalMode: "range",
+      reversalMinAmount: "3",
+      reversalMaxAmount: "25",
+      parrainioReward: rangeLabel325,
+      contactNote: "",
+    }),
+    "Trading 212 sans disponibilité",
+  );
+  const t212RawNoPlaces = await getRaw("/offres/trading-212");
+  const t212TextNoPlaces = clean(t212RawNoPlaces);
+  assert.equal(/4\s*places/i.test(t212TextNoPlaces), false, "fiche Trading 212 : 4 places retirées quand contactNote est vide");
+  assert.equal(/4\s*places/i.test(jsonLdText(t212RawNoPlaces)), false, "JSON-LD Trading 212 : 4 places retirées");
+  has(t212TextNoPlaces, "disponibilité actuelle n'est pas communiquée", "fiche Trading 212 : repli disponibilité neutre");
+  const contactNote4 = "Il reste 4 places disponibles sur le lien de parrainage Trading 212 (situation au 24 décembre 2026).";
+  assertOk(
+    await save("trading-212", {
+      reversalMode: "range",
+      reversalMinAmount: "3",
+      reversalMaxAmount: "25",
+      parrainioReward: rangeLabel325,
+      contactNote: contactNote4,
+    }),
+    "Trading 212 restauration disponibilité",
+  );
+  has(clean(await getRaw("/offres/trading-212")), "4 places disponibles", "fiche Trading 212 : 4 places restaurées");
+
+  // Cashbee : enregistrement admin structuré fixe 2 € (jamais boosté).
+  assertOk(
+    await save("cashbee", {
+      reversalMode: "fixed",
+      reversalFixedAmount: "2",
+      reversalRate: null,
+      parrainioReward: "2 €",
+    }),
+    "Cashbee fixe 2 €",
+  );
+  const cbKv = (await kvOverrides()).cashbee;
+  assert.equal(cbKv.reversalMode, "fixed");
+  assert.equal(cbKv.reversalFixedAmount, 2);
+  assert.equal(norm(cbKv.parrainioReward), "2 €");
+  assert.equal(cbKv.reversalMinAmount, undefined, "Cashbee : pas de borne min");
+  const apiCb = await (await fetch(`${BASE}/api/public-offers`)).json();
+  const cbNow = apiCb.offers.find((offer) => offer.slug === "cashbee");
+  assert.equal(cbNow?.reversal?.kind, "fixed");
+  assert.equal(cbNow?.reversal?.fixedAmount, 2);
+  assert.equal(cbNow?.reversal?.minAmount, null);
+  assert.equal(norm(cbNow?.parrainioReward), "2 €");
+  has(clean(await getRaw("/offres/cashbee")), "5 janvier 2027", "fiche Cashbee après enregistrement (5 janvier 2027)");
+  console.log("✓ 13. Cashbee fixe 2 € et Trading 212 fourchette range 2–20 € puis 3–25 € (admin, API, fiche, SEO, JSON-LD, disponibilité dynamique)");
+
+  console.log("\nRuntime admin → public : 13/13 vérifications PASS");
 } catch (error) {
   console.error("\nÉCHEC du test runtime :", error instanceof Error ? error.message : error);
   console.error("--- logs next ---\n" + logs.next.slice(-2000));

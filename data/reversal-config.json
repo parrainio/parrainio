@@ -2285,6 +2285,38 @@
       "kind": "none",
       "status": "none"
     },
+    "cashbee": {
+      "mode": "fixed",
+      "kind": "fixed",
+      "status": "legacy-fixed",
+      "fixedLabel": "2 €",
+      "legacyLabel": "2 €",
+      "reason": "Montant fixe en euros communiqué par le responsable de Parrainio le 24/12/2026 (reversement Parrainio de 2 € sur l'offre Cashbee) : commission partenaire non stockée et taux de 15 % non vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel) et assiette applicable.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé.",
+      "reviewBy": "2026-12-31"
+    },
+    "trading-212": {
+      "mode": "range",
+      "kind": "range",
+      "status": "legacy-range",
+      "rangeMin": 2,
+      "rangeMax": 20,
+      "rangeLabel": "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue",
+      "legacyLabel": "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue",
+      "reason": "Fourchette structurée de reversement (minimum 2 €, maximum 20 €) communiquée par le responsable de Parrainio le 24/12/2026 selon la valeur de l'action gratuite obtenue par le filleul : montant non fixe, commission partenaire non stockée et aucun barème de calcul vérifiable ; validation manuelle requise avant mise en production.",
+      "commission": {
+        "source": "Non stockée : aucun taux ni montant de commission partenaire n'est documenté dans le dépôt pour cette offre.",
+        "verified": false
+      },
+      "missingInfo": "Commission réellement encaissée par Parrainio par parrainage validé (taux ou montant contractuel), assiette applicable et barème exact de la fourchette de 2 € à 20 €.",
+      "requiredEvidence": "Contrat ou relevé partenaire / dashboard d'affiliation indiquant la commission réellement versée à Parrainio pour un parrainage validé et le barème de reversement selon la valeur de l'action gratuite.",
+      "reviewBy": "2026-12-31"
+    },
     "zumub": {
       "mode": "none",
       "kind": "none",

@@ -845,6 +845,128 @@ export const offers: Offer[] = [
     ],
     publicationDate: null,
   },
+  // Cashbee : épargne et Livret Cashbee. Bonus partenaire de 10 € après un
+  // premier dépôt de 10 € minimum ; reversement Parrainio fixe de 2 €, soit
+  // 12 € au total. Le reversement Parrainio est cumulé sur l'année civile et
+  // retirable uniquement le 5 janvier de l'année suivante ; le bonus Cashbee
+  // de 10 € n'est pas soumis à cette règle annuelle.
+  {
+    slug: "cashbee",
+    name: "Cashbee",
+    category: "Épargne & assurance-vie",
+    categoryGroup: "Banque & Finance",
+    bonus: "10 € offerts par Cashbee",
+    partnerReward: "10 € offerts par Cashbee",
+    parrainioReward: "2 €",
+    offerStatus: "active",
+    referralCode: null,
+    referralLink: "https://cashbee.fr/parrainage?mathieu_SBQEG",
+    referralCtaLabel: "Profiter des 10 € Cashbee",
+    officialWebsiteUrl: "https://cashbee.fr/",
+    description:
+      "Cashbee est une plateforme française d'épargne et d'investissement. Le parrainage Cashbee offre 10 € au filleul après un premier dépôt d'au moins 10 € sur le Livret Cashbee. Le reversement Parrainio de 2 € s'ajoute au bonus, soit 12 € au total ; il est cumulé sur l'année civile et retirable uniquement le 5 janvier de l'année suivante. Le bonus de 10 € versé par Cashbee n'est pas soumis à cette règle annuelle.",
+    color: "#1f2937",
+    logoLetter: "C",
+    logo: "/logos/cashbee.png",
+    logoVerified: true,
+    contactNote: null,
+    referralUrl: "#",
+    sourceUrl: "https://cashbee.fr/",
+    partnerBonusLabel: "10 € offerts par Cashbee",
+    steps: [
+      {
+        title: "Ouvrez le lien de parrainage Cashbee",
+        description:
+          "Cliquez sur « Profiter des 10 € Cashbee » : le bouton ouvre le lien de parrainage Cashbee. Aucun code n'est à saisir, l'inscription se fait depuis ce lien.",
+      },
+      {
+        title: "Créez votre compte Cashbee",
+        description:
+          "Terminez l'inscription Cashbee depuis le lien de parrainage. Le rattachement au parrainage dépend de cette inscription via le lien.",
+      },
+      {
+        title: "Ouvrez le Livret Cashbee avec 10 € minimum",
+        description:
+          "Effectuez un premier dépôt d'au moins 10 € sur le Livret Cashbee : c'est la condition nécessaire pour recevoir le bonus de 10 € offert par Cashbee.",
+      },
+      {
+        title: "Recevez 10 € de Cashbee et 2 € de Parrainio",
+        description:
+          "Cashbee verse son bonus de 10 € au filleul. Le reversement Parrainio de 2 € s'y ajoute, soit 12 € au total. Le reversement Parrainio est cumulé sur l'année civile et retirable uniquement le 5 janvier de l'année suivante ; le bonus Cashbee n'est pas concerné par cette règle.",
+      },
+    ],
+    conditions: [
+      "Les reversements Parrainio liés à Cashbee sont cumulés sur l'année civile et retirables uniquement le 5 janvier de l'année suivante : les reversements acquis en 2026 deviennent retirables le 5 janvier 2027, ceux acquis en 2027 le 5 janvier 2028.",
+      "Le reversement Parrainio de 2 € s'ajoute au bonus de 10 € offert par Cashbee, soit 12 € au total.",
+      "Offre réservée aux nouveaux clients Cashbee qui s'inscrivent via le lien de parrainage affiché sur cette fiche ; aucun code n'est à saisir.",
+      "Un premier dépôt d'au moins 10 € sur le Livret Cashbee est nécessaire pour obtenir le bonus de 10 € offert par Cashbee.",
+      "Le bonus de 10 € est versé par Cashbee ; il n'est pas soumis à la règle de retrait annuelle qui s'applique au reversement Parrainio.",
+      "Le reversement Parrainio n'est pas retirable immédiatement : il devient retirable le 5 janvier de l'année suivant l'année civile au cours de laquelle il a été acquis.",
+    ],
+    publicationDate: "2026-12-24",
+  },
+  // Trading 212 : courtier actions et ETF. Le filleul peut recevoir une action
+  // gratuite aléatoire de 10 € à 100 € selon la campagne (dépôt de 1 € par
+  // virement bancaire ou 10 € par carte). Reversement Parrainio compris entre
+  // 2 € et 20 € selon la valeur de l'action obtenue. La disponibilité du lien
+  // de parrainage (places restantes) est portée par contactNote.
+  {
+    slug: "trading-212",
+    name: "Trading 212",
+    category: "Investissement",
+    categoryGroup: "Investissement & Crypto",
+    bonus: "Action gratuite aléatoire de 10 € à 100 €",
+    partnerReward: "Action gratuite aléatoire de 10 € à 100 € selon la campagne",
+    parrainioReward: "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue",
+    offerStatus: "active",
+    referralCode: null,
+    referralLink: "https://www.trading212.com/invite/4Dx41o7gdd2",
+    referralCtaLabel: "Profiter de l'action gratuite",
+    officialWebsiteUrl: "https://www.trading212.com/fr",
+    description:
+      "Trading 212 est un courtier en ligne pour investir en actions et ETF. Via le lien de parrainage, le filleul peut recevoir une action gratuite aléatoire de 10 € à 100 € selon les conditions de la campagne, après un dépôt minimum de 1 € par virement bancaire ou de 10 € par carte bancaire. Le reversement Parrainio est compris entre 2 € et 20 € selon la valeur de l'action gratuite obtenue. Le nombre de places disponibles sur le lien de parrainage est limité : la disponibilité actuelle est indiquée sur la fiche. Investir comporte un risque de perte en capital : la valeur d'une action peut évoluer à la hausse comme à la baisse.",
+    color: "#0b74de",
+    logoLetter: "T",
+    logo: "/logos/trading-212.png",
+    logoVerified: true,
+    contactNote:
+      "Il reste 4 places disponibles sur le lien de parrainage Trading 212 (situation au 24 décembre 2026).",
+    referralUrl: "#",
+    sourceUrl: "https://www.trading212.com/fr",
+    partnerBonusLabel: "Action gratuite aléatoire de 10 € à 100 € selon la campagne",
+    steps: [
+      {
+        title: "Ouvrez le lien de parrainage Trading 212",
+        description:
+          "Cliquez sur « Profiter de l'action gratuite » : le bouton ouvre le lien de parrainage Trading 212. Aucun code n'est à saisir. Le nombre de places disponibles sur ce lien est limité : la disponibilité actuelle est indiquée sur la fiche.",
+      },
+      {
+        title: "Créez votre compte Trading 212",
+        description:
+          "Inscrivez-vous depuis ce lien de parrainage : c'est ce parcours qui rattache le parrainage à votre compte.",
+      },
+      {
+        title: "Effectuez le dépôt minimum",
+        description:
+          "Le dépôt minimum est de 1 € par virement bancaire ou de 10 € par carte bancaire, selon les conditions de la campagne.",
+      },
+      {
+        title: "Recevez votre action gratuite et demandez votre reversement",
+        description:
+          "Le filleul peut recevoir une action gratuite aléatoire d'une valeur comprise entre 10 € et 100 € selon les conditions de la campagne. Le reversement Parrainio est compris entre 2 € et 20 € selon la valeur de l'action gratuite obtenue ; il s'ajoute à l'action gratuite.",
+      },
+    ],
+    conditions: [
+      "Le reversement Parrainio est compris entre 2 € et 20 € selon la valeur de l'action gratuite obtenue par le filleul ; aucun montant fixe n'est garanti.",
+      "Le filleul reçoit une action gratuite aléatoire d'une valeur comprise entre 10 € et 100 €, selon les conditions de cette campagne, et un reversement supplémentaire de Parrainio compris entre 2 € et 20 €.",
+      "Le lien de parrainage comporte un nombre limité de places ; la disponibilité actuelle est indiquée près du lien sur cette fiche (mise à jour par Parrainio).",
+      "Un dépôt minimum de 1 € par virement bancaire ou de 10 € par carte bancaire est nécessaire pour la campagne.",
+      "Offre réservée aux nouveaux clients Trading 212 qui s'inscrivent via le lien de parrainage affiché sur cette fiche ; aucun code n'est à saisir.",
+      "Le reversement Parrainio s'ajoute à l'action gratuite offerte par Trading 212 : il ne remplace pas l'action gratuite et n'en réduit pas la valeur.",
+      "Risque : la valeur d'une action peut évoluer à la hausse comme à la baisse ; le capital investi présente un risque de perte.",
+    ],
+    publicationDate: "2026-12-24",
+  },
   // Voissy : plateforme de sondages rémunérés. L'avantage passe uniquement
   // par le lien affilié dédié, sans code de parrainage. Les 1 500 points de
   // bienvenue sont attribués après création du compte ET confirmation de

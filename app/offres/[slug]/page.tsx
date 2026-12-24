@@ -102,6 +102,13 @@ function payerWording(text: string, slug: string) {
   return h1NamesParrainio(slug) ? text.replace(/\bpar le parrain\b/gi, "par Parrainio") : text;
 }
 
+/** Les étapes historiques peuvent être des chaînes ou des objets { title, description }. */
+function displayedStep(step: unknown): { title: string; description: string } {
+  if (typeof step === "string") return { title: step, description: "" };
+  const value = (step ?? {}) as { title?: unknown; description?: unknown };
+  return { title: String(value.title ?? ""), description: String(value.description ?? "") };
+}
+
 function HelloBankPromotionNotice({ promotion }: { promotion: ReturnType<typeof getHelloBankPromotion> }) {
   if (!promotion.promotionActive) return null;
   return (
@@ -436,7 +443,7 @@ export default async function OfferPage({
                     {(referralUrl || offer.referralCode || offer.referralOptions?.length) && seoProfile?.referralContact ? (
                       <div className={styles.referralContact}>
                         <strong>{seoProfile.referralContact.heading}</strong>
-                        <small>{seoProfile.referralContact.note ?? contactNote}</small>
+                        <small>{contactNote ?? seoProfile.referralContact.note}</small>
                       </div>
                     ) : null}
                     {officialOnlyDestination ? (
@@ -503,6 +510,28 @@ export default async function OfferPage({
                       <ul className={styles.seoList}>{seoProfile.conditions.slice(0, 6).map((item) => <li key={item}>{payerWording(item, offer.slug)}</li>)}</ul>
                     </section>
                   ) : null}
+                  {(() => {
+                    const displaySteps = (offer.steps ?? [])
+                      .map(displayedStep)
+                      .filter((step) => step.title || step.description);
+                    if (displaySteps.length === 0) return null;
+                    return (
+                      <section className={styles.seoDetails} aria-labelledby={`${offer.slug}-steps`}>
+                        <h2 id={`${offer.slug}-steps`}>Étapes pour profiter de l&apos;offre {offer.name}</h2>
+                        <ol className={styles.seoSteps}>
+                          {displaySteps.map((step, index) => (
+                            <li key={`${offer.slug}-step-${index}`}>
+                              <strong>{String(index + 1).padStart(2, "0")}</strong>
+                              <div>
+                                {step.title ? <b>{step.title}</b> : null}
+                                {step.description ? <p>{step.description}</p> : null}
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    );
+                  })()}
                   {offer.slug === "l-by-lcl" && (
                     <section className={styles.lclFormulaSection} aria-labelledby="l-by-lcl-formulas">
                       <div className={styles.lclFormulaHeading}>
@@ -580,12 +609,12 @@ export default async function OfferPage({
                     <span className={styles.seoGroupLabel}>POUR COMPRENDRE L&apos;OFFRE</span>
                     {[
                       seoProfile.whyChoose,
-                      seoProfile.audience ? { heading: `À qui s'adresse ${offer.name} ?`, paragraphs: [seoProfile.audience] } : undefined,
-                      { heading: `Comment fonctionne le parrainage ${offer.name} ?`, paragraphs: [seoProfile.referralExplanation] },
-                      seoProfile.conditions?.length ? { heading: "Conditions du parrainage", paragraphs: [seoProfile.conditions.join(" ")] } : undefined,
+                      seoProfile.audience ? { heading: seoProfile.audienceHeading ?? `À qui s'adresse ${offer.name} ?`, paragraphs: [seoProfile.audience] } : undefined,
+                      { heading: seoProfile.referralHeading ?? `Comment fonctionne le parrainage ${offer.name} ?`, paragraphs: [seoProfile.referralExplanation] },
+                      seoProfile.conditions?.length ? { heading: seoProfile.conditionsHeading ?? "Conditions du parrainage", paragraphs: [seoProfile.conditions.join(" ")] } : undefined,
                     ].filter((section): section is { heading: string; paragraphs: string[] } => Boolean(section)).map((section) => (
                       <details className={styles.seoAccordion} key={section.heading}>
-                        <summary>{section.heading}</summary>
+                        <summary><h2>{section.heading}</h2></summary>
                         {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                       </details>
                     ))}
@@ -593,17 +622,17 @@ export default async function OfferPage({
                   <div className={styles.seoGroup}>
                     <span className={styles.seoGroupLabel}>INFOS PRATIQUES</span>
                     {[
-                      seoProfile.earnings ? { heading: "Combien peut-on gagner ?", paragraphs: [seoProfile.earnings] } : undefined,
-                      seoProfile.rewardTiming ? { heading: "Quand reçoit-on la récompense ?", paragraphs: [seoProfile.rewardTiming] } : undefined,
+                      seoProfile.earnings ? { heading: seoProfile.earningsHeading ?? "Combien peut-on gagner ?", paragraphs: [seoProfile.earnings] } : undefined,
+                      seoProfile.rewardTiming ? { heading: seoProfile.rewardTimingHeading ?? "Quand reçoit-on la récompense ?", paragraphs: [seoProfile.rewardTiming] } : undefined,
                     ].filter((section): section is { heading: string; paragraphs: string[] } => Boolean(section)).map((section) => (
                       <details className={styles.seoAccordion} key={section.heading}>
-                        <summary>{section.heading}</summary>
+                        <summary><h2>{section.heading}</h2></summary>
                         {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                       </details>
                     ))}
                     {terrainOffre && (
                       <details className={styles.seoAccordion}>
-                        <summary>Quand la prime arrive-t-elle en pratique ?</summary>
+                        <summary><h2>Quand la prime arrive-t-elle en pratique ?</h2></summary>
                         <p>
                           Notre retour d’expérience indique {terrainOffre.delai.texte}, déclenché par :{" "}
                           {terrainOffre.declencheur}. C’est une observation du responsable de Parrainio,
@@ -621,10 +650,10 @@ export default async function OfferPage({
                         {terrainOffre.exception ? <p>À noter : {terrainOffre.exception}</p> : null}
                       </details>
                     )}
-                    {seoProfile.practicalInformation && <details className={styles.seoAccordion}><summary>À savoir avant de s&apos;inscrire</summary><ul className={styles.seoList}>{seoProfile.practicalInformation.map((item) => <li key={item}>{item}</li>)}</ul></details>}
-                    {seoProfile.faq && seoProfile.faq.length > 0 && <section className={styles.seoDetails} aria-labelledby={`${offer.slug}-faq`}><h2 id={`${offer.slug}-faq`}>Questions fréquentes sur le parrainage {offer.name}</h2><div className={styles.seoFaq}>{seoProfile.faq.map((item) => <details key={item.question}><summary><h3>{item.question}</h3></summary><p>{item.answer}</p></details>)}</div></section>}
+                    {seoProfile.practicalInformation && <details className={styles.seoAccordion}><summary><h2>{seoProfile.practicalHeading ?? "À savoir avant de s'inscrire"}</h2></summary><ul className={styles.seoList}>{seoProfile.practicalInformation.map((item) => <li key={item}>{item}</li>)}</ul></details>}
                     </div>
                   </section>
+                  {seoProfile.faq && seoProfile.faq.length > 0 && <section className={styles.seoDetails} aria-labelledby={`${offer.slug}-faq`}><h2 id={`${offer.slug}-faq`}>Questions fréquentes sur le parrainage {offer.name}</h2><div className={styles.seoFaq}>{seoProfile.faq.map((item) => <details key={item.question}><summary><h3>{item.question}</h3></summary><p>{item.answer}</p></details>)}</div></section>}
                   {seoProfile.internalLinks && seoProfile.internalLinks.length > 0 && <nav className={styles.seoLinks} aria-label="Offres similaires"><span>Vous pourriez aussi être intéressé par</span>{seoProfile.internalLinks.map((link) => <Link key={link.slug} href={`/offres/${link.slug}`}>{link.label}</Link>)}</nav>}
                   <p className={styles.seoDate}>Informations vérifiées le {new Date(seoProfile.researchedAt).toLocaleDateString("fr-FR")}</p>
                   {hubAnchor && (
@@ -793,7 +822,7 @@ export default async function OfferPage({
                   {(referralUrl || offer.referralCode || offer.referralOptions?.length) && seoProfile?.referralContact ? (
                     <div className={styles.referralContact}>
                       <strong>{seoProfile.referralContact.heading}</strong>
-                      <small>{seoProfile.referralContact.note ?? contactNote}</small>
+                      <small>{contactNote ?? seoProfile.referralContact.note}</small>
                     </div>
                   ) : null}
 

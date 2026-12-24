@@ -47,6 +47,7 @@ const BANK_SLUGS = [
   "caisse-depargne-loire-centre",
   "credit-agricole-centre-loire",
   "l-by-lcl",
+  "cashbee",
 ];
 
 const NOT_INDICATED = "Non indiqué";

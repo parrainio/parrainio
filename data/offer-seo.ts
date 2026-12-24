@@ -20,11 +20,17 @@ export type OfferSeoProfile = {
   summary?: string[];
   whyChoose?: { heading: string; paragraphs: string[] };
   audience?: string;
+  audienceHeading?: string;
   referralExplanation: string;
+  referralHeading?: string;
   practicalInformation?: string[];
+  practicalHeading?: string;
   conditions?: string[];
+  conditionsHeading?: string;
   earnings?: string;
+  earningsHeading?: string;
   rewardTiming?: string;
+  rewardTimingHeading?: string;
   internalLinks?: { label: string; slug: string }[];
   faq?: OfferFaq[];
   sources: OfferSource[];
@@ -320,6 +326,280 @@ export const offerSeoProfiles: Record<string, OfferSeoProfile> = {
       { title: "Tarifs Filon BTP", url: "https://filonbtp.fr/tarifs", type: "official", checkedAt: "2026-12-20" },
     ],
     researchedAt: "2026-12-20",
+  },
+  cashbee: {
+    status: "verified",
+    seoTitle: "Parrainage Cashbee : 10 € offerts + {{REVERSE_TITLE}}",
+    metaDescription:
+      "Parrainage Cashbee : 10 € offerts après un dépôt de 10 € sur le Livret + {{REVERSE_TITLE}} par Parrainio, soit 12 €. Reversement retirable le 5 janvier suivant.",
+    h1: "Lien de parrainage Cashbee : 10 € offerts par Cashbee + {{REVERSE_TITLE}} par Parrainio (12 € au total)",
+    introduction:
+      "Cashbee est une plateforme française d'épargne et d'investissement qui propose le Livret Cashbee. L'offre de parrainage Cashbee permet au filleul de recevoir 10 € offerts par Cashbee après un premier dépôt d'au moins 10 € sur le Livret Cashbee. Parrainio est partenaire de l'offre et reverse {{REVERSE_AMOUNT}} supplémentaires au filleul, soit un avantage total de 12 €. Le parrainage fonctionne avec le lien personnel affiché sur cette fiche, sans code de parrainage à saisir. Point important : les reversements Parrainio liés à Cashbee sont cumulés sur l'année civile et ne sont retirables que le 5 janvier de l'année suivante ; le bonus de 10 € versé par Cashbee n'est pas soumis à cette règle annuelle.",
+    summary: [
+      "Filleul : 10 € offerts par Cashbee.",
+      "Condition : premier dépôt de 10 € minimum sur le Livret Cashbee.",
+      "Reversement Parrainio de {{REVERSE_AMOUNT}} en plus, soit 12 € au total.",
+      "Lien de parrainage personnel affiché sur cette fiche, sans code à saisir.",
+      "Retrait du reversement Parrainio : cumul sur l'année civile, retirable uniquement le 5 janvier de l'année suivante.",
+      "Exemple : reversements acquis en 2026 retirables le 5 janvier 2027 ; ceux acquis en 2027 retirables le 5 janvier 2028.",
+      "Le bonus de 10 € versé par Cashbee n'est pas soumis à cette règle annuelle.",
+    ],
+    whyChoose: {
+      heading: "Présentation de Cashbee et de son offre de parrainage",
+      paragraphs: [
+        "Cashbee est une plateforme française d'épargne et d'investissement. Le Livret Cashbee permet de commencer avec un premier dépôt de 10 € seulement, et le parrainage ajoute un bonus de 10 € offert par Cashbee au filleul. Le lien de parrainage Cashbee est personnel : aucun code de parrainage n'est à saisir, l'inscription se fait uniquement via ce lien.",
+        "Avec Parrainio, l'avantage est complété par un reversement de {{REVERSE_AMOUNT}} : le filleul reçoit donc 10 € de Cashbee et {{REVERSE_AMOUNT}} de Parrainio, soit 12 € au total. Ce reversement suit toutefois une règle de retrait particulière, détaillée dans l'encadré de cette fiche : il est cumulé sur l'année civile et retirable uniquement le 5 janvier de l'année suivante, avec un retrait le 5 janvier 2027 pour les sommes acquises en 2026 et le 5 janvier 2028 pour celles acquises en 2027.",
+        "Notre avis sur le parrainage Cashbee : l'offre est simple à comprendre et accessible avec un premier dépôt de 10 €, mais elle ne convient pas si vous souhaitez retirer immédiatement le reversement Parrainio. Avant de vous inscrire, vérifiez les conditions du Livret Cashbee directement auprès de Cashbee : le bonus de 10 € est versé par Cashbee selon ses propres conditions, tandis que Parrainio n'intervient que pour le reversement Parrainio qui s'y ajoute.",
+      ],
+    },
+    audienceHeading: "À qui s'adresse l'offre de parrainage Cashbee ?",
+    audience:
+      "Cette offre s'adresse aux nouveaux clients Cashbee qui souhaitent ouvrir un Livret Cashbee et bénéficier du bonus de 10 € offert par Cashbee, complété par {{REVERSE_AMOUNT}} reversés par Parrainio. Elle suppose de passer par le lien de parrainage de cette fiche, sans code à saisir, et d'effectuer un premier dépôt d'au moins 10 € sur le Livret Cashbee. Elle ne convient pas à une personne qui cherche à retirer immédiatement le reversement Parrainio : celui-ci est cumulé sur l'année civile et n'est retirable que le 5 janvier de l'année suivante.",
+    alertBox: {
+      title: "⚠️ Reversement Parrainio Cashbee : retrait uniquement le 5 janvier de l'année suivante",
+      paragraphs: [
+        "Les reversements Parrainio liés à l'offre Cashbee sont cumulés sur l'année civile. Ils ne sont pas retirables immédiatement : ils deviennent retirables uniquement le 5 janvier de l'année suivante. Exemple : les reversements acquis en 2026 deviennent retirables le 5 janvier 2027 ; ceux acquis en 2027 deviennent retirables le 5 janvier 2028.",
+        "Cette règle annuelle concerne uniquement le reversement Parrainio. Le bonus de 10 € offert par Cashbee est un avantage distinct, versé par Cashbee selon ses propres conditions : il n'est pas soumis à cette règle de retrait annuelle.",
+      ],
+    },
+    referralHeading: "Fonctionnement du parrainage et du reversement Parrainio Cashbee",
+    referralExplanation:
+      "Le lien de parrainage Cashbee affiché sur cette fiche est un lien personnel : cliquez dessus pour ouvrir l'inscription Cashbee, sans code à saisir. Créez votre compte depuis ce lien, puis ouvrez votre Livret Cashbee avec un premier dépôt d'au moins 10 € : c'est la condition pour recevoir les 10 € offerts par Cashbee. Le reversement Parrainio de {{REVERSE_AMOUNT}} s'ajoute à ce bonus, soit 12 € au total. Il est cumulé sur l'année civile et n'est retirable que le 5 janvier de l'année suivante ; le bonus de 10 € versé par Cashbee n'est pas concerné par cette règle. Pour demander ce reversement, utilisez le formulaire « Demander ma reverse » de cette fiche après avoir rempli les conditions de l'offre.",
+    practicalHeading: "Dépôt minimum et informations pratiques Cashbee",
+    practicalInformation: [
+      "Lien de parrainage : personnel et affiché sur cette fiche, sans code à saisir.",
+      "Bonus partenaire : 10 € offerts par Cashbee au filleul.",
+      "Dépôt minimum : premier dépôt d'au moins 10 € sur le Livret Cashbee.",
+      "Le reversement Parrainio de {{REVERSE_AMOUNT}} s'ajoute aux 10 € de Cashbee, soit 12 € au total.",
+      "Retrait du reversement Parrainio : cumul sur l'année civile, retirable uniquement le 5 janvier de l'année suivante (5 janvier 2027 pour les reversements acquis en 2026 ; 5 janvier 2028 pour ceux acquis en 2027).",
+      "Le bonus de 10 € versé par Cashbee n'est pas soumis à cette règle annuelle : elle concerne uniquement le reversement Parrainio.",
+      "Le reversement Parrainio n'est pas retirable immédiatement.",
+    ],
+    conditionsHeading: "Conditions pour obtenir les 10 € Cashbee",
+    conditions: [
+      "Les reversements Parrainio liés à Cashbee sont cumulés sur l'année civile et retirables uniquement le 5 janvier de l'année suivante : les reversements acquis en 2026 deviennent retirables le 5 janvier 2027, ceux acquis en 2027 le 5 janvier 2028.",
+      "Le reversement Parrainio de {{REVERSE_AMOUNT}} s'ajoute au bonus de 10 € offert par Cashbee, soit 12 € au total.",
+      "Offre réservée aux nouveaux clients Cashbee qui s'inscrivent via le lien de parrainage affiché sur cette fiche ; aucun code n'est à saisir.",
+      "Un premier dépôt d'au moins 10 € sur le Livret Cashbee est nécessaire pour obtenir le bonus de 10 € offert par Cashbee.",
+      "Le bonus de 10 € est versé par Cashbee ; il n'est pas soumis à la règle de retrait annuelle qui s'applique au reversement Parrainio.",
+      "Le reversement Parrainio n'est pas retirable immédiatement : il devient retirable le 5 janvier de l'année suivant l'année civile au cours de laquelle il a été acquis.",
+    ],
+    earningsHeading: "Combien peut-on gagner avec le parrainage Cashbee ?",
+    earnings:
+      "Filleul : 10 € offerts par Cashbee après un premier dépôt d'au moins 10 € sur le Livret Cashbee, et un reversement Parrainio de {{REVERSE_AMOUNT}} qui s'y ajoute, soit 12 € au total. Le bonus de 10 € est versé par Cashbee et n'est pas soumis à la règle de retrait annuelle du reversement Parrainio. Le reversement Parrainio de {{REVERSE_AMOUNT}} est cumulé sur l'année civile et retirable uniquement le 5 janvier de l'année suivante : 5 janvier 2027 pour les reversements acquis en 2026, 5 janvier 2028 pour ceux acquis en 2027.",
+    rewardTimingHeading: "Date de retrait des reversements Parrainio Cashbee",
+    rewardTiming:
+      "Le bonus de 10 € est versé par Cashbee selon ses propres conditions, après le premier dépôt d'au moins 10 € sur le Livret Cashbee. Le reversement Parrainio de {{REVERSE_AMOUNT}} suit une règle distincte : il est cumulé sur l'année civile et n'est retirable que le 5 janvier de l'année suivante (5 janvier 2027 pour les reversements acquis en 2026 ; 5 janvier 2028 pour ceux acquis en 2027). Le reversement Parrainio n'est pas retirable immédiatement ; le bonus de 10 € versé par Cashbee n'est pas concerné par cette règle annuelle.",
+    internalLinks: [
+      { label: "Comparer avec BoursoBank", slug: "boursobank" },
+      { label: "Découvrir Fortuneo", slug: "fortuneo" },
+      { label: "Voir Trade Republic", slug: "trade-republic" },
+    ],
+    faq: [
+      {
+        question: "Quel est l'avantage total de l'offre de parrainage Cashbee ?",
+        answer:
+          "L'offre de parrainage Cashbee permet au filleul de recevoir 10 € offerts par Cashbee, après un premier dépôt d'au moins 10 € sur le Livret Cashbee, et un reversement Parrainio de {{REVERSE_AMOUNT}} qui s'y ajoute. L'avantage total annoncé est donc de 12 € : 10 € offerts par Cashbee + {{REVERSE_AMOUNT}} reversés par Parrainio.",
+      },
+      {
+        question: "Cashbee 10 € offerts : quelles conditions remplir ?",
+        answer:
+          "Pour bénéficier des 10 € offerts par Cashbee, il faut être un nouveau client, s'inscrire via le lien de parrainage affiché sur cette fiche (aucun code n'est à saisir) et effectuer un premier dépôt d'au moins 10 € sur le Livret Cashbee. Le bonus de 10 € est versé par Cashbee selon ses propres conditions ; le reversement Parrainio de {{REVERSE_AMOUNT}} s'y ajoute.",
+      },
+      {
+        question: "Cashbee 10 € offerts : quel dépôt minimum faut-il faire ?",
+        answer:
+          "Un premier dépôt d'au moins 10 € sur le Livret Cashbee est nécessaire pour obtenir le bonus de 10 € offert par Cashbee. Un dépôt inférieur à 10 € ne remplit pas cette condition. Le reversement Parrainio de {{REVERSE_AMOUNT}} s'ajoute à ce bonus ; il suit sa propre règle de retrait annuelle.",
+      },
+      {
+        question: "Faut-il un code de parrainage Cashbee ?",
+        answer:
+          "Non. Aucun code de parrainage Cashbee n'est à saisir : le parrainage passe uniquement par le lien personnel affiché sur cette fiche. Créez votre compte Cashbee depuis ce lien, puis effectuez un premier dépôt d'au moins 10 € sur le Livret Cashbee. Un code relevé ailleurs ne permettrait pas de rattacher l'inscription à cette offre.",
+      },
+      {
+        question: "Comment utiliser le lien de parrainage Cashbee ?",
+        answer:
+          "Cliquez sur le bouton « Profiter des 10 € Cashbee » de cette fiche : il ouvre le lien de parrainage Cashbee. Créez votre compte depuis ce lien, puis ouvrez le Livret Cashbee avec un premier dépôt d'au moins 10 €. Aucun code n'est à saisir : le rattachement passe par le lien.",
+      },
+      {
+        question: "Quand le reversement Parrainio Cashbee est-il retirable ?",
+        answer:
+          "Les reversements Parrainio liés à Cashbee sont cumulés sur l'année civile et ne sont retirables que le 5 janvier de l'année suivante. Par exemple, les reversements acquis en 2026 deviennent retirables le 5 janvier 2027, et ceux acquis en 2027 deviennent retirables le 5 janvier 2028. Le reversement Parrainio n'est donc pas retirable immédiatement.",
+      },
+      {
+        question: "Le bonus de 10 € versé par Cashbee est-il soumis au retrait du 5 janvier ?",
+        answer:
+          "Non. La règle du 5 janvier de l'année suivante concerne uniquement le reversement Parrainio. Le bonus de 10 € est versé par Cashbee selon ses propres conditions : il s'agit d'un avantage distinct, qui n'est pas soumis à cette règle annuelle de retrait.",
+      },
+      {
+        question: "Comment demander le reversement Parrainio Cashbee ?",
+        answer:
+          "Après votre inscription via le lien de parrainage et votre premier dépôt d'au moins 10 € sur le Livret Cashbee, le reversement Parrainio de {{REVERSE_AMOUNT}} s'ajoute au bonus Cashbee. Vous pouvez déposer votre demande de reversement depuis le formulaire « Demander ma reverse » de cette fiche. Le reversement est ensuite cumulé sur l'année civile et retirable le 5 janvier de l'année suivante.",
+      },
+      {
+        question: "Le reversement Parrainio Cashbee est-il immédiatement disponible ?",
+        answer:
+          "Non. Les reversements Parrainio liés à Cashbee sont cumulés sur l'année civile et ne deviennent retirables que le 5 janvier de l'année suivante : par exemple, le 5 janvier 2027 pour ceux acquis en 2026. Cette règle ne s'applique pas au bonus de 10 € versé par Cashbee.",
+      },
+      {
+        question: "Avis Cashbee : que faut-il retenir avant de s'inscrire ?",
+        answer:
+          "Cashbee propose le Livret Cashbee, avec un parrainage de 10 € offerts par Cashbee après un premier dépôt d'au moins 10 €, complété par {{REVERSE_AMOUNT}} reversés par Parrainio, soit 12 € au total. Avant de vous inscrire, retenez que le reversement Parrainio suit une règle annuelle : il est retirable uniquement le 5 janvier de l'année suivante, alors que le bonus de 10 € de Cashbee n'est pas concerné. Vérifiez les conditions du Livret directement auprès de Cashbee.",
+      },
+    ],
+    sources: [
+      { title: "Site officiel Cashbee", url: "https://cashbee.fr/", type: "official", checkedAt: "2026-12-24" },
+      {
+        title: "Lien de parrainage Cashbee",
+        url: "https://cashbee.fr/parrainage?mathieu_SBQEG",
+        type: "official",
+        checkedAt: "2026-12-24",
+      },
+    ],
+    researchedAt: "2026-12-24",
+  },
+  "trading-212": {
+    status: "verified",
+    seoTitle: "Parrainage Trading 212 : action offerte, {{REVERSE_TITLE}}",
+    metaDescription:
+      "Parrainage Trading 212 : action gratuite de 10 € à 100 €, {{REVERSE_HEADLINE}} reversés par Parrainio. Dépôt 1 € par virement, 10 € par carte. Risque de perte en capital.",
+    h1: "Lien de parrainage Trading 212 : action gratuite de 10 € à 100 € et {{REVERSE_HEADLINE}} reversés par Parrainio",
+    introduction:
+      "Trading 212 est un courtier en ligne qui permet d'investir en actions et en ETF. Son programme de parrainage attribue au filleul une action gratuite aléatoire d'une valeur comprise entre 10 € et 100 €, selon les conditions de la campagne en cours. Pour en bénéficier, il faut s'inscrire via le lien de parrainage de cette fiche, sans code à saisir, et respecter la condition de dépôt : 1 € minimum par virement bancaire ou 10 € minimum par carte bancaire. Parrainio est partenaire de l'offre : le reversement Parrainio est compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}}, selon la valeur de l'action gratuite obtenue par le filleul. Le nombre de places disponibles sur le lien de parrainage est limité : la disponibilité actuelle est indiquée près du lien sur cette fiche. Investir comporte un risque de perte en capital : la valeur d'une action peut évoluer à la hausse comme à la baisse.",
+    summary: [
+      "Filleul : action gratuite aléatoire de 10 € à 100 €, selon les conditions de la campagne.",
+      "Dépôt minimum : 1 € par virement bancaire ou 10 € par carte bancaire.",
+      "Reversement Parrainio compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue, sans montant fixe.",
+      "Lien de parrainage personnel affiché sur cette fiche, sans code à saisir ; la disponibilité actuelle est indiquée près du lien.",
+      "Risque : la valeur d'une action peut évoluer à la hausse comme à la baisse ; le capital investi présente un risque de perte.",
+    ],
+    whyChoose: {
+      heading: "Présentation de Trading 212 et de son offre de parrainage",
+      paragraphs: [
+        "Trading 212 est un courtier en ligne pour investir en actions et en ETF. Son programme de parrainage attribue au filleul une action gratuite aléatoire d'une valeur comprise entre 10 € et 100 €, selon les conditions de la campagne en cours. Le parrainage fonctionne avec le lien personnel affiché sur cette fiche, sans code de parrainage à saisir.",
+        "L'offre est accessible avec un dépôt minimum de 1 € par virement bancaire ou de 10 € par carte bancaire. Parrainio ajoute un reversement compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue. Ce reversement n'est pas un montant fixe : il s'agit d'une fourchette, sans barème de calcul détaillé publié au-delà de ces bornes.",
+        "Avant de vous inscrire, rappelez-vous que l'investissement comporte un risque de perte en capital : la valeur d'une action peut évoluer à la hausse comme à la baisse. L'action gratuite et le reversement Parrainio ne constituent pas une performance d'investissement ni une garantie de gain.",
+      ],
+    },
+    audienceHeading: "À qui s'adresse l'offre de parrainage Trading 212 ?",
+    audience:
+      "Cette offre s'adresse aux nouveaux clients Trading 212 qui souhaitent ouvrir un compte pour investir en actions et en ETF et qui acceptent un risque de perte en capital. Elle suppose de s'inscrire via le lien de parrainage de cette fiche, sans code à saisir, de respecter la condition de dépôt (1 € minimum par virement bancaire ou 10 € minimum par carte bancaire) et de comprendre que l'action gratuite est aléatoire, de 10 € à 100 € selon la campagne. Elle ne convient pas à une personne qui recherche un montant fixe ou un gain garanti : le reversement Parrainio varie entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action obtenue. Le nombre de places disponibles sur le lien de parrainage est limité : sa disponibilité actuelle est indiquée près du lien sur cette fiche.",
+    alertBox: {
+      title: "⚠️ Risque d'investissement : la valeur d'une action peut baisser",
+      paragraphs: [
+        "Investir sur Trading 212 comporte un risque de perte en capital : la valeur d'une action peut évoluer à la hausse comme à la baisse, et vous pouvez perdre tout ou partie du capital investi.",
+        "L'action gratuite aléatoire de 10 € à 100 € et le reversement Parrainio compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} dépendent des conditions de la campagne et de la valeur de l'action obtenue : aucun montant fixe ni rendement n'est garanti. Cette fiche ne constitue pas un conseil en investissement.",
+      ],
+    },
+    referralHeading: "Fonctionnement de l'offre de parrainage Trading 212",
+    referralExplanation:
+      "Le lien de parrainage Trading 212 affiché sur cette fiche est un lien personnel : cliquez dessus pour ouvrir l'inscription, sans code à saisir. La disponibilité actuelle du lien (places restantes et date de relevé) est indiquée près du lien de parrainage sur cette fiche. Créez votre compte Trading 212 depuis ce lien, puis effectuez le dépôt minimum demandé : 1 € par virement bancaire ou 10 € par carte bancaire. Le filleul peut ensuite recevoir une action gratuite aléatoire de 10 € à 100 € selon les conditions de la campagne. Parrainio s'ajoute à cet avantage : le reversement Parrainio est compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue par le filleul. Investir sur Trading 212 comporte un risque de perte en capital, la valeur d'une action pouvant évoluer à la hausse comme à la baisse.",
+    practicalHeading: "Dépôt minimum et informations pratiques Trading 212",
+    practicalInformation: [
+      "Dépôt minimum : 1 € par virement bancaire ou 10 € par carte bancaire.",
+      "Action gratuite : aléatoire, d'une valeur de 10 € à 100 € selon les conditions de la campagne.",
+      "Reversement Parrainio : compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue, sans montant fixe garanti.",
+      "Lien de parrainage personnel affiché sur cette fiche, sans code à saisir ; le nombre de places restantes est indiqué près du lien (disponibilité actuelle).",
+      "Demande de reversement : formulaire « Demander ma reverse » de cette fiche, après inscription via le lien et dépôt minimum.",
+      "Risque : la valeur d'une action peut évoluer à la hausse comme à la baisse ; le capital investi présente un risque de perte.",
+    ],
+    conditionsHeading: "Conditions de l'offre de parrainage Trading 212",
+    conditions: [
+      "Le reversement Parrainio est compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue par le filleul ; aucun montant fixe n'est garanti.",
+      "Le filleul reçoit une action gratuite aléatoire d'une valeur comprise entre 10 € et 100 €, selon les conditions de cette campagne, et un reversement supplémentaire de Parrainio compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}}.",
+      "Le lien de parrainage comporte un nombre limité de places ; la disponibilité actuelle est indiquée près du lien sur cette fiche (mise à jour par Parrainio).",
+      "Un dépôt minimum de 1 € par virement bancaire ou de 10 € par carte bancaire est nécessaire pour la campagne.",
+      "Offre réservée aux nouveaux clients Trading 212 qui s'inscrivent via le lien de parrainage affiché sur cette fiche ; aucun code n'est à saisir.",
+      "Le reversement Parrainio s'ajoute à l'action gratuite offerte par Trading 212 : il ne remplace pas l'action gratuite et n'en réduit pas la valeur.",
+      "Risque : la valeur d'une action peut évoluer à la hausse comme à la baisse ; le capital investi présente un risque de perte.",
+    ],
+    earningsHeading: "Valeur de l'action gratuite Trading 212 et reversement Parrainio",
+    earnings:
+      "Filleul : une action gratuite aléatoire d'une valeur de 10 € à 100 € selon les conditions de la campagne, et un reversement Parrainio compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue. Le dépôt minimum est de 1 € par virement bancaire ou de 10 € par carte bancaire. Ces deux avantages sont distincts et se cumulent : le reversement Parrainio s'ajoute à l'action gratuite. Le montant du reversement n'est pas fixe et aucun barème de calcul détaillé n'est publié au-delà de cette fourchette. Investir sur Trading 212 comporte un risque de perte en capital : la valeur d'une action peut évoluer à la hausse comme à la baisse.",
+    rewardTimingHeading: "Quand recevoir l'action gratuite et le reversement Trading 212 ?",
+    rewardTiming:
+      "L'action gratuite est attribuée par Trading 212 selon les conditions de la campagne en cours. Le reversement Parrainio est compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue par le filleul ; aucun barème de calcul détaillé n'est publié au-delà de cette fourchette et aucun délai de versement spécifique n'est annoncé sur cette fiche. Demandez votre reversement depuis le formulaire « Demander ma reverse » après avoir rempli les conditions de l'offre.",
+    internalLinks: [
+      { label: "Comparer avec Trade Republic", slug: "trade-republic" },
+      { label: "Découvrir XTB", slug: "xtb" },
+      { label: "Voir eToro", slug: "etoro" },
+    ],
+    faq: [
+      {
+        question: "Qu'est-ce que le parrainage Trading 212 ?",
+        answer:
+          "Le parrainage Trading 212 s'active uniquement via le lien personnel affiché sur cette fiche, sans code à saisir. Un nouveau client qui crée son compte Trading 212 depuis ce lien et respecte le dépôt minimum (1 € par virement bancaire ou 10 € par carte bancaire) peut recevoir une action gratuite aléatoire de 10 € à 100 € selon les conditions de la campagne. Parrainio ajoute un reversement compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue. Investir comporte un risque de perte en capital.",
+      },
+      {
+        question: "Quelle est la valeur de l'action gratuite Trading 212 ?",
+        answer:
+          "Le filleul peut recevoir une action gratuite aléatoire d'une valeur comprise entre 10 € et 100 €, selon les conditions de la campagne en cours. Le montant exact n'est pas fixe : il dépend de l'action attribuée par Trading 212 dans cette fourchette.",
+      },
+      {
+        question: "Faut-il un code de parrainage Trading 212 ?",
+        answer:
+          "Non. Aucun code de parrainage Trading 212 n'est à saisir : le parrainage passe uniquement par le lien personnel affiché sur cette fiche. Créez votre compte Trading 212 depuis ce lien pour être rattaché à l'offre ; un code relevé ailleurs ne permettrait pas ce rattachement.",
+      },
+      {
+        question: "Quel dépôt minimum faut-il faire chez Trading 212 ?",
+        answer:
+          "La condition de dépôt est de 1 € minimum par virement bancaire, ou de 10 € minimum par carte bancaire. Vérifiez les conditions affichées par Trading 212 au moment de votre inscription.",
+      },
+      {
+        question: "Quel est le reversement Parrainio pour Trading 212 ?",
+        answer:
+          "Le reversement Parrainio est compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue par le filleul. Il s'agit d'une fourchette, jamais d'un montant fixe : il s'ajoute à l'action gratuite offerte par Trading 212 et aucun barème de calcul détaillé n'est publié au-delà de ces bornes.",
+      },
+      {
+        question: "Comment demander le reversement Parrainio Trading 212 ?",
+        answer:
+          "Utilisez le formulaire « Demander ma reverse » de cette fiche après votre inscription via le lien de parrainage et votre dépôt minimum chez Trading 212. Le reversement Parrainio est ensuite compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action gratuite obtenue par le filleul.",
+      },
+      {
+        question: "Combien de places reste-t-il sur le lien de parrainage Trading 212 ?",
+        answer:
+          "{{CONTACT_NOTE}} Le lien de parrainage est personnel et limité en nombre de places : consultez la disponibilité indiquée près du lien sur cette fiche avant de vous inscrire.",
+      },
+      {
+        question: "Le reversement Parrainio remplace-t-il l'action gratuite Trading 212 ?",
+        answer:
+          "Non. Le filleul reçoit l'action gratuite de Trading 212 et un reversement supplémentaire de Parrainio, compris entre {{REVERSE_MIN}} et {{REVERSE_MAX}} selon la valeur de l'action obtenue. Le reversement Parrainio s'ajoute à l'action gratuite : il ne la remplace pas et n'en réduit pas la valeur.",
+      },
+      {
+        question: "Quels sont les risques de l'offre Trading 212 ?",
+        answer:
+          "Investir sur Trading 212 comporte un risque de perte en capital. La valeur d'une action peut évoluer à la hausse comme à la baisse, et le capital investi présente un risque de perte. L'action gratuite et le reversement Parrainio ne garantissent aucun rendement.",
+      },
+      {
+        question: "L'action gratuite Trading 212 est-elle garantie ?",
+        answer:
+          "Non. L'action gratuite est aléatoire et sa valeur est comprise entre 10 € et 100 € selon les conditions de la campagne. La valeur exacte dépend de l'action attribuée et des conditions de la campagne : aucun montant précis ne peut être promis à l'avance.",
+      },
+      {
+        question: "L'offre de parrainage Trading 212 est-elle disponible en France ?",
+        answer:
+          "Oui : cette offre de parrainage Trading 212 est présentée aux nouveaux clients en France via le lien de cette fiche. Les conditions applicables (dépôt minimum, action gratuite, campagne en cours) sont celles de Trading 212 au moment de l'inscription.",
+      },
+      {
+        question: "Le parrainage Trading 212 est-il ouvert aux comptes existants ?",
+        answer:
+          "Non : l'offre de parrainage est réservée aux nouveaux clients Trading 212 qui s'inscrivent via le lien de cette fiche. Un compte déjà existant ne peut pas être rattaché à cette offre.",
+      },
+    ],
+    sources: [
+      { title: "Site officiel Trading 212", url: "https://www.trading212.com/fr", type: "official", checkedAt: "2026-12-24" },
+      {
+        title: "Lien de parrainage Trading 212",
+        url: "https://www.trading212.com/invite/4Dx41o7gdd2",
+        type: "official",
+        checkedAt: "2026-12-24",
+      },
+    ],
+    referralContact: {
+      heading: "Disponibilité du lien de parrainage Trading 212",
+      note: "La disponibilité indiquée près du lien est celle communiquée à Parrainio à la date de vérification de la fiche ; elle peut évoluer à tout moment.",
+    },
+    researchedAt: "2026-12-24",
   },
   voissy: {
     status: "partial",

@@ -29,6 +29,10 @@ export type OfferOverride = {
   reversalMode?: AdminReversalMode;
   /** Montant fixe en euros : null explicite = aucun reversement, 0 = « 0 € ». */
   reversalFixedAmount?: number | null;
+  /** Borne basse en euros d'une fourchette (mode range). */
+  reversalMinAmount?: number | null;
+  /** Borne haute en euros d'une fourchette (mode range). */
+  reversalMaxAmount?: number | null;
   /** Taux de commission en pourcentage (0 à 30), ex. 30 pour 30 %. */
   reversalRate?: number | null;
   verificationNote?: string | null;

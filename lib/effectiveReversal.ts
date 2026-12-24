@@ -1,6 +1,7 @@
 import { formatProductNames } from "./productNames";
 import {
   REVERSAL_POLICY,
+  buildEuroRangeLabel,
   buildReversalLabel,
   formatEuro,
   getBoostedRate,
@@ -13,11 +14,13 @@ import {
  *
  * Priorité (de la plus forte à la plus faible) :
  *   1. Valeurs explicitement enregistrées dans l'administration :
- *      - champs structurés `reversalMode` / `reversalFixedAmount` / `reversalRate` ;
+ *      - champs structurés `reversalMode` / `reversalFixedAmount` /
+ *        `reversalMinAmount` / `reversalMaxAmount` / `reversalRate` ;
  *      - à défaut, libellé `parrainioReward` présent dans l'override admin.
  *   2. Campagne boostée (`admin:boosted-campaign`) : elle ne peut QUE élever
  *      une offre réellement exprimée en pourcentage de commission jusqu'à 30 %.
- *      Elle ne remplace jamais un montant fixe ni une absence de reversement.
+ *      Elle ne remplace jamais un montant fixe, une fourchette en euros ni une
+ *      absence de reversement.
  *   3. Configuration de politique (`data/reversal-config.json`) et données
  *      locales / valeurs par défaut.
  *
@@ -28,22 +31,29 @@ import {
  *   - montant 0 : conservé comme « 0 € » explicite (pas confondu avec absent) ;
  *   - montant fixe : reste un montant fixe, même si l'offre est dans la
  *     campagne boostée ;
+ *   - fourchette en euros (`mode: range`, min/max) : reste une fourchette,
+ *     jamais convertie en montant fixe à partir de son premier chiffre et
+ *     jamais boostée ;
  *   - pourcentage : affiché selon la configuration administrative, plafonné
  *     à 30 % (taux standard 15 % par défaut).
  *
  * Module pur (aucun import Next/alias) : testable directement avec node:test.
  */
 
-export type AdminReversalMode = "commission" | "fixed" | "none";
+export type AdminReversalMode = "commission" | "fixed" | "range" | "none";
 
 export type AdminReversalFields = {
   reversalMode?: AdminReversalMode;
   reversalFixedAmount?: number | null;
+  /** Borne basse d'une fourchette en euros (mode range). */
+  reversalMinAmount?: number | null;
+  /** Borne haute d'une fourchette en euros (mode range). */
+  reversalMaxAmount?: number | null;
   reversalRate?: number | null;
   parrainioReward?: string | null;
 };
 
-export type EffectiveReversalKind = "percentage" | "fixed" | "none";
+export type EffectiveReversalKind = "percentage" | "fixed" | "range" | "none";
 export type ReversalSource = "admin" | "policy" | "local";
 
 export type ReversalPresentation = {
@@ -52,8 +62,12 @@ export type ReversalPresentation = {
   mode: AdminReversalMode;
   /** Taux appliqué (0.15, 0.3…) pour un libellé en pourcentage. */
   rate: number | null;
-  /** Montant fixe en euros (peut être 0). */
+  /** Montant fixe en euros (peut être 0). Toujours null pour une fourchette. */
   fixedAmount: number | null;
+  /** Borne basse en euros d'une fourchette (null hors mode range). */
+  minAmount: number | null;
+  /** Borne haute en euros d'une fourchette (null hors mode range). */
+  maxAmount: number | null;
   /** Vrai si le taux boosté de campagne (30 % max) a réellement été appliqué. */
   boosted: boolean;
   /** Vrai si le mode vient des champs structurés enregistrés par l'admin. */
@@ -101,6 +115,43 @@ export function parseFixedAmount(label: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+export type EuroRange = { min: number; max: number };
+
+/**
+ * Détecte une fourchette en euros explicite : « Entre X € et Y € » ou
+ * « De X € à Y € ». Un libellé comme « 2,5 € à 12,5 € sur un pari » n'est pas
+ * une fourchette structurée : il reste un montant fixe historique.
+ */
+export function parseEuroRange(label: string | null | undefined): EuroRange | null {
+  if (typeof label !== "string") return null;
+  const text = label.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim();
+  const match = text.match(
+    /(?:^|\b)(?:entre|de)\s+(\d[\d\s.,]*)\s*(?:€|euros?)\s+(?:et|à)\s+(\d[\d\s.,]*)\s*(?:€|euros?)(?=\s|$|[.,;:!?])/i,
+  );
+  if (!match) return null;
+  const parse = (raw: string) =>
+    Number.parseFloat(raw.replace(/\s/g, "").replace(",", "."));
+  const min = parse(match[1]);
+  const max = parse(match[2]);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max <= min) return null;
+  return { min, max };
+}
+
+/** Vrai si les deux bornes forment une fourchette en euros valide. */
+function validRangeBounds(min: unknown, max: unknown): EuroRange | null {
+  if (
+    typeof min !== "number" ||
+    typeof max !== "number" ||
+    !Number.isFinite(min) ||
+    !Number.isFinite(max) ||
+    min < 0 ||
+    max <= min
+  ) {
+    return null;
+  }
+  return { min, max };
+}
+
 function isAbsentValue(value: string | null | undefined): boolean {
   const text = typeof value === "string" ? value.trim() : "";
   return text === "" || ABSENT_REVERSAL_LABEL.test(text);
@@ -117,8 +168,32 @@ function none(
     mode: options.mode ?? "none",
     rate: null,
     fixedAmount: null,
+    minAmount: null,
+    maxAmount: null,
     boosted: false,
     adminStructured: Boolean(options.adminStructured),
+  };
+}
+
+function rangeResult(options: {
+  label: string;
+  min: number;
+  max: number;
+  source: ReversalSource;
+  adminStructured: boolean;
+}): EffectiveReversal {
+  return {
+    label: options.label,
+    kind: "range",
+    source: options.source,
+    mode: "range",
+    rate: null,
+    fixedAmount: null,
+    minAmount: options.min,
+    maxAmount: options.max,
+    // Une fourchette en euros n'est jamais remplacée par le boost de campagne.
+    boosted: false,
+    adminStructured: options.adminStructured,
   };
 }
 
@@ -150,6 +225,8 @@ function commissionResult(options: {
       mode: "commission",
       rate: getBoostedRate(),
       fixedAmount: null,
+      minAmount: null,
+      maxAmount: null,
       boosted: true,
       adminStructured,
     };
@@ -167,6 +244,8 @@ function commissionResult(options: {
     mode: "commission",
     rate,
     fixedAmount: null,
+    minAmount: null,
+    maxAmount: null,
     boosted: false,
     adminStructured,
   };
@@ -191,9 +270,20 @@ function policyResult(
           mode: "commission",
           rate,
           fixedAmount: null,
+          minAmount: null,
+          maxAmount: null,
           boosted: false,
           adminStructured: false,
         };
+      }
+      const detectedRange = parseEuroRange(current);
+      if (detectedRange) {
+        return rangeResult({
+          label: current,
+          ...detectedRange,
+          source: "local",
+          adminStructured: false,
+        });
       }
       return {
         label: current,
@@ -202,6 +292,8 @@ function policyResult(
         mode: "fixed",
         rate: null,
         fixedAmount: parseFixedAmount(current),
+        minAmount: null,
+        maxAmount: null,
         boosted: false,
         adminStructured: false,
       };
@@ -224,9 +316,26 @@ function policyResult(
       mode: "fixed",
       rate: null,
       fixedAmount: parseFixedAmount(label),
+      minAmount: null,
+      maxAmount: null,
       boosted: false,
       adminStructured: false,
     };
+  }
+
+  if (config.mode === "range") {
+    const label = buildReversalLabel(config) ?? null;
+    const bounds =
+      validRangeBounds(config.rangeMin, config.rangeMax) ?? parseEuroRange(label);
+    if (label && bounds) {
+      return rangeResult({
+        label,
+        ...bounds,
+        source: "local",
+        adminStructured: false,
+      });
+    }
+    return none("local", { adminStructured: false });
   }
 
   // Offre sans reversement : aucun libellé, même si une valeur locale résiduelle existe.
@@ -264,12 +373,29 @@ export function resolveEffectiveReversal(
         mode: "fixed",
         rate: null,
         fixedAmount: amount,
+        minAmount: null,
+        maxAmount: null,
         // Un montant fixe n'est jamais remplacé par le boost de campagne.
         boosted: false,
         adminStructured: true,
       };
     }
     // Montant absent ou invalide : on retombe sur le libellé admin ou la politique.
+  }
+
+  if (admin && structuredMode === "range") {
+    const bounds = validRangeBounds(admin.reversalMinAmount, admin.reversalMaxAmount);
+    if (bounds) {
+      const custom = typeof admin.parrainioReward === "string" ? admin.parrainioReward : "";
+      const label = buildEuroRangeLabel(bounds.min, bounds.max, custom);
+      return rangeResult({
+        label,
+        ...bounds,
+        source: "admin",
+        adminStructured: true,
+      });
+    }
+    // Bornes absentes ou invalides : on retombe sur le libellé admin ou la politique.
   }
 
   if (admin && structuredMode === "commission") {
@@ -298,6 +424,17 @@ export function resolveEffectiveReversal(
     const hasEuro = /€|euros?\b/i.test(text);
 
     if (hasEuro && !hasPercent) {
+      // Libellé hérité « Entre X € et Y € … » : c'est une fourchette, jamais un
+      // montant fixe égal à son premier chiffre.
+      const detectedRange = parseEuroRange(text);
+      if (detectedRange) {
+        return rangeResult({
+          label: text,
+          ...detectedRange,
+          source: "admin",
+          adminStructured: false,
+        });
+      }
       // Montant fixe enregistré dans l'administration : il reste la référence,
       // même si l'offre figure dans la campagne boostée.
       return {
@@ -307,6 +444,8 @@ export function resolveEffectiveReversal(
         mode: "fixed",
         rate: null,
         fixedAmount: parseFixedAmount(text),
+        minAmount: null,
+        maxAmount: null,
         boosted: false,
         adminStructured: false,
       };
@@ -349,6 +488,8 @@ export function resolveEffectiveReversal(
           mode: "commission",
           rate: percents[0] / 100,
           fixedAmount: null,
+          minAmount: null,
+          maxAmount: null,
           boosted: false,
           adminStructured: false,
         };
@@ -362,6 +503,8 @@ export function resolveEffectiveReversal(
         mode: "commission",
         rate: percents[0] / 100,
         fixedAmount: null,
+        minAmount: null,
+        maxAmount: null,
         boosted: false,
         adminStructured: false,
       };
@@ -375,6 +518,8 @@ export function resolveEffectiveReversal(
       mode: "fixed",
       rate: null,
       fixedAmount: null,
+      minAmount: null,
+      maxAmount: null,
       boosted: false,
       adminStructured: false,
     };

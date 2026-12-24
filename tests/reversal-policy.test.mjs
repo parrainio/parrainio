@@ -9,6 +9,7 @@ import {
   REVERSAL_POLICY,
   assertReversalConfigValid,
   assertReversalLabelWithinPolicy,
+  buildEuroRangeLabel,
   buildReversalLabel,
   computeReversalAmount,
   formatEuro,
@@ -98,7 +99,7 @@ test("Voissy : aucun reversement Parrainio, même avec la campagne boostée", ()
 
 test("offre à montant fixe : exception conservée, commission inconnue et non validée", () => {
   const fixedEntries = entries.filter(([, cfg]) => cfg.mode === "fixed");
-  assert.equal(fixedEntries.length, 81);
+  assert.equal(fixedEntries.length, 82);
   for (const [slug, cfg] of fixedEntries) {
     assert.equal(cfg.kind, "fixed", slug);
     assert.equal(cfg.status, "legacy-fixed", slug);
@@ -118,8 +119,43 @@ test("offre à montant fixe : exception conservée, commission inconnue et non v
   assert.equal(buildReversalLabel(OFFERS.bnp), "15 €");
 });
 
-test("configuration : 265 entrées, 18 offres pilotées par la commission (9 migrées + 9 à valider)", () => {
-  assert.equal(entries.length, 265);
+test("fourchette structurée : Trading 212 en mode range, jamais montant fixe, jamais boostée", () => {
+  const rangeEntries = entries.filter(([, cfg]) => cfg.mode === "range");
+  assert.equal(rangeEntries.length, 1);
+  const [slug, cfg] = rangeEntries[0];
+  assert.equal(slug, "trading-212");
+  assert.equal(cfg.kind, "range");
+  assert.equal(cfg.status, "legacy-range");
+  assert.equal(cfg.rangeMin, 2);
+  assert.equal(cfg.rangeMax, 20);
+  assert.equal(normalize(cfg.rangeLabel), "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue");
+  assert.equal(cfg.fixedLabel, undefined);
+  assert.equal(normalize(buildReversalLabel(cfg)), "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue");
+  // Le boost de campagne ne modifie jamais une fourchette.
+  assert.equal(buildReversalLabel(cfg, { boosted: true }), buildReversalLabel(cfg));
+  assert.equal(normalize(resolveReversalLabel(cfg, { boosted: true })), normalize(buildReversalLabel(cfg)));
+  // Le libellé normalisé réécrit les bornes et conserve le suffixe descriptif.
+  assert.equal(
+    normalize(buildEuroRangeLabel(3, 25, "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue")),
+    "Entre 3 € et 25 € selon la valeur de l'action gratuite reçue",
+  );
+  assert.equal(
+    normalize(buildEuroRangeLabel(2.5, 12.5, "Entre 2 € et 20 € selon les conditions")),
+    normalize("Entre 2,50 € et 12,50 € selon les conditions"),
+  );
+  // Garde-fous de configuration.
+  assert.throws(() => assertReversalConfigValid("test-range", { ...cfg, rangeLabel: "" }), /libellé public/);
+  assert.throws(() => assertReversalConfigValid("test-range", { ...cfg, rangeMin: -1 }), /montant minimum/);
+  assert.throws(() => assertReversalConfigValid("test-range", { ...cfg, rangeMin: 20, rangeMax: 20 }), /montant maximum/);
+  assert.throws(() => assertReversalConfigValid("test-range", { ...cfg, rangeMin: 25, rangeMax: 20 }), /montant maximum/);
+  assert.throws(
+    () => assertReversalConfigValid("test-range", { ...cfg, fixedLabel: "2 €" }),
+    /libellé fixe/,
+  );
+});
+
+test("configuration : 267 entrées, 18 offres pilotées par la commission (9 migrées + 9 à valider)", () => {
+  assert.equal(entries.length, 267);
   const commission = entries.filter(([, cfg]) => cfg.mode === "commission");
   assert.equal(commission.length, 18);
   assert.equal(commission.filter(([, cfg]) => cfg.status === "migrated").length, 9);
@@ -129,30 +165,47 @@ test("configuration : 265 entrées, 18 offres pilotées par la commission (9 mig
   }
 });
 
-test("inventaire unique : 262 offres historiques (163 + 81 + 9 + 9) + Voissy = 263 actives", () => {
+test("inventaire unique : 262 offres historiques (163 + 81 + 9 + 9) + Voissy, Cashbee et Trading 212 = 265 actives", () => {
   const terminated = new Set(["parions-sport", "fdj-francaise-des-jeux"]);
   const active = entries.filter(([slug]) => !terminated.has(slug));
-  assert.equal(active.length, 263);
-  // Périmètre historique demandé : 262 offres, hors Voissy publiée le 22/12/2026.
-  const historical = active.filter(([slug]) => slug !== "voissy");
+  assert.equal(active.length, 265);
+  // Périmètre historique demandé : 262 offres, hors Voissy (22/12/2026),
+  // Cashbee et Trading 212 (24/12/2026).
+  const newOffers = new Set(["voissy", "cashbee", "trading-212"]);
+  const historical = active.filter(([slug]) => !newOffers.has(slug));
   assert.equal(historical.length, 262);
   assert.equal(historical.filter(([, cfg]) => cfg.mode === "none").length, 163);
   assert.equal(historical.filter(([, cfg]) => cfg.mode === "fixed").length, 81);
   assert.equal(historical.filter(([, cfg]) => cfg.status === "migrated").length, 9);
   assert.equal(historical.filter(([, cfg]) => cfg.status === "manual-review").length, 9);
   assert.deepEqual(OFFERS.voissy, { mode: "none", kind: "none", status: "none" });
+  // Cashbee : reversement fixe de 2 €. Trading 212 : fourchette structurée
+  // 2 € → 20 € (mode range, jamais interprétée comme un montant fixe).
+  assert.equal(OFFERS.cashbee.mode, "fixed");
+  assert.equal(normalize(OFFERS.cashbee.fixedLabel), "2 €");
+  assert.equal(OFFERS["trading-212"].mode, "range");
+  assert.equal(OFFERS["trading-212"].rangeMin, 2);
+  assert.equal(OFFERS["trading-212"].rangeMax, 20);
+  assert.equal(
+    normalize(OFFERS["trading-212"].rangeLabel),
+    "Entre 2 € et 20 € selon la valeur de l'action gratuite reçue",
+  );
+  assert.equal(OFFERS["trading-212"].fixedLabel, undefined);
   const none = active.filter(([, cfg]) => cfg.mode === "none").map(([slug]) => slug);
   const fixed = active.filter(([, cfg]) => cfg.mode === "fixed").map(([slug]) => slug);
+  const range = active.filter(([, cfg]) => cfg.mode === "range").map(([slug]) => slug);
   const migrated = active.filter(([, cfg]) => cfg.status === "migrated").map(([slug]) => slug);
   const manual = active.filter(([, cfg]) => cfg.status === "manual-review").map(([slug]) => slug);
   assert.equal(none.length, 164);
-  assert.equal(fixed.length, 81);
+  assert.equal(fixed.length, 82);
+  assert.equal(range.length, 1);
+  assert.deepEqual(range, ["trading-212"]);
   assert.equal(migrated.length, 9);
   assert.equal(manual.length, 9);
-  // Classification sans doublon : la somme des quatre catégories fait 263.
-  assert.equal(none.length + fixed.length + migrated.length + manual.length, 263);
-  const all = [...none, ...fixed, ...migrated, ...manual];
-  assert.equal(new Set(all).size, 263);
+  // Classification sans doublon : la somme des catégories fait 265.
+  assert.equal(none.length + fixed.length + range.length + migrated.length + manual.length, 265);
+  const all = [...none, ...fixed, ...range, ...migrated, ...manual];
+  assert.equal(new Set(all).size, 265);
   // Les offres boostées appartiennent déjà aux 9 offres en validation manuelle.
   const campaign = JSON.parse(fs.readFileSync(new URL("../data/boosted-campaign.json", import.meta.url), "utf8"));
   assert.deepEqual([...campaign.offerSlugs].sort(), ["assurancevie-com", "boursobank", "etoro", "kraken", "n26"]);

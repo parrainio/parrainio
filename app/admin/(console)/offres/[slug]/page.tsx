@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getAdminOfferSource } from "@/data/managedOffers";
 import { getEffectivePublicOffer } from "@/lib/publicOffers";
+import { parseEuroRange } from "@/lib/effectiveReversal";
 import OfferEditor from "./OfferEditor";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,23 @@ export default async function AdminOfferPage({
       : simpleEuro
         ? simpleEuro[1]
         : "";
+  const effectiveRange =
+    effective?.reversalPresentation?.kind === "range" ? effective.reversalPresentation : null;
+  const detectedRange = parseEuroRange(storedLabel);
+  const fallbackMin = effectiveRange?.minAmount ?? detectedRange?.min ?? null;
+  const fallbackMax = effectiveRange?.maxAmount ?? detectedRange?.max ?? null;
+  const reversalMinAmount =
+    override?.reversalMinAmount !== undefined && override.reversalMinAmount !== null
+      ? String(override.reversalMinAmount)
+      : fallbackMin !== null
+        ? String(fallbackMin)
+        : "";
+  const reversalMaxAmount =
+    override?.reversalMaxAmount !== undefined && override.reversalMaxAmount !== null
+      ? String(override.reversalMaxAmount)
+      : fallbackMax !== null
+        ? String(fallbackMax)
+        : "";
   const reversalRate =
     override?.reversalRate !== undefined && override.reversalRate !== null
       ? String(override.reversalRate)
@@ -55,6 +73,8 @@ export default async function AdminOfferPage({
         parrainioReward: offer.parrainioReward ?? "",
         reversalMode,
         reversalFixedAmount,
+        reversalMinAmount,
+        reversalMaxAmount,
         reversalRate,
         preview: effective
           ? {

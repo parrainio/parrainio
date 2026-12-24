@@ -336,8 +336,23 @@ export function primeValue(offer: Pick<Offer, "partnerReward">): number | null {
   return rewardEuroMax(offer.partnerReward);
 }
 
-/** Valeur € du reversement Parrainio (null si absent ou non chiffré en €). */
-export function reverseValue(offer: Pick<Offer, "parrainioReward">): number | null {
+/** Valeur € du reversement Parrainio (null si absent, non chiffré en € ou
+ *  exprimé sous forme de fourchette : une fourchette n'est ni un montant fixe
+ *  ni une moyenne inventée). */
+export function reverseValue(
+  offer: Pick<Offer, "parrainioReward"> & {
+    reversalPresentation?: { kind?: string | null } | null;
+  },
+): number | null {
+  if (offer.reversalPresentation?.kind === "range") return null;
+  const raw = (offer.parrainioReward ?? "").replace(/[\u00a0\u202f]/g, " ").trim();
+  if (
+    /^(?:entre|de)\s+\d[\d\s.,]*\s*(?:€|euros)\s+(?:et|à)\s+\d[\d\s.,]*\s*(?:€|euros)/i.test(
+      raw,
+    )
+  ) {
+    return null;
+  }
   return rewardEuroMax(offer.parrainioReward);
 }
 
@@ -351,7 +366,9 @@ export const NON_PRIME_SLUGS: ReadonlySet<string> = new Set(["wise"]);
  *  en € ; une prime explicite à 0 € compte comme 0, pas comme null — une offre
  *  « 0 € + 40 € de reverse » vaut donc bien 40 € d'avantage total. */
 export function getTotalBenefit(
-  offer: Pick<Offer, "partnerReward" | "parrainioReward">,
+  offer: Pick<Offer, "partnerReward" | "parrainioReward"> & {
+    reversalPresentation?: { kind?: string | null } | null;
+  },
 ): number | null {
   const prime = primeValue(offer);
   const reverse = reverseValue(offer);

@@ -281,6 +281,8 @@ const OFFER_GUIDES: Record<string, [string, string]> = {
   "trade-republic": ["comment-trouver-code-parrainage-fiable", "delai-versement-prime-parrainage-comment-lire"],
   etoro: ["comment-trouver-code-parrainage-fiable", "delai-versement-prime-parrainage-comment-lire"],
   xtb: ["comment-trouver-code-parrainage-fiable", "delai-versement-prime-parrainage-comment-lire"],
+  cashbee: ["cumuler-primes-bienvenue-bancaires", "delai-versement-prime-parrainage-comment-lire"],
+  "trading-212": ["comment-trouver-code-parrainage-fiable", "delai-versement-prime-parrainage-comment-lire"],
   coinhouse: ["parrainage-crypto-fonctionnement-risques", "comment-trouver-code-parrainage-fiable"],
   coinbase: ["parrainage-crypto-fonctionnement-risques", "comment-trouver-code-parrainage-fiable"],
   "crypto-com": ["parrainage-crypto-fonctionnement-risques", "comment-trouver-code-parrainage-fiable"],

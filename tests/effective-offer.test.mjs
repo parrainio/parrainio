@@ -460,10 +460,10 @@ test("Règles complémentaires : 15 % standard, 30 % boost, fixe, 0 €, sans re
   assert.equal(localAbsent.kind, "none");
   assert.equal(localAbsent.source, "local");
 
-  // 8. Aucune fiche supprimée : le catalogue local conserve au moins ses 263
+  // 8. Aucune fiche supprimée : le catalogue local conserve au moins ses 265
   //    offres actives, sans doublon de slug.
-  assert.ok(offers.length >= 263);
-  assert.ok(offers.filter((offer) => offer.offerStatus !== "terminated").length >= 263);
+  assert.ok(offers.length >= 265);
+  assert.ok(offers.filter((offer) => offer.offerStatus !== "terminated").length >= 265);
   assert.equal(new Set(offers.map((offer) => offer.slug)).size, offers.length);
 });
 
@@ -538,7 +538,7 @@ test("Profils SEO : montants fixes rédactionnels alignés (XTB 8 € → 12 €
   assert.ok(enkyText.includes("Parrain : 100 €"));
 });
 
-test("Profils SEO : un fixe admin 123 € remplace toutes les formulations historiques (265 offres)", async () => {
+test("Profils SEO : un fixe admin 123 € remplace toutes les formulations historiques (267 offres)", async () => {
   const profileLots = [
     [20, "lot22Profiles"], [19, "lot21Profiles"], [18, "lot20Profiles"],
     [17, "lot19Profiles"], [16, "lot18Profiles"], [15, "lot17Profiles"],

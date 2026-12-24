@@ -34,15 +34,15 @@ export type BlogOfferContext = {
 const ARTICLE_OFFERS: Record<string, { label: string; offerSlugs: string[] }> = {
   "le-cashback-comment-ca-marche": {
     label: "Offres cashback",
-    offerSlugs: ["topcashback", "igraal", "poulpeo", "widilo"],
+    offerSlugs: ["cashbee", "topcashback", "igraal", "poulpeo"],
   },
   "comment-utiliser-cashback-intelligemment": {
     label: "Offres cashback",
-    offerSlugs: ["capital-koala", "naomi-1", "ebuyclub", "wanteeed"],
+    offerSlugs: ["cashbee", "capital-koala", "naomi-1", "ebuyclub"],
   },
   "cashback-noel-economiser-achats-cadeaux": {
     label: "Offres cashback",
-    offerSlugs: ["igraal", "poulpeo", "ebuyclub", "widilo"],
+    offerSlugs: ["cashbee", "igraal", "poulpeo", "widilo"],
   },
   "besoin-argent-cadeaux-noel": {
     label: "Offres banque",
@@ -95,7 +95,7 @@ const ARTICLE_OFFERS: Record<string, { label: string; offerSlugs: string[] }> = 
   },
   "cumuler-primes-bienvenue-bancaires": {
     label: "Offres banque",
-    offerSlugs: ["boursobank", "fortuneo", "monabanq", "hello-bank"],
+    offerSlugs: ["cashbee", "boursobank", "fortuneo", "monabanq"],
   },
   // Calendrier éditorial décembre 2026 → février 2027 (30 articles).
   "parrainage-refuse-filleul-eligibilite": {
@@ -160,7 +160,7 @@ const ARTICLE_OFFERS: Record<string, { label: string; offerSlugs: string[] }> = 
   },
   "etf-premier-portefeuille": {
     label: "Offres investissement",
-    offerSlugs: ["trade-republic", "etoro", "xtb", "invvest"],
+    offerSlugs: ["trading-212", "trade-republic", "etoro", "xtb"],
   },
   "cashback-supermarches-fidelite": {
     label: "Offres cashback",
@@ -176,7 +176,7 @@ const ARTICLE_OFFERS: Record<string, { label: string; offerSlugs: string[] }> = 
   },
   "investissement-regulier-dca": {
     label: "Offres investissement",
-    offerSlugs: ["trade-republic", "etoro", "xtb", "invvest"],
+    offerSlugs: ["trading-212", "trade-republic", "etoro", "invvest"],
   },
   "per-avantage-fiscal": {
     label: "Offres épargne",
