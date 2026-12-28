@@ -7,8 +7,10 @@ Cette liste est ordonnée. Ne passer à l'étape suivante qu'après le contrôle
 
 - [ ] `git status` propre sur la branche validée.
 - [ ] `npm ci` et vérifier la version Next installée (`npm ls next`) : le lockfile
-      verrouille 16.3.3, les tests locaux ont utilisé 16.5.3. Si `npm ci` diffère,
-      relancer build, audit et E2E.
+      verrouille 16.3.3, les `node_modules` locaux sont en 16.5.3. Le build et l'audit
+      ont été validés avec les deux versions, mais pas les 19 tests E2E avec 16.3.3.
+      Relancer build, audit et E2E après `npm ci`. Attendre 444 pages et 2 575 fichiers
+      (ou 2 133 si Next 16.5.3 est installé).
 - [ ] Relancer les tests locaux :
       `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs`
       puis `node poc/architecture-a/scripts/test-e2e.mjs`.

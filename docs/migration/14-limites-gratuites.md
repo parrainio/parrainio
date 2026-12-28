@@ -9,7 +9,7 @@ accessibles. Les conditions peuvent évoluer : revérifier les consoles avant ac
 | Service | Plan | Quotas relevés | Notes / incertitudes |
 | --- | --- | --- | --- |
 | Cloudflare Workers | Free | 100 000 requêtes/jour ; **10 ms CPU par invocation** ; 128 Mo mémoire ; 50 sous-requêtes/invocation | Le CPU est une limite dure. Dépassement = invocation interrompue. Les sous-requêtes réseau attendent sans consommer de CPU. |
-| Cloudflare Pages | Free | 500 builds/mois ; 1 build simultané ; 20 min/build ; 20 000 fichiers ; 25 MiB/fichier | Build statique actuel : 2 133 fichiers, 71,42 MiB, plus gros fichier 1,95 MiB. |
+| Cloudflare Pages | Free | 500 builds/mois ; 1 build simultané ; 20 min/build ; 20 000 fichiers ; 25 MiB/fichier | Build Next 16.5.3 : 2 133 fichiers, 71,42 MiB ; build Next 16.3.3 (lockfile) : 2 575 fichiers, 89,67 MiB. Plus gros fichier 1 953 KiB. |
 | Upstash Redis | Free | 500 000 commandes/mois ; 250 Mo stockage ; 10 Go bande passante ; 1 base | Base de test `parrainio-poc-kv` (Irlande, TLS) : 0 clé. Dépassement : service bloqué/limité selon la console, à confirmer. |
 | QStash | Free | 1 000 messages/jour ; 10 schedules ; 1 Mo/message ; 50 Go ; logs/DLQ 3 jours | Les retries comptent comme des messages. Le libellé exact du quota « 50 Go » est à revérifier dans la console. |
 | SMTP OVH | Boîte existante | Non re-vérifié dans le manager OVH | Déjà payée/utilisée aujourd'hui. Aucun achat. Le coût actuel n'est pas supprimé ni augmenté par cette migration. |

@@ -27,6 +27,39 @@ const htmlFiles = allFiles.filter((file) => file.endsWith(".html"));
 const bytesOf = (files) => files.reduce((sum, file) => sum + fs.statSync(file).size, 0);
 const totalBytes = bytesOf(allFiles);
 
+const REPO_ROOT = path.resolve(POC, "../..");
+const seed = JSON.parse(fs.readFileSync(path.join(POC, "data/seed.json"), "utf8"));
+const expectedOfferSlugs = [...new Set(seed.offers.map((offer) => offer.slug))].sort();
+const generatedOfferSlugs = htmlFiles
+  .map(relOf)
+  .filter((rel) => /^offres\/[^/]+\.html$/.test(rel))
+  .map((rel) => rel.slice("offres/".length, -".html".length))
+  .sort();
+// Catégories et comparatifs attendus sont dérivés des sources du dépôt.
+const expectedCategorySlugs = [...fs.readFileSync(path.join(REPO_ROOT, "lib/categoryHubs.ts"), "utf8").matchAll(/^    slug: "([^"]+)"/gm)]
+  .map((match) => match[1])
+  .sort();
+const expectedComparatifSlugs = fs.readdirSync(path.join(REPO_ROOT, "app/comparatif"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(REPO_ROOT, "app/comparatif", entry.name, "page.tsx")))
+  .map((entry) => entry.name)
+  .sort();
+const groupSlugs = (prefix) => htmlFiles
+  .map(relOf)
+  .filter((rel) => new RegExp(`^${prefix}\\/[^/]+\\.html$`).test(rel))
+  .map((rel) => rel.slice(prefix.length + 1, -".html".length))
+  .sort();
+const generatedCategorySlugs = groupSlugs("categories");
+const generatedComparatifSlugs = groupSlugs("comparatif");
+// Nombre attendu pour le jeu de données du 28/12/2026 (articles programmés inclus).
+const expectedBlogCount = 32;
+const requiredPages = [
+  "index.html", "offres.html", "parcours-a.html", "parcours-b.html", "favoris.html", "mes-favoris.html",
+  "404.html", "avis-clients.html", "classement-primes-parrainage.html", "codes-parrainage.html",
+  "reversement-parrainage.html", "observatoire-conditions-prime.html", "echeancier-prime-parrainage.html",
+  "comprendre-prime-parrain-filleul-commission.html", "offres-boostees.html",
+  "comparatif/parrainage-bancaire.html", "comparatif/parrainage-immobilier.html", "categories/banque-finance.html",
+];
+
 const groups = {
   offres: htmlFiles.filter((f) => /^offres\/[^/]+\.html$/.test(relOf(f))).length,
   reverse: htmlFiles.filter((f) => /^demander-ma-reverse\/[^/]+\.html$/.test(relOf(f))).length,
@@ -38,6 +71,16 @@ const groups = {
   autres: 0,
 };
 groups.autres = htmlFiles.length - groups.offres - groups.reverse - groups.categories - groups.blog - groups.comparatifs - groups.admin - groups.racine;
+const expectedGroups = {
+  offres: expectedOfferSlugs.length,
+  reverse: 101,
+  categories: expectedCategorySlugs.length,
+  blog: expectedBlogCount,
+  comparatifs: expectedComparatifSlugs.length,
+  admin: 1,
+  racine: 25,
+  autres: 0,
+};
 
 const jsFiles = allFiles.filter((f) => f.endsWith(".js"));
 const cssFiles = allFiles.filter((f) => f.endsWith(".css"));
@@ -52,6 +95,9 @@ const issues = {
   missingImages: [], imagesWithoutAlt: [], brokenInternalLinks: [],
   duplicateTitles: [], duplicateDescriptions: [], duplicateCanonicals: [],
   sitemapMissingFile: [], sitemapNotInSitemap: [], sitemapOutsideSite: [], sitemapDuplicates: [],
+  sitemapUnexpected: [], offersMissing: [], offersUnexpected: [], reverseWithoutForm: [],
+  reverseIndexable: [], requiredPagesMissing: [], groupCountMismatches: [],
+  categoriesMissing: [], categoriesUnexpected: [], comparatifsMissing: [], comparatifsUnexpected: [],
 };
 const observations = { noindexCanonicalToOther: [], noindexTitles: new Map(), noindexDescriptions: new Map() };
 const titles = new Map();
@@ -102,6 +148,11 @@ for (const file of htmlFiles) {
     }
   }
 
+  if (rel.startsWith("demander-ma-reverse/")) {
+    if (!noindex) issues.reverseIndexable.push(rel);
+    if (!/<form\b/i.test(html)) issues.reverseWithoutForm.push(rel);
+  }
+
   jsonLdCount += [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)].length;
   for (const match of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
     try { JSON.parse(match[1]); } catch { issues.invalidJsonLd.push(rel); }
@@ -130,6 +181,18 @@ for (const url of internalLinks) {
 for (const [key, list] of titles) if (list.length > 1) issues.duplicateTitles.push({ title: key, pages: list });
 for (const [key, list] of descriptions) if (list.length > 1) issues.duplicateDescriptions.push({ description: key.slice(0, 90), pages: list });
 for (const [key, list] of canonicals) if (list.length > 1) issues.duplicateCanonicals.push({ canonical: key, pages: list });
+const generatedOfferSet = new Set(generatedOfferSlugs);
+const expectedOfferSet = new Set(expectedOfferSlugs);
+for (const slug of expectedOfferSlugs) if (!generatedOfferSet.has(slug)) issues.offersMissing.push(slug);
+for (const slug of generatedOfferSlugs) if (!expectedOfferSet.has(slug)) issues.offersUnexpected.push(slug);
+for (const rel of requiredPages) if (!fs.existsSync(path.join(SITE, rel))) issues.requiredPagesMissing.push(rel);
+for (const [group, expected] of Object.entries(expectedGroups)) {
+  if (groups[group] !== expected) issues.groupCountMismatches.push({ group, expected, actual: groups[group] });
+}
+for (const slug of expectedCategorySlugs) if (!generatedCategorySlugs.includes(slug)) issues.categoriesMissing.push(slug);
+for (const slug of generatedCategorySlugs) if (!expectedCategorySlugs.includes(slug)) issues.categoriesUnexpected.push(slug);
+for (const slug of expectedComparatifSlugs) if (!generatedComparatifSlugs.includes(slug)) issues.comparatifsMissing.push(slug);
+for (const slug of generatedComparatifSlugs) if (!expectedComparatifSlugs.includes(slug)) issues.comparatifsUnexpected.push(slug);
 
 const sitemapXml = fs.readFileSync(path.join(SITE, "sitemap.xml"), "utf8");
 const sitemapLocs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
@@ -144,11 +207,13 @@ for (const loc of sitemapLocs) {
   const folderIndex = path.join(SITE, pathname.slice(1), "index.html");
   if (!fs.existsSync(path.join(SITE, rel)) && !fs.existsSync(folderIndex)) issues.sitemapMissingFile.push(loc);
 }
+const expectedSitemapLocs = new Set([...sitemapPages].map((page) => (page === "/" ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${page}`)));
 for (const page of sitemapPages) {
   if (!locSet.has(page === "/" ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${page}`) && !locSet.has(`${SITE_ORIGIN}${page}`)) {
     issues.sitemapNotInSitemap.push(page);
   }
 }
+for (const loc of locSet) if (!expectedSitemapLocs.has(loc)) issues.sitemapUnexpected.push(loc);
 
 const redirects = fs.readFileSync(path.join(SITE, "_redirects"), "utf8").trim().split("\n").filter(Boolean);
 const headers = fs.readFileSync(path.join(SITE, "_headers"), "utf8");
@@ -158,7 +223,7 @@ const perPageTop = htmlFiles
   .sort((a, b) => b.bytes - a.bytes)
   .slice(0, 8);
 const criticalFailures = [];
-for (const key of ["missingTitle", "missingDescription", "missingCanonical", "missingH1", "missingOgTitle", "canonicalOutsideSite", "canonicalPathMismatch", "invalidJsonLd", "missingImages", "imagesWithoutAlt", "brokenInternalLinks", "sitemapMissingFile", "sitemapOutsideSite", "sitemapDuplicates"]) {
+for (const key of ["missingTitle", "missingDescription", "missingCanonical", "missingH1", "missingOgTitle", "canonicalOutsideSite", "canonicalPathMismatch", "invalidJsonLd", "missingImages", "imagesWithoutAlt", "brokenInternalLinks", "sitemapMissingFile", "sitemapNotInSitemap", "sitemapOutsideSite", "sitemapDuplicates", "sitemapUnexpected", "offersMissing", "offersUnexpected", "reverseWithoutForm", "reverseIndexable", "requiredPagesMissing", "groupCountMismatches", "categoriesMissing", "categoriesUnexpected", "comparatifsMissing", "comparatifsUnexpected"]) {
   if (issues[key].length > 0) criticalFailures.push(`${key}: ${issues[key].length}`);
 }
 if (!fs.existsSync(path.join(SITE, "404.html"))) criticalFailures.push("404.html absent");
@@ -181,6 +246,20 @@ const report = {
     jsGzipKb: Math.round(jsGzip / 1024),
     cssRawKb: Math.round(cssRaw / 1024),
     topPages: perPageTop,
+  },
+  inventory: {
+    expectedOffers: expectedOfferSlugs.length,
+    generatedOffers: generatedOfferSlugs.length,
+    missingOffers: issues.offersMissing.length,
+    unexpectedOffers: issues.offersUnexpected.length,
+    expectedGroups,
+    expectedCategorySlugs,
+    expectedComparatifSlugs,
+    groupCountMismatches: issues.groupCountMismatches.length,
+    expectedIndexable: expectedSitemapLocs.size,
+    sitemapUrls: locSet.size,
+    requiredPages: requiredPages.length,
+    requiredPagesMissing: issues.requiredPagesMissing.length,
   },
   seo: {
     publicPagesChecked: htmlFiles.length - 2,
@@ -210,5 +289,5 @@ const report = {
 };
 const out = artifactPath("audit-static.json");
 fs.writeFileSync(out, JSON.stringify(report, null, 2));
-console.log(JSON.stringify({ volumes: report.volumes, seo: { ...report.seo, robots: undefined }, issueCounts: Object.fromEntries(Object.entries(issues).filter(([, v]) => v.length > 0).map(([k, v]) => [k, v.length])), criticalFailures, report: out }, null, 2));
+console.log(JSON.stringify({ volumes: report.volumes, inventory: report.inventory, seo: { ...report.seo, robots: undefined }, issueCounts: Object.fromEntries(Object.entries(issues).filter(([, v]) => v.length > 0).map(([k, v]) => [k, v.length])), criticalFailures, report: out }, null, 2));
 process.exit(criticalFailures.length === 0 ? 0 : 1);

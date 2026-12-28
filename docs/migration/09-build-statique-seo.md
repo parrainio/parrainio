@@ -15,8 +15,11 @@ Vercel en production **non réalisée** (aucune modification ni requête de prod
 5. ajoute `force-static` à `robots.ts` et `sitemap.ts` dans la copie ;
 6. écrit un `next.config.ts` minimal : `output: "export"`, `images.unoptimized: true`,
    `trailingSlash: false` ;
-7. lance `next build --webpack` avec les variables KV ;
-8. copie `out/` vers `site/`, ajoute `admin/index.html`, `_redirects` et `_headers`.
+7. lit la version Next depuis `node_modules/next/package.json` (ou `POC_NODE_MODULES_DIR`)
+   et l'inscrit dans le rapport `POC_BUILD_RESULT` ; `POC_BUILD_LOG_FILE` enregistre
+   le log Next brut si demandé ;
+8. lance `next build --webpack` avec les variables KV ;
+9. copie `out/` vers `site/`, ajoute `admin/index.html`, `_redirects` et `_headers`.
 
 Aucun fichier suivi du dépôt n'est modifié par le build.
 Les overrides d'offres lus au build viennent du mock local par défaut, ou d'Upstash
@@ -26,14 +29,16 @@ uniquement si `ALERTS_KV_REST_API_*` (ou `POC_BUILD_USE_REMOTE_KV=1`) est explic
 
 | Mesure | Valeur |
 | --- | --- |
-| Pages HTML | **444** |
-| Fichiers totaux | **2 133** |
-| Taille totale | **74 884 268 octets = 71,42 MiB** |
+| Pages HTML | **444** (identiques avec Next 16.3.3 et 16.5.3) |
+| Fichiers totaux (Next 16.5.3) | **2 133** |
+| Taille totale (Next 16.5.3) | **74 884 336 octets = 71,42 MiB** |
+| Fichiers totaux (Next 16.3.3, lockfile) | **2 575** (1 770 `.txt` contre 1 328) |
+| Taille totale (Next 16.3.3, lockfile) | **94 030 934 octets = 89,67 MiB** |
 | Plus gros fichier | 1 953 KiB |
 | Fichiers images | 267 |
-| Chunks JS | 60 fichiers, 1 581 KiB brut, 482 KiB gzip cumulé |
+| Chunks JS | 16.5.3 : 60 fichiers, 1 581 KiB brut, 482 KiB gzip cumulé ; 16.3.3 : 60 fichiers, 1 548 KiB brut, 469 KiB gzip |
 | CSS | 413 KiB brut |
-| Durée build E2E | 50,9 s et 67,5 s (derniers rebuilds) ; 35,7–42,2 s selon les runs ; 127 s observé sur VM chargée |
+| Durée build | 38,7 s (build seul 16.5.3) ; rebuilds E2E 55,0 s et 45,6 s ; 41,9–72,5 s (16.3.3) ; 127 s observé sur VM chargée |
 | Durée build Pages max | 20 min (limite Free) |
 
 Répartition des 444 pages :
@@ -48,9 +53,10 @@ Répartition des 444 pages :
 | Pages racine (accueil, hubs, légales, favoris, 404…) | 25 |
 | Console `/admin/` | 1 |
 
-Pages les plus lourdes : `classement-primes-parrainage.html` (755 487 octets),
-`offres.html` (692 902), `index.html` (650 466), `categories/shopping-courses.html`
-(520 944). Le HTML contient les données structurées et le payload RSC de Next.
+Pages les plus lourdes (build 16.5.3) : `classement-primes-parrainage.html`
+(755 499 octets), `offres.html` (692 902), `index.html` (650 466),
+`categories/shopping-courses.html` (520 944). Le HTML contient les données structurées
+et le payload RSC de Next.
 
 ## Audit SEO
 
@@ -71,6 +77,14 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
 | URLs dans `sitemap.xml` | **338** |
 | Pages indexables absentes du sitemap | 0 |
 | URL du sitemap sans fichier | 0 |
+| URL du sitemap hors pages indexables | 0 |
+| Offres attendues (`seed.json`) / générées | 267 / 267, 0 manquante, 0 inattendue |
+| Catégories attendues (`lib/categoryHubs.ts`) / générées | 12 / 12, 0 manquante, 0 inattendue |
+| Articles blog générés | 32 (attendu pour le jeu de données au 28/12/2026) |
+| Comparatifs attendus (`app/comparatif/`) / générés | 6 / 6, 0 manquant, 0 inattendu |
+| Pages reverse avec formulaire et `noindex` | 101 / 101 |
+| Pages obligatoires présentes | 18 / 18 |
+| Compteurs par groupe (`expectedGroups`) | 0 écart |
 | Doublons de title/description/canonical indexables | 0 |
 | Pages `noindex` | 106 |
 | Blocs JSON-LD | 774, tous JSON valides |
@@ -93,6 +107,17 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
   requête réseau.
 - `next/image` fonctionne avec `images.unoptimized: true` : les logos sont servis depuis
   `public/logos/` (267 fichiers image). Aucun stockage payant n'est nécessaire.
+
+## Contrôle des versions Next
+
+- Next 16.5.3 (node_modules local) : build, E2E 19/19 et audit OK.
+- Next 16.3.3 (lockfile, `npm ci` dans `/tmp/parrainio-next1633` sans modifier le dépôt) :
+  build, audit et inventaire OK. Les listes des 444 fichiers HTML et des 338 URLs du
+  sitemap sont identiques à celles de 16.5.3. La seule différence mesurée est le volume :
+  442 fichiers `.txt` RSC en plus (+18,25 MiB), sans effet sur les pages générées.
+- Aucun avertissement ni erreur lié à `revalidate` dans les logs des deux builds.
+  Les 10 fichiers qui déclarent `revalidate` n'ont pas été modifiés.
+- Les 19 tests E2E complets n'ont pas été rejoués avec 16.3.3 ; ils l'ont été avec 16.5.3.
 
 ## Limites SEO du statique
 

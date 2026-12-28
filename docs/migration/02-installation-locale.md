@@ -12,10 +12,12 @@ Statut : **testé localement** dans cet environnement (Node v24.22.1, wrangler 4
 npm ci
 ```
 
-> Limite connue : `package-lock.json` verrouille Next.js 16.3.3, alors que les
+> Écart de version connu : `package-lock.json` verrouille Next.js 16.3.3, alors que les
 > `node_modules` de cet environnement contiennent Next.js 16.5.3 installé hors lock.
-> Tous les builds locaux ont été validés avec 16.5.3. Le premier `npm ci` en production
-> ou sur Pages doit être revalidé (voir le rapport final).
+> Le build statique et l'audit ont été validés avec les deux versions : 16.3.3 dans un
+> dossier isolé (`npm ci` depuis le lockfile, sans modifier le dépôt) et 16.5.3 dans le
+> dépôt. Les 19 tests E2E ont été exécutés avec 16.5.3. Sur Pages, `npm ci` installera
+> 16.3.3 : relancer build, audit et E2E après l'installation (voir le rapport final).
 
 ## Variables locales de test
 

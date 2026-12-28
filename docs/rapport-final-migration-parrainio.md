@@ -13,18 +13,29 @@ Aucune écriture Upstash ou QStash distante. Aucun achat. Aucun push distant.**
 | Branche | `freebuff/migration-preparation` |
 | Commit de départ | `ad7cf0e` (`freebuff/a6efc338380b9882d0d618cd`) |
 | Sauvegarde prototype | `c85503b` |
-| Déblocage build statique | `1659bac` |
-| Commit de code/tests/docs final | `16938c7` |
-| Commit final local | HEAD après ajout du présent rapport (hash : `git log -1 --format=%h`) |
-| Commits locaux depuis le départ | 4 (2 avant ce rapport, 1 code/docs, 1 rapport) |
-| Fichiers créés | 24 (23 dans `16938c7` + ce rapport) |
-| Fichiers modifiés | 15 (tous dans `16938c7`) |
-| Volume du commit code/docs | 38 fichiers, 4 196 insertions, 714 suppressions |
-| État Git | Propre après commit du rapport ; aucun push |
-| Sauvegarde | Les 23 fichiers du prototype sont dans `c85503b` ; les 9 fichiers nécessaires restaurés depuis `11c9fab` sont dans `1659bac` |
+| Déblocage build statique (les 9 fichiers) | `1659bac` |
+| Commit initial code/tests/docs | `16938c7` |
+| Commit initial du rapport | `4802223` |
+| Phase 2 : scripts, audit, guides et présent rapport | HEAD de la branche (hash : `git log -1 --format=%h`) |
+| Commits locaux depuis le départ | 5 (`c85503b`, `1659bac`, `16938c7`, `4802223`, HEAD phase 2) |
+| Fichiers créés | 24 lors de la migration initiale (23 dans `16938c7` + rapport) ; aucun nouveau fichier en phase 2 |
+| Fichiers modifiés (migration initiale) | 15 dans `16938c7` |
+| Fichiers modifiés par la phase 2 | 10 fichiers existants : `build-static.mjs`, `audit-static.mjs`, README prototype, guides 02, 03, 09, 10, 11 et 14, présent rapport ; aucune suppression |
+| Volume du commit initial code/docs | 38 fichiers, 4 196 insertions, 714 suppressions |
+| État Git | Propre après le commit de la phase 2 (qui inclut ce rapport) ; aucun push |
+| Sauvegarde | Les 23 fichiers du prototype sont dans `c85503b` ; les 9 fichiers restaurés depuis `11c9fab` sont dans `1659bac` |
 
-Branches et protections : aucun fichier non suivi n'a été perdu. `.dev.vars`,
-`.static-src/`, `site/` et `.wrangler/` sont ignorés par Git.
+Branches et protections : la branche `freebuff/migration-preparation` était déjà dédiée et
+propre au début de la phase 2 ; aucun changement de branche n'a été nécessaire. Aucun
+fichier non suivi n'a été perdu. `.dev.vars`, `.static-src/`, `site/` et `.wrangler/` sont
+ignorés par Git.
+
+Prototype : les **23 fichiers de `c85503b` sont tous présents**. Seize ont été modifiés
+dans les phases antérieures pour la sécurité, l'API, l'admin, les tests et la documentation,
+sept sont inchangés (six fichiers `poc/architecture-a` et `docs/phase4-prototype-architecture-a.md`).
+Cinq fichiers ont été ajoutés dans `poc/architecture-a`. La sauvegarde intégrale reste
+consultable dans `c85503b`. Aucun fichier du site de production (`app/`, `components/`,
+`lib/`, `data/`, `public/`, configuration Next) n'a été modifié pendant la phase 2.
 
 ## B. Travail réalisé
 
@@ -43,7 +54,14 @@ Branches et protections : aucun fichier non suivi n'a été perdu. `.dev.vars`,
   `Permissions-Policy`, et pour `/admin/*` : noindex, no-store, `X-Frame-Options: DENY`.
 - Redirections 301 conservées (3), proxy `/api/*` optionnel via `POC_API_PROXY_ORIGIN`.
 - Nouveau script `audit-static.mjs` : volumes, SEO, canonical, JSON-LD, sitemap,
-  images, liens internes, doublons indexables.
+  images, liens internes, doublons indexables. Phase 2 : comparaison exacte des 267 slugs
+  d'offres avec `data/seed.json`, contrôle des 18 pages obligatoires, des formulaires et
+  du `noindex` des 101 pages reverse, et égalité stricte entre les URLs du sitemap et les
+  pages indexables.
+- Phase 2 : `build-static.mjs` lit et journalise la version Next utilisée
+  (`nextVersion` dans `POC_BUILD_RESULT`). `POC_NODE_MODULES_DIR` permet un contrôle isolé
+  avec le lockfile sans toucher `node_modules`, `package.json` ou `package-lock.json`.
+  `POC_BUILD_LOG_FILE` enregistre le log Next brut, y compris en cas de succès.
 
 ### 2. Worker API et fonctionnalités publiques
 
@@ -118,6 +136,71 @@ Branches et protections : aucun fichier non suivi n'a été perdu. `.dev.vars`,
 - `poc/architecture-a/build.env.example` et `.dev.vars.example` (valeurs factices).
 - `docs/phase4-prototype-architecture-a.md` conservé comme historique.
 
+### 8. Phase 2 — correction du build statique et validation complète
+
+**Les 9 corrections demandées étaient déjà appliquées dans `1659bac`.** Elles ont été
+vérifiées fichier par fichier ; aucune modification supplémentaire de ces 9 fichiers
+n'a été nécessaire.
+
+| Fichier | Correction vérifiée |
+| --- | --- |
+| `app/offres/[slug]/page.tsx` | `generateStaticParams()` depuis `offers` de `@/data/offers` : 267 slugs réels, URLs inchangées |
+| `app/demander-ma-reverse/[slug]/page.tsx` | `generateStaticParams()` via `getPublicOffers()` + `canRequestReverse(offer)` : 101 slugs ; `notFound()` sinon |
+| `app/offres/page.tsx` | Plus de `connection()` ni de `searchParams` serveur ; données rendues au build |
+| `app/offres/OffersCatalog.tsx` | `useSearchParams()` isolé dans `OffersCatalogWithUrlSync` sous `<Suspense>` ; repli prérendu avec les 267 offres ; filtres et synchronisation URL conservés |
+| `app/page.tsx` | Import et appel `connection()` retirés |
+| `app/classement-primes-parrainage/page.tsx` | Import et appel `connection()` retirés |
+| `app/comparatif/parrainage-bancaire/page.tsx` | Import et appel `connection()` retirés |
+| `app/comprendre-prime-parrain-filleul-commission/page.tsx` | Import et appel `connection()` retirés |
+| `components/ParcoursGagner1000Detail.tsx` | Import et appel `connection()` retirés uniquement ; `/parcours-a` et `/parcours-b` générés |
+
+- Aucun appel `connection()` ne reste dans le code exécuté (seulement des commentaires
+  dans `/offres` et `OffersCatalog`).
+- **Lot `revalidate` : aucun des 10 fichiers n'a été modifié.** Next 16.3.3 et 16.5.3 ont
+  terminé le build avec le code de sortie 0, sans avertissement ni erreur d'incompatibilité
+  dans le log brut. Les routes concernées apparaissent en statique/SSG. La documentation
+  Next classe l'ISR parmi les fonctions non prises en charge par `output: "export"` ;
+  sur Pages, la revalidation reste assurée par le rebuild complet déclenché par l'admin
+  ou QStash. Conformément à la consigne, aucun mécanisme n'a été retiré sans erreur réelle.
+- **Harnais de test** : le correctif de `1659bac` est toujours en place. Les résultats
+  sont écrits dans `os.tmpdir()/parrainio-poc-tests-<uid>/` ; aucun conflit de permissions
+  `/tmp/poc-e2e.json` ne s'est reproduit. Aucune assertion ni aucun contrôle n'a été
+  modifié ou retiré en phase 2.
+- **Lockfile Next 16.3.3** : `npm ci` exécuté dans `/tmp/parrainio-next1633` à partir
+  d'une copie de `package.json` et `package-lock.json` (407 paquets, 44 s). Le build, le
+  log brut et l'audit passent ; les listes des 444 pages HTML et des 338 URLs du sitemap
+  sont strictement identiques à celles de Next 16.5.3. Seul le volume diffère : 2 575
+  fichiers / 89,67 MiB avec 16.3.3 contre 2 133 fichiers / 71,42 MiB avec 16.5.3, soit
+  442 fichiers `.txt` RSC supplémentaires. Avertissement npm non bloquant :
+  `unrs-resolver@1.12.2` (script postinstall non couvert par `allowScripts`).
+  `package.json`, `package-lock.json` et le `node_modules` du dépôt n'ont pas été modifiés.
+  Les 19 tests E2E complets n'ont pas été rejoués avec 16.3.3.
+- **Audit renforcé** : en plus des offres et pages obligatoires, l'audit vérifie
+  maintenant les compteurs exacts par groupe (`expectedGroups` : 267 offres, 101 reverse,
+  12 catégories, 32 blog, 6 comparatifs, 1 admin, 25 racine, 0 autre), les 12 slugs de
+  catégories dérivés de `lib/categoryHubs.ts`, les 6 slugs de comparatifs dérivés de
+  `app/comparatif/` et l'égalité stricte sitemap = pages indexables. Résultat : 0 écart.
+- **Test de fumée navigateur** (Playwright, Chromium 158.0.8127.88, `static-server.mjs`
+  local, sans Worker ni API) : `/offres` est hydraté. Le HTML initial contient 24 cartes
+  (les 267 offres sont dans le payload RSC et chargées par lots côté client) : « Afficher
+  plus » passe à 48 cartes / 267. La recherche `BoursoBank` affiche 1 carte et met à jour
+  l'URL en `?q=BoursoBank` ; « Réinitialiser » revient à `/offres` avec 24 cartes ; la
+  catégorie Cashback donne `?category=cashback` et 9 cartes ; le rechargement direct de
+  l'URL filtrée restaure 9 cartes et le filtre. La navigation client vers
+  `/offres/boursobank` conserve le marqueur de page, puis le retour restaure `/offres`.
+  L'ajout d'un favori écrit `parrainio:favorites` = `["boursobank"]` dans `localStorage`
+  et l'offre apparaît sur `/mes-favoris` et `/favoris`. `/parcours-a` (20 liens d'offres)
+  et `/parcours-b` (22 liens) affichent leurs H1 et contenus. Aucune erreur `pageerror`.
+  Seul 404 réseau : `GET /api/public-offers`, attendu sans proxy API local. Le 301
+  `/comment-ca-marche` → `/pourquoi-parrainio` et le 404 d'une URL inconnue sont conformes.
+
+Fichiers modifiés pendant la phase 2 (10 existants, aucun nouveau, aucune suppression) :
+`poc/architecture-a/scripts/build-static.mjs`, `poc/architecture-a/scripts/audit-static.mjs`,
+`poc/architecture-a/README.md`, `docs/migration/02-installation-locale.md`,
+`docs/migration/03-cloudflare-pages.md`, `docs/migration/09-build-statique-seo.md`,
+`docs/migration/10-tests.md`, `docs/migration/11-deploiement-futur.md`,
+`docs/migration/14-limites-gratuites.md`, `docs/rapport-final-migration-parrainio.md`.
+
 ### Fichiers créés (23 hors rapport)
 
 `docs/migration/{README,01-architecture,02-installation-locale,03-cloudflare-pages,04-worker-api,05-upstash-redis,06-qstash-alertes,07-smtp-ovh,08-secrets,09-build-statique-seo,10-tests,11-deploiement-futur,12-retour-arriere,13-diagnostic,14-limites-gratuites,15-admin-fonctionnalites,16-endpoints-api,17-securite}.md`,
@@ -142,30 +225,78 @@ Branches et protections : aucun fichier non suivi n'a été perdu. `.dev.vars`,
 
 | Vérification | Résultat | Statut |
 | --- | --- | --- |
-| Typecheck `tsc --noEmit` | OK | Testé localement |
-| Tests unitaires | **12/12** | Testé localement |
-| Tests E2E | **19/19** | Testé localement |
-| Audit statique | 0 échec critique | Testé localement |
-| Build statique | OK, **444 pages**, **2 133 fichiers**, **71,42 MiB** (74 884 268 octets) | Testé localement |
+| Typecheck `tsc --noEmit` | OK (code de sortie 0) | Testé localement |
+| Tests unitaires | **12/12** | Testé localement (Next 16.5.3) |
+| Tests E2E | **19/19**, 0 échec ; 5 messages SMTP mock, 5 appels au hook mock, 588 commandes KV, 274 clés | Testé localement (Next 16.5.3, 2 133 fichiers scannés) |
+| Audit statique renforcé | **0 échec critique, 0 problème**, inventaire exact 267/267, 101/101, 12/12 catégories, 32 blog, 6/6 comparatifs, 18/18 pages, sitemap 338/338, 0 écart de groupe | Testé localement (16.3.3 et 16.5.3) |
+| Test de fumée navigateur | OK : hydratation, recherche, catégorie, URL synchronisée, 24→48 cartes, navigation client, favoris `localStorage`, `/parcours-a`, `/parcours-b`, 0 erreur de page | Testé localement (Chromium 158.0.8127.88, site statique seul) |
+| Build statique Next 16.5.3 (node_modules local) | OK, **444 pages**, **2 133 fichiers**, **71,42 MiB** (74 884 336 octets) | Testé localement |
+| Build statique Next 16.3.3 (lockfile, dossier isolé) | OK, **444 pages**, **2 575 fichiers**, **89,67 MiB** (94 030 934 octets) ; HTML et sitemap identiques à 16.5.3 | Testé localement |
 | Bundle `wrangler deploy --dry-run` | OK, **292,57 KiB brut / 59,07 KiB gzip** (`index.js` 299 592 octets, gzip -9 60 009) | Testé localement |
-| Secrets dans `site/` | 0 secret de test dans 2 133 fichiers | Testé localement |
+| Secrets dans `site/` | 0 secret de test dans 2 133 fichiers | Testé localement (E2E) |
 | Upstash distant | `PING` = PONG, `DBSIZE` = 0 avant/après | Lecture seule |
 
 ### Détail du build
 
 - 444 pages : 267 offres, 101 reverse, 12 catégories, 32 blog, 6 comparatifs,
-  25 pages racine, 1 console admin.
+  25 pages racine (dont `404.html` et `_not-found.html`, fichier interne Next), 1 console admin.
 - `sitemap.xml` : 338 URLs = 338 pages indexables. 106 pages `noindex`.
-- 2 592 balises image, 0 sans `alt`, 0 fichier local manquant.
+- 2 592 balises image, 0 sans `alt`, 0 fichier local manquant ; 267 fichiers image.
 - 623 liens internes uniques, 0 cassé.
 - 774 blocs JSON-LD valides.
 - Titres, descriptions, H1, `og:title`, canonical : 442/442 pages publiques.
 - 0 doublon de title/description/canonical parmi les pages indexables.
-- Durée des rebuilds : 50,9 s et 67,5 s au dernier E2E ; 35,7–42,2 s lors des runs
-  précédents ; 127 s observé sur VM fortement chargée ; 174 s lors d'un build qui
-  lisait par erreur Upstash distant (corrigé).
+- Next 16.5.3 : 60 chunks JS, 1 581 KiB brut / 482 KiB gzip ; CSS 413 KiB ; plus gros
+  fichier 1 953 KiB. Next 16.3.3 : 60 chunks JS, 1 548 KiB brut / 469 KiB gzip ;
+  442 fichiers `.txt` RSC en plus (1 770 contre 1 328).
+- Durée des rebuilds au dernier E2E : 55,0 s et 45,6 s ; 37,9–67,5 s lors des runs
+  précédents ; build seul 38,7 s (16.5.3) ; 41,9–72,5 s (16.3.3) ; 127 s observé sur VM
+  fortement chargée ; 174 s lors d'un build qui lisait par erreur Upstash distant (corrigé).
 - Comparaison avec le HTML Vercel en production : **non faite** (aucune requête de
   production). La parité repose sur le même code source et sur l'audit du HTML généré.
+
+### Inventaire et comparaison des URLs
+
+- **Offres** : 267 slugs générés = 267 slugs attendus de `data/seed.json` ; 0 manquant,
+  0 inattendu, 0 doublon.
+- **Reversement** : 101 pages `/demander-ma-reverse/<slug>` ; les 101 contiennent un
+  formulaire et sont `noindex`, canonical vers `/offres/<slug>`.
+- **Catégories** : 12 pages (toutes les catégories du catalogue).
+- **Comparatifs** : 6 pages (`boursobank-vs-fortuneo`, `cashback`, `paris-sportifs`,
+  `parrainage-bancaire`, `parrainage-crypto`, `parrainage-immobilier`).
+- **Blog** : 32 articles ; **éditorial** : 25 fichiers racine dont `parcours-a`,
+  `parcours-b`, `favoris`, `mes-favoris`, `404`, `offres`, `avis-clients`,
+  `classement-primes-parrainage`, `codes-parrainage`, pages légales et comparatifs.
+- **Pages obligatoires** : 18/18 présentes.
+- **Sitemap** : 338 URLs = exactement les 338 pages indexables (canonical propre, hors
+  `noindex`) ; 0 page indexable absente, 0 URL sans fichier, 0 URL hors pages indexables,
+  0 doublon.
+-   Les listes des 444 fichiers HTML et des 338 URLs du sitemap sont **strictement
+  identiques** entre le build Next 16.3.3 et le build Next 16.5.3 (`diff` vide).
+- **Groupes** : `expectedGroups` (267 offres, 101 reverse, 12 catégories, 32 blog,
+  6 comparatifs, 1 admin, 25 racine, 0 autre) → 0 écart. Les 12 slugs de catégories
+  attendus viennent de `lib/categoryHubs.ts` ; les 6 slugs de comparatifs attendus
+  viennent des dossiers `app/comparatif/*/page.tsx` ; 0 manquant, 0 inattendu.
+- **Navigateur** : test de fumée réussi sur Chromium 158.0.8127.88 (Playwright, serveur
+  statique local). Détail en section B.8. Limite : un seul navigateur, ordinateur, sans
+  proxy API ; voir « Tests non exécutés ».
+
+### Versions exactes des outils
+
+| Outil | Version dans le dépôt / l'environnement | Version du contrôle isolé lockfile |
+| --- | --- | --- |
+| Node.js | v24.22.1 | v24.22.1 |
+| npm | 11.19.1 | 11.19.1 |
+| Next.js | **16.5.3** (`node_modules` installé hors lock) | **16.3.3** (`npm ci` depuis `package-lock.json`) |
+| React / React DOM | 19.3.1 / 19.3.1 | 19.2.8 / 19.2.8 |
+| TypeScript | 5.9.3 | 5.9.3 |
+| Wrangler | 4.177.0 | non utilisé |
+| Navigateur de test | Playwright / Chromium 158.0.8127.88 (navigateur cloud du chat) | non utilisé |
+| Système | Linux 7.0.0-38-generic | Linux 7.0.0-38-generic |
+
+`package.json` et `package-lock.json` n'ont pas été modifiés. Le contrôle isolé a
+utilisé `/tmp/parrainio-next1633` (copie de `package.json` et `package-lock.json`,
+`npm ci`, 407 paquets), supprimé après le contrôle.
 
 ### Échecs rencontrés et corrections
 
@@ -192,8 +323,30 @@ Branches et protections : aucun fichier non suivi n'a été perdu. `.dev.vars`,
 - Aucun schedule QStash réel, aucune vérification de retry/DLQ réelle.
 - Aucune écriture Upstash distante (interdit).
 - Aucun e-mail OVH réel, aucun test TLS 465 / SPF / DKIM / DMARC réel.
-- Aucun test navigateur, mobile ou responsive (pas d'outil de navigation lancé).
-- `npm ci` avec le lockfile Next 16.3.3 non rejoué : les builds ont utilisé Next 16.5.3.
+- Aucun test responsive mobile/ordinateur, tactile, ni sur un autre navigateur : le test
+  de fumée navigateur est limité à Chromium 158.0.8127.88 sur ordinateur, sans capture
+  visuelle ni comparaison pixel par pixel.
+- Le test navigateur utilise le site statique seul, sans Worker ni proxy API :
+  `GET /api/public-offers` renvoie 404 localement (attendu), et les formulaires réels
+  derrière le proxy Pages ne sont pas exercés dans le navigateur.
+- Les 19 tests E2E complets n'ont pas été rejoués avec Next 16.3.3 : seuls le build,
+  l'audit et l'inventaire des URLs ont été exécutés avec la version du lockfile.
+- `npm ci` avec le lockfile dans le dépôt : non exécuté pour ne pas remplacer les
+  `node_modules` 16.5.3 de l'environnement ; le contrôle a été fait dans un dossier isolé.
+
+### Régressions et problèmes résiduels
+
+- **Aucune régression détectée** : 444 pages et 338 URLs de sitemap identiques entre les
+  deux versions, 0 problème d'audit, 12/12 unitaires, 19/19 E2E, typecheck OK.
+- Seule différence mesurée : +442 fichiers `.txt` et +18,25 MiB avec Next 16.3.3
+  (2 575 fichiers / 89,67 MiB), sans effet sur le HTML, le sitemap ou les tests.
+  Les limites Pages Free restent respectées (2 575 < 20 000 fichiers ; plus gros fichier
+  1 953 KiB < 25 MiB).
+- Avertissement npm isolé `unrs-resolver@1.12.2` non bloquant, sans effet sur le build.
+- Test de fumée navigateur réussi sur ordinateur (Chromium) ; responsive mobile et
+  autres navigateurs non vérifiés. Le 404 `/api/public-offers` est normal sans proxy.
+- Risques déjà connus inchangés : CPU Cloudflare 10 ms non démontré, services réels non
+  testés, pas de MFA/CSP stricte.
 
 ## D. Sécurité
 
@@ -250,8 +403,9 @@ CPU réel, WAF/rate limit complémentaire.
 
 | Élément | Mesure |
 | --- | --- |
-| Site statique | 2 133 fichiers, 71,42 MiB, plus gros fichier 1,95 MiB |
-| Chunks JS | 60 fichiers, 1 581 KiB brut, 482 KiB gzip cumulé |
+| Site statique Next 16.5.3 | 2 133 fichiers, 71,42 MiB, plus gros fichier 1 953 KiB |
+| Site statique Next 16.3.3 (lockfile) | 2 575 fichiers, 89,67 MiB, plus gros fichier 1 953 KiB |
+| Chunks JS | 16.5.3 : 60 fichiers, 1 581 KiB brut, 482 KiB gzip cumulé ; 16.3.3 : 1 548 / 469 |
 | CSS | 413 KiB brut |
 | Pages lourdes | classement 755 Ko, offres 693 Ko, accueil 650 Ko (HTML) |
 | Worker | 292,57 KiB brut, 59,07 KiB gzip (`--dry-run`) |
@@ -284,6 +438,10 @@ respect des 10 ms CPU Cloudflare.**
 - **Compatibilité non démontrée** : toutes les routes dynamiques tant que la mesure
   Cloudflare réelle n'est pas faite.
 
+Le surcoût de Next 16.3.3 (+442 fichiers `.txt`, +18,25 MiB) reste sous les limites
+Pages Free (20 000 fichiers, 25 MiB par fichier) : 2 575 fichiers, 89,67 MiB au total.
+Aucun impact mesuré sur le nombre de pages, le HTML ou le sitemap.
+
 Solutions proposées : JSON d'offres publiques généré au build et servi par Pages ;
 export admin différé/paginé ; 36 lots de 7–8 offres (schedule toutes les 5 min) ;
 réduire les gros JSON ; mesurer le login réel avant optimisation ; service e-mail HTTP
@@ -312,8 +470,12 @@ Rien n'empêche la validation locale : le code, les tests et la documentation so
 La mise en production n'est **pas** automatique et reste bloquée par les validations
 humaines suivantes :
 
-1. **Version Next** : `package-lock.json` verrouille 16.3.3 ; les builds ont utilisé
-   16.5.3. Lancer `npm ci` dans un environnement propre et revalider build + E2E.
+1. **Version Next** : `package-lock.json` verrouille 16.3.3 ; les `node_modules` locaux
+   contiennent 16.5.3. Le build et l'audit passent avec les deux versions, avec des URLs
+   identiques ; les 19 tests E2E complets n'ont été joués qu'avec 16.5.3. Avant Pages,
+   lancer `npm ci`, confirmer Next 16.3.3, puis relancer build + audit + E2E (attendre
+   444 pages, 2 575 fichiers, 89,67 MiB). Ne pas modifier `package.json` ni le lockfile
+   sans décision humaine.
 2. **CPU Cloudflare réel** : non mesuré. Si > 10 ms, appliquer les optimisations avant
    toute bascule.
 3. **Identifiants et secrets réels** : mot de passe admin, secrets HMAC, clés QStash,
@@ -338,8 +500,10 @@ humaines suivantes :
 Détail complet : [migration/11-deploiement-futur.md](migration/11-deploiement-futur.md).
 
 1. **Préflight local** — terminal : `git status`, `npm ci`, `npm ls next`, relancer
-   unitaires + E2E + audit + `wrangler deploy --dry-run`. Vérifier : 12/12, 19/19,
-   0 échec critique, 444 pages.
+   unitaires + E2E + audit + `wrangler deploy --dry-run`. Vérifier : Next 16.3.3,
+   12/12, 19/19, 0 échec critique, 444 pages, 267/267 offres, 338/338 URLs du sitemap,
+   18/18 pages obligatoires, 101/101 pages reverse avec formulaire et `noindex`, et
+   2 575 fichiers / 89,67 MiB (ou 2 133 / 71,42 MiB avec Next 16.5.3).
 2. **Upstash** — console Upstash → base cible → REST API : copier URL et jeton dans
    les secrets. Décider de l'import des 3 clés JSON. Vérifier `GET admin:offer-overrides`.
 3. **Worker** — Cloudflare → Workers & Pages → Create Worker, ou
@@ -372,6 +536,9 @@ Détail complet : [migration/11-deploiement-futur.md](migration/11-deploiement-f
 ## Rappel des statuts
 
 - **Préparé** : code, scripts, configuration, documentation.
-- **Testé localement** : build, SEO statique, unitaires, E2E, mocks Redis/SMTP/Deploy Hook.
-- **Non vérifié en production** : Cloudflare réel, CPU 10 ms, QStash réel, Upstash
-  distant en écriture, SMTP OVH réel, DNS, navigateur/mobile.
+- **Testé localement** : build et audit statique avec Next 16.3.3 (lockfile) et 16.5.3 ;
+  unitaires 12/12 ; E2E 19/19 avec 16.5.3 ; test de fumée navigateur Chromium (site
+  statique seul) ; mocks Redis/SMTP/Deploy Hook ; typecheck et bundle Worker.
+- **Non vérifié** : E2E complets avec Next 16.3.3, responsive mobile et autres navigateurs,
+  formulaires via le proxy API, Cloudflare réel, CPU 10 ms, QStash réel, Upstash distant
+  en écriture, SMTP OVH réel, DNS.

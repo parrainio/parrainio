@@ -26,6 +26,17 @@ const POC = path.resolve(here, "..");
 const ROOT = path.resolve(POC, "../..");
 const SRC = path.join(POC, ".static-src");
 const OUT = path.join(POC, "site");
+// Par défaut : node_modules du dépôt. POC_NODE_MODULES_DIR permet un contrôle
+// isolé avec une autre version de Next (ex. celle du lockfile) sans toucher
+// package.json, package-lock.json ni node_modules.
+const NODE_MODULES_DIR = process.env.POC_NODE_MODULES_DIR
+  ? path.resolve(process.env.POC_NODE_MODULES_DIR)
+  : path.join(ROOT, "node_modules");
+const NEXT_PKG = path.join(NODE_MODULES_DIR, "next/package.json");
+if (!fs.existsSync(NEXT_PKG)) {
+  throw new Error(`Next introuvable dans ${NODE_MODULES_DIR} (POC_NODE_MODULES_DIR).`);
+}
+const NEXT_VERSION = JSON.parse(fs.readFileSync(NEXT_PKG, "utf8")).version;
 const LOCAL_KV_URL = "http://127.0.0.1:4011";
   // Priorité au mode explicite : ALERTS_KV_REST_API_URL (ou
   // POC_BUILD_USE_REMOTE_KV=1 + UPSTASH_REDIS_REST_*). Sans cela, le build
@@ -92,7 +103,7 @@ try {
     const source = path.join(ROOT, file);
     if (fs.existsSync(source)) fs.copyFileSync(source, path.join(SRC, file));
   }
-  fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(SRC, "node_modules"), "dir");
+  fs.symlinkSync(NODE_MODULES_DIR, path.join(SRC, "node_modules"), "dir");
 
   // Hors périmètre du site public statique (les endpoints vivent dans le Worker).
   fs.rmSync(path.join(SRC, "app/admin"), { recursive: true, force: true });
@@ -144,7 +155,8 @@ try {
   );
 
   const buildStarted = Date.now();
-  const result = spawnSync(path.join(ROOT, "node_modules/.bin/next"), ["build", "--webpack"], {
+  log(`Next.js ${NEXT_VERSION} (${NODE_MODULES_DIR})`);
+  const result = spawnSync(path.join(NODE_MODULES_DIR, ".bin/next"), ["build", "--webpack"], {
     cwd: SRC,
     env: {
       ...process.env,
@@ -157,6 +169,12 @@ try {
     maxBuffer: 64 * 1024 * 1024,
   });
   const buildMs = Date.now() - buildStarted;
+  if (process.env.POC_BUILD_LOG_FILE) {
+    fs.writeFileSync(
+      path.resolve(process.env.POC_BUILD_LOG_FILE),
+      `Next ${NEXT_VERSION} (exit ${result.status})\n--- stdout ---\n${result.stdout ?? ""}\n--- stderr ---\n${result.stderr ?? ""}\n`,
+    );
+  }
   if (result.status !== 0) {
     console.error((result.stdout ?? "").slice(-3000));
     console.error((result.stderr ?? "").slice(-3000));
@@ -217,6 +235,7 @@ try {
     if (fs.statSync(full).isFile()) { totalFiles += 1; totalBytes += fs.statSync(full).size; }
   }
   const report = {
+    nextVersion: NEXT_VERSION,
     buildMs,
     totalMs: Date.now() - startedAt,
     htmlPages: htmlFiles.length,
@@ -231,7 +250,7 @@ try {
     kvMode: IS_LOCAL_KV ? "local-mock" : "upstash-rest-readonly",
     out: path.relative(ROOT, OUT),
   };
-  log(`build export ${buildMs} ms, ${report.htmlPages} pages HTML, ${report.totalMb} Mo, ${report.totalFiles} fichiers`);
+  log(`build export Next ${NEXT_VERSION} : ${buildMs} ms, ${report.htmlPages} pages HTML, ${report.totalMb} Mo, ${report.totalFiles} fichiers`);
   console.log(`POC_BUILD_RESULT=${JSON.stringify(report)}`);
 } finally {
   if (kvChild) kvChild.kill("SIGKILL");

@@ -22,8 +22,8 @@ Aucun e-mail réel n'a été envoyé. Aucune donnée distante n'a été écrite.
 | `src/kv.ts` | Client REST Upstash minimal (commandes, pipeline, verrou, rate limit) |
 | `src/env.ts` | Types des variables et secrets du Worker |
 | `admin/index.html` | Console admin statique : cookie HttpOnly, CSRF, offres, campagne, avis, export |
-| `scripts/build-static.mjs` | Export statique isolé Next (`output: "export"`) vers `site/` |
-| `scripts/audit-static.mjs` | Audit SEO, liens, images, sitemap, volumes (`audit-static.json`) |
+| `scripts/build-static.mjs` | Export statique isolé Next (`output: "export"`) vers `site/` ; version Next tracée dans le rapport |
+| `scripts/audit-static.mjs` | Audit SEO, liens, images, sitemap, volumes et inventaire exact des URLs (`audit-static.json`) |
 | `scripts/test-e2e.mjs` | 19 contrôles de bout en bout, mocks uniquement |
 | `scripts/test-unit.mjs` | 12 tests unitaires (`node:test`) |
 | `scripts/measure-cpu.mjs` | Mesure CPU locale via profileur V8 (non représentative de Cloudflare) |
@@ -38,7 +38,7 @@ Aucun e-mail réel n'a été envoyé. Aucune donnée distante n'a été écrite.
 ## Commandes locales
 
 ```bash
-# Dépendances (le lockfile est la référence ; voir la limite Next 16.3.3/16.5.3 dans le rapport)
+# Dépendances (lockfile : Next 16.3.3 ; node_modules local : 16.5.3 ; voir le rapport)
 npm ci
 
 # Tests unitaires (tokens, QStash, SMTP pur, Redis via mock)
@@ -48,7 +48,13 @@ node --experimental-strip-types --no-warnings \
 # Build statique local (mock KV local, lecture seule)
 node poc/architecture-a/scripts/build-static.mjs
 
-# Audit du site statique
+# Capture facultative du log Next brut et version utilisée dans le rapport
+POC_BUILD_LOG_FILE=/tmp/next-build.log node poc/architecture-a/scripts/build-static.mjs
+
+# Contrôle isolé avec le lockfile Next 16.3.3, sans toucher package.json/lock/node_modules
+POC_NODE_MODULES_DIR=/tmp/parrainio-next1633/node_modules node poc/architecture-a/scripts/build-static.mjs
+
+# Audit du site statique (SEO, liens, images, inventaire exact des URLs)
 node poc/architecture-a/scripts/audit-static.mjs
 
 # Mesure CPU locale + livraison statique
@@ -67,11 +73,28 @@ Les résultats de tests sont écrits dans `os.tmpdir()/parrainio-poc-tests-<uid>
 
 ## Résultats locaux vérifiés
 
-- Build : 444 pages HTML (267 offres, 101 reverse, 12 catégories, 32 blog, 6 comparatifs,
-  25 pages racine, 1 console admin), 2 133 fichiers, 71,42 MiB.
+- Build avec Next 16.5.3 (node_modules local) : 444 pages HTML (267 offres, 101 reverse,
+  12 catégories, 32 blog, 6 comparatifs, 25 pages racine, 1 console admin),
+  2 133 fichiers, 71,42 MiB.
+- Build avec Next 16.3.3 (lockfile, dossier isolé) : mêmes 444 pages et mêmes URLs,
+  2 575 fichiers, 89,67 MiB (442 fichiers `.txt` RSC en plus).
 - SEO : 338 pages indexables = 338 URLs du sitemap, 0 doublon indexable, 2 592 images
   avec `alt`, 623 liens internes sans cassé, 774 blocs JSON-LD valides.
+- Inventaire exact : 267/267 offres attendues, 0 offre inattendue, 101 pages reverse
+  avec formulaire et `noindex`, 12/12 catégories, 32 articles blog, 6/6 comparatifs,
+  25 pages racine, 1 admin, 18/18 pages obligatoires, 0 URL sitemap hors pages
+  indexables, 0 page indexable absente du sitemap. Catégories et comparatifs attendus
+  sont dérivés de `lib/categoryHubs.ts` et `app/comparatif/`.
 - Tests : 12/12 unitaires, 19/19 end-to-end, audit statique sans échec critique.
+- Navigateur (Playwright, Chromium 158.0.8127.88, serveur statique local) : `/offres`
+  hydraté ; 24 → 48 cartes avec « Afficher plus » ; recherche `BoursoBank` →
+  `?q=BoursoBank` (1 carte) ; catégorie Cashback → `?category=cashback` (9 cartes) ;
+  rechargement direct de l'URL filtrée ; navigation client vers `/offres/boursobank`
+  puis retour ; favori `localStorage` affiché sur `/mes-favoris` et `/favoris` ;
+  `/parcours-a` et `/parcours-b` ; 0 erreur de page. Seul 404 attendu :
+  `/api/public-offers`, faute de proxy API local.
+- Les 10 fichiers déclarant `revalidate` n'ont pas été modifiés : aucun avertissement
+  ni erreur d'export statique n'a été émis par Next 16.3.3 ou 16.5.3.
 - Sécurité admin : cookie `HttpOnly` + `SameSite` + `Secure` derrière HTTPS, CSRF
   obligatoire pour les mutations cookie, CORS exact sur `ADMIN_ORIGIN`, rate limit
   distribué Upstash avec repli mémoire.
@@ -88,3 +111,6 @@ Les résultats de tests sont écrits dans `os.tmpdir()/parrainio-poc-tests-<uid>
   déclenchent trop de rebuilds. Aucun regroupement automatique n'est implémenté.
 - Le retry QStash qui arrive après 08:59 UTC est refusé (`outside-window`) sans rattrapage.
 - L'upload de logo dans l'admin n'est pas porté : les logos restent des fichiers du dépôt.
+- Le test navigateur est un test de fumée sur ordinateur (Chromium) ; le responsive
+  mobile, le tactile et les autres navigateurs ne sont pas vérifiés. Sans
+  `POC_API_PROXY_ORIGIN`, `/api/public-offers` renvoie 404 en local.
