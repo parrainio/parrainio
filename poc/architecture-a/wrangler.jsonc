@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // PoC Architecture A — Worker API (admin, e-mail, alertes, crons).
+  // Aucune ressource payante : pas de KV Workers, pas de DO, pas de queue.
+  // La donnée vit dans Upstash Redis (REST) et la config dans les secrets.
+  // Déploiement de test uniquement : `npx wrangler deploy -c poc/architecture-a/wrangler.jsonc`
+  // (crée une adresse workers.dev de test ; aucun cron Cloudflare déclaré).
+  "name": "parrainio-api-poc",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "PARRAINIO_CONTACT_EMAIL": "parrainage@parrainio.fr",
+    "SITE_URL": "https://www.parrainio.fr"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}

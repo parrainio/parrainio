@@ -1,0 +1,215 @@
+/**
+ * Construit le site public statique « Cloudflare Pages » du prototype
+ * Architecture A — sans modifier les fichiers existants du dépôt.
+ *
+ * Méthode : copie de travail isolée dans poc/architecture-a/.static-src
+ * (app, components, lib, data, public + node_modules en lien symbolique),
+ * retrait des routes dynamiques (admin, api) et du middleware, ajout d'une
+ * configuration `output: "export"` minimale, puis `next build --webpack`.
+ * Le dossier `out/` est copié dans poc/architecture-a/site/ avec :
+ *   - admin/index.html (console admin statique du prototype)
+ *   - _redirects (les 3 redirections permanentes de next.config.ts)
+ *   - l'en-tête noindex pour /admin/*
+ *
+ * Les overrides d'offres lus au build viennent du KV pointé par
+ * ALERTS_KV_REST_API_URL (mock local 4011 par défaut, démarré si besoin).
+ * Un build correspond à un « rebuild » Cloudflare Pages (l'admin appelle le
+ * Deploy Hook → même build). La durée mesurée est celle du build local.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const POC = path.resolve(here, "..");
+const ROOT = path.resolve(POC, "../..");
+const SRC = path.join(POC, ".static-src");
+const OUT = path.join(POC, "site");
+const KV_URL = process.env.ALERTS_KV_REST_API_URL || "http://127.0.0.1:4011";
+const KV_TOKEN = process.env.ALERTS_KV_REST_API_TOKEN || "poc-test-kv-token";
+const startedAt = Date.now();
+
+function log(message) {
+  console.log(`[build-static] ${message}`);
+}
+
+async function kvReachable() {
+  try {
+    const response = await fetch(`${KV_URL}/dump`);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureKv() {
+  if (await kvReachable()) return null;
+  log(`démarrage du mock KV local sur ${KV_URL}`);
+  const child = spawn(process.execPath, [path.join(here, "mock-kv.mjs")], {
+    cwd: ROOT,
+    env: { ...process.env, MOCK_KV_PORT: new URL(KV_URL).port || "4011" },
+    stdio: "ignore",
+  });
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    if (await kvReachable()) return child;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  child.kill("SIGKILL");
+  throw new Error("mock KV indisponible");
+}
+
+function copyDir(from, to) {
+  fs.cpSync(from, to, { recursive: true });
+}
+
+const kvChild = await ensureKv();
+try {
+  fs.rmSync(SRC, { recursive: true, force: true });
+  fs.mkdirSync(SRC, { recursive: true });
+  for (const dir of ["app", "components", "lib", "data", "public"]) {
+    copyDir(path.join(ROOT, dir), path.join(SRC, dir));
+  }
+  for (const file of ["tsconfig.json", "package.json", "postcss.config.mjs", "next-env.d.ts"]) {
+    const source = path.join(ROOT, file);
+    if (fs.existsSync(source)) fs.copyFileSync(source, path.join(SRC, file));
+  }
+  fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(SRC, "node_modules"), "dir");
+
+  // Hors périmètre du site public statique (les endpoints vivent dans le Worker).
+  fs.rmSync(path.join(SRC, "app/admin"), { recursive: true, force: true });
+  fs.rmSync(path.join(SRC, "app/api"), { recursive: true, force: true });
+
+  // Pages 100 % navigateur (/favoris, /mes-favoris) : conservées en HTML statique.
+  // Leur contenu vient de localStorage côté client ; seul le marqueur de rendu
+  // dynamique (incompatible `output: export`) est retiré de la copie de build.
+  for (const route of ["app/mes-favoris/page.tsx", "app/favoris/page.tsx"]) {
+    const file = path.join(SRC, route);
+    if (fs.existsSync(file)) {
+      const source = fs.readFileSync(file, "utf8");
+      const patched = source.replace(/^export const dynamic = "force-dynamic";\r?\n/m, "");
+      if (patched !== source) fs.writeFileSync(file, patched);
+    }
+  }
+
+  // `output: export` exige dynamicParams = false : tous les slugs sont déjà
+  // énumérés par generateStaticParams (267 offres, blog, reverse, catégories).
+  const walkApp = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkApp(full);
+      else if (/\.(tsx?|mjs)$/.test(entry.name)) {
+        const source = fs.readFileSync(full, "utf8");
+        if (source.includes("dynamicParams = true")) {
+          fs.writeFileSync(full, source.replace(/export const dynamicParams = true/g, "export const dynamicParams = false"));
+        }
+      }
+    }
+  };
+  walkApp(path.join(SRC, "app"));
+
+  // Routes métadonnées : `output: export` exige force-static (les fichiers
+  // sources du dépôt ne sont pas modifiés, seul l'exemplaire de build l'est).
+  for (const route of ["app/robots.ts", "app/sitemap.ts"]) {
+    const file = path.join(SRC, route);
+    if (fs.existsSync(file)) {
+      const source = fs.readFileSync(file, "utf8");
+      if (!source.includes("force-static")) {
+        fs.writeFileSync(file, `export const dynamic = "force-static";\n${source}`);
+      }
+    }
+  }
+
+  fs.writeFileSync(
+    path.join(SRC, "next.config.ts"),
+    `import type { NextConfig } from "next";\n\nconst nextConfig: NextConfig = {\n  output: "export",\n  images: { unoptimized: true },\n  trailingSlash: false,\n};\n\nexport default nextConfig;\n`,
+  );
+
+  const buildStarted = Date.now();
+  const result = spawnSync(path.join(ROOT, "node_modules/.bin/next"), ["build", "--webpack"], {
+    cwd: SRC,
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      NEXT_TELEMETRY_DISABLED: "1",
+      ALERTS_KV_REST_API_URL: KV_URL,
+      ALERTS_KV_REST_API_TOKEN: KV_TOKEN,
+    },
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const buildMs = Date.now() - buildStarted;
+  if (result.status !== 0) {
+    console.error((result.stdout ?? "").slice(-3000));
+    console.error((result.stderr ?? "").slice(-3000));
+    throw new Error(`next build (export) échoué (code ${result.status})`);
+  }
+  const outDir = path.join(SRC, "out");
+  if (!fs.existsSync(outDir)) throw new Error("dossier out/ absent après next build");
+
+  fs.rmSync(OUT, { recursive: true, force: true });
+  copyDir(outDir, OUT);
+
+  // Console admin statique (SPA autonome, servie par Pages sous /admin/).
+  const adminSource = path.join(POC, "admin/index.html");
+  if (fs.existsSync(adminSource)) {
+    fs.mkdirSync(path.join(OUT, "admin"), { recursive: true });
+    fs.copyFileSync(adminSource, path.join(OUT, "admin/index.html"));
+  }
+
+  // Redirections permanentes de l'application d'origine (next.config.ts).
+  const redirects = [
+    "/comment-ca-marche /pourquoi-parrainio 301",
+    "/nos-avantages /pourquoi-parrainio 301",
+    "/barometre-parrainage /chiffres-parrainio-2026 301",
+  ];
+  // Optionnel : proxy Pages /api/* → Worker (les formulaires statiques et les favoris
+  // appellent des chemins relatifs /api/...). Renseigner POC_API_PROXY_ORIGIN au build
+  // (ex. https://parrainio-api-poc.<sous-domaine>.workers.dev), sans slash final.
+  const proxyOrigin = (process.env.POC_API_PROXY_ORIGIN || "").trim().replace(/\/+$/, "");
+  if (proxyOrigin) redirects.push(`/api/* ${proxyOrigin}/api/:splat 200`);
+  fs.writeFileSync(path.join(OUT, "_redirects"), `${redirects.join("\n")}\n`);
+
+  // En-têtes : on conserve public/_headers s'il existe et on ajoute /admin/*.
+  const headersPath = path.join(OUT, "_headers");
+  let headers = fs.existsSync(headersPath) ? fs.readFileSync(headersPath, "utf8").trimEnd() : "";
+  if (!/^\/admin\/\*/m.test(headers)) {
+    headers += `${headers ? "\n\n" : ""}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n`;
+  }
+  fs.writeFileSync(headersPath, headers.endsWith("\n") ? headers : `${headers}\n`);
+
+  const htmlFiles = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".html")) htmlFiles.push(full);
+    }
+  };
+  walk(OUT);
+  const sizes = htmlFiles.map((file) => fs.statSync(file).size);
+  let totalFiles = 0;
+  let totalBytes = 0;
+  for (const rel of fs.readdirSync(OUT, { recursive: true })) {
+    const full = path.join(OUT, String(rel));
+    if (fs.statSync(full).isFile()) { totalFiles += 1; totalBytes += fs.statSync(full).size; }
+  }
+  const report = {
+    buildMs,
+    totalMs: Date.now() - startedAt,
+    htmlPages: htmlFiles.length,
+    averageHtmlKb: Math.round(sizes.reduce((sum, size) => sum + size, 0) / Math.max(1, sizes.length) / 1024),
+    maxHtmlKb: Math.round(Math.max(...sizes) / 1024),
+    totalFiles,
+    totalMb: Math.round((totalBytes / 1048576) * 10) / 10,
+    hasSitemap: fs.existsSync(path.join(OUT, "sitemap.xml")),
+    hasRobots: fs.existsSync(path.join(OUT, "robots.txt")),
+    hasBoursobank: fs.existsSync(path.join(OUT, "offres/boursobank.html")),
+    apiProxy: Boolean(proxyOrigin),
+    out: path.relative(ROOT, OUT),
+  };
+  log(`build export ${buildMs} ms, ${report.htmlPages} pages HTML, ${report.totalMb} Mo, ${report.totalFiles} fichiers`);
+  console.log(`POC_BUILD_RESULT=${JSON.stringify(report)}`);
+} finally {
+  if (kvChild) kvChild.kill("SIGKILL");
+}

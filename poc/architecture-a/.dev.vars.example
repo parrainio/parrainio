@@ -1,0 +1,15 @@
+# Valeurs de TEST uniquement (mocks locaux, aucun secret réel).
+ALERTS_KV_REST_API_URL=http://127.0.0.1:4011
+ALERTS_KV_REST_API_TOKEN=poc-test-kv-token
+PARRAINIO_ADMIN_PASSWORD=PocAdmin2026!
+PARRAINIO_ADMIN_SESSION_SECRET=poc-local-admin-session-secret-0123456789abcdef
+ALERTS_SIGNING_SECRET=poc-local-signing-secret-0123456789abcdef
+CRON_SECRET=poc-local-cron-secret-0123456789
+QSTASH_CURRENT_SIGNING_KEY=poc-local-qstash-signing-key-0123456789
+SMTP_HOST=127.0.0.1
+SMTP_PORT=2527
+SMTP_USER=test@example.test
+SMTP_PASSWORD=poc-test-password
+API_PUBLIC_URL=http://127.0.0.1:8789
+ADMIN_ORIGIN=http://127.0.0.1:8790
+PAGES_DEPLOY_HOOK_URL=http://127.0.0.1:8791/hook

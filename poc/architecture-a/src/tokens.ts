@@ -1,0 +1,135 @@
+/**
+ * Jetons signés HMAC-SHA256 via Web Crypto (natif Workers, zéro dépendance).
+ *
+ * Deux formats, compatibles avec les jetons déjà émis par la production :
+ *  - alerte : base64url(JSON {e: hashEmail, s: slug}) + "." + HMAC
+ *    (identique à lib/alertTokens.ts : mêmes liens de confirmation /
+ *    désabonnement déjà envoyés aux abonnés) ;
+ *  - admin : base64url(JSON {exp}) + "." + HMAC (jeton Bearer stateless,
+ *    stocké en sessionStorage par l'admin SPA ; pas de cookie tiers).
+ */
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 1) binary += String.fromCharCode(bytes[index]);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string): Uint8Array | null {
+  try {
+    const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (value.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+async function hmacKey(secret: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+    "verify",
+  ]);
+}
+
+async function hmac(secret: string, data: string): Promise<Uint8Array> {
+  const key = await hmacKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(data));
+  return new Uint8Array(signature);
+}
+
+/** Comparaison en temps constant (longueurs égales). */
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index += 1) diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  return diff === 0;
+}
+
+async function signPayload(secret: string, payload: unknown): Promise<string> {
+  const body = toBase64Url(encoder.encode(JSON.stringify(payload)));
+  const signature = toBase64Url(await hmac(secret, body));
+  return `${body}.${signature}`;
+}
+
+async function verifyPayload<T>(secret: string, token: string): Promise<T | null> {
+  if (!secret) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const [body, signature] = parts;
+  const expected = toBase64Url(await hmac(secret, body));
+  if (!safeEqual(signature, expected)) return null;
+  const bytes = fromBase64Url(body);
+  if (!bytes) return null;
+  try {
+    return JSON.parse(decoder.decode(bytes)) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function hashEmail(email: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(email.trim().toLowerCase()));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export type AlertTokenPayload = { e: string; s: string };
+
+export function signAlertToken(secret: string, payload: AlertTokenPayload): Promise<string> {
+  return signPayload(secret, payload);
+}
+
+export function verifyAlertToken(secret: string, token: string): Promise<AlertTokenPayload | null> {
+  return verifyPayload<AlertTokenPayload>(secret, token);
+}
+
+export type AdminTokenPayload = { exp: number };
+
+/** Jeton admin valable 8 h (comme le cookie historique). */
+export async function signAdminToken(secret: string, ttlSeconds = 8 * 3600): Promise<{ token: string; expiresAt: number }> {
+  const expiresAt = Date.now() + ttlSeconds * 1000;
+  const token = await signPayload(secret, { exp: expiresAt });
+  return { token, expiresAt };
+}
+
+export async function verifyAdminToken(secret: string, token: string): Promise<boolean> {
+  const payload = await verifyPayload<AdminTokenPayload>(secret, token);
+  return Boolean(payload && typeof payload.exp === "number" && payload.exp > Date.now());
+}
+
+/** Vérifie une signature QStash (JWT HS256) : en-tête `Upstash-Signature`. */
+export async function verifyQStashSignature(
+  token: string,
+  signingKey: string,
+  body: string,
+  url: string,
+): Promise<boolean> {
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  const [header, payload, signature] = parts;
+  const expected = toBase64Url(await hmac(signingKey, `${header}.${payload}`));
+  if (!safeEqual(signature, expected)) return false;
+  const decoded = fromBase64Url(payload);
+  if (!decoded) return false;
+  try {
+    const claims = JSON.parse(decoder.decode(decoded)) as { iss?: string; sub?: string; exp?: number; nbf?: number; body?: string };
+    const now = Math.floor(Date.now() / 1000);
+    if (claims.iss !== "Upstash") return false;
+    if (typeof claims.exp !== "number" || claims.exp < now - 5) return false;
+    if (typeof claims.nbf === "number" && claims.nbf > now + 5) return false;
+    // La signature lie la requête à sa destination exacte (URL + query) et à son corps.
+    if (claims.sub !== url) return false;
+    if (typeof claims.body !== "string") return false;
+    const expectedBody = claims.body.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const actualBody = toBase64Url(encoder.encode(body));
+    if (expectedBody !== actualBody) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}

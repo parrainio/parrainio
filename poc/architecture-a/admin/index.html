@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Parrainio — Console admin (PoC Architecture A)</title>
+<style>
+  :root { --bg:#f8f7f1; --card:#fffdfa; --ink:#173d35; --accent:#075846; --line:#e4e0d5; --warn:#b3410f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial,Helvetica,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--accent); color:#fff; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:1.05rem; }
+  main { max-width:1180px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:18px; }
+  h2 { margin:0 0 12px; font-size:1rem; color:var(--accent); }
+  input, textarea, select, button { font:inherit; }
+  input, textarea, select { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  textarea { min-height:110px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 14px; cursor:pointer; }
+  button.secondary { background:#e9efe9; color:var(--accent); }
+  button.small { padding:4px 9px; font-size:.82rem; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; margin-bottom:12px; }
+  .item { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; cursor:pointer; }
+  .item:hover { border-color:var(--accent); }
+  .muted { color:#63706a; font-size:.85rem; }
+  .status { margin-top:10px; padding:8px 10px; border-radius:8px; background:#eef5ef; white-space:pre-wrap; font-size:.9rem; }
+  .status.err { background:#fbece4; color:var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .hidden { display:none; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.78rem; background:#e9efe9; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Parrainio — Console admin (PoC)</h1>
+  <div id="headerActions" class="hidden">
+    <button class="secondary small" id="logoutBtn">Se déconnecter</button>
+  </div>
+</header>
+<main>
+  <section id="loginSection">
+    <h2>Connexion administrateur</h2>
+    <p class="muted">Le mot de passe est vérifié par le Worker API (jamais stocké côté navigateur). Le jeton reçu reste en <code>sessionStorage</code>.</p>
+    <div class="row">
+      <div><label for="apiBase">URL de l'API (Worker)</label><input id="apiBase" value=""></div>
+      <div><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password"></div>
+      <div style="display:flex;align-items:flex-end"><button id="loginBtn">Se connecter</button></div>
+    </div>
+    <div id="loginStatus" class="status hidden"></div>
+  </section>
+
+  <div id="console" class="hidden">
+    <section>
+      <h2>Offres (267)</h2>
+      <div class="row">
+        <div><label for="offerSearch">Rechercher une offre</label><input id="offerSearch" placeholder="slug, nom, catégorie…"></div>
+        <div style="display:flex;align-items:flex-end;gap:8px"><button class="secondary" id="publishBtn">Déclencher un rebuild Pages</button></div>
+      </div>
+      <div id="offersGrid" class="grid"></div>
+      <div id="publishStatus" class="status hidden"></div>
+    </section>
+
+    <section id="editorSection">
+      <h2 id="editorTitle">Modifier une offre</h2>
+      <p class="muted">« Enregistrer et publier » écrit l'override dans Upstash puis appelle le Deploy Hook Cloudflare Pages (rebuild).</p>
+      <div class="row">
+        <div><label for="fName">Nom</label><input id="fName"></div>
+        <div><label for="fPartner">Prime filleul</label><input id="fPartner"></div>
+        <div><label for="fReversalMode">Mode de reversement</label><select id="fReversalMode"><option value="fixed">Montant fixe (€)</option><option value="auto">Libellé libre</option><option value="none">Aucun reversement</option></select></div>
+        <div><label for="fFixedAmount">Reverse Parrainio (€)</label><input id="fFixedAmount" type="number" min="0" step="0.01"></div>
+        <div><label for="fParrainio">Libellé libre du reverse</label><input id="fParrainio"></div>
+        <div><label for="fCode">Code de parrainage</label><input id="fCode"></div>
+      </div>
+      <div class="row">
+        <div><label for="fLink">Lien de parrainage</label><input id="fLink"></div>
+        <div><label for="fConditions">Conditions (une par ligne)</label><textarea id="fConditions"></textarea></div>
+      </div>
+      <button id="saveBtn">Enregistrer et publier</button>
+      <span id="editorStatus" class="muted" style="margin-left:10px"></span>
+    </section>
+
+    <section>
+      <h2>Avis clients (modération)</h2>
+      <div id="reviewsBox" class="muted">Chargement…</div>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const storageKey = "parrainio_poc_admin";
+  const defaultApi = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+    ? "http://127.0.0.1:8789"
+    : "https://parrainio-api-poc.<votre-sous-domaine>.workers.dev";
+  $("apiBase").value = localStorage.getItem("parrainio_poc_api") || defaultApi;
+
+  function apiBase() { return $("apiBase").value.trim().replace(/\/+$/, ""); }
+  function token() {
+    try { return JSON.parse(sessionStorage.getItem(storageKey) || "null")?.token || ""; } catch { return ""; }
+  }
+  function setStatus(el, message, error) {
+    el.textContent = message;
+    el.classList.remove("hidden");
+    el.classList.toggle("err", Boolean(error));
+  }
+  async function api(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (token()) headers.Authorization = "Bearer " + token();
+    if (options.body && typeof options.body !== "string") { headers["Content-Type"] = "application/json"; options.body = JSON.stringify(options.body); }
+    const response = await fetch(apiBase() + path, { ...options, headers });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
+    return data;
+  }
+
+  $("loginBtn").addEventListener("click", async () => {
+    try {
+      localStorage.setItem("parrainio_poc_api", apiBase());
+      const response = await fetch(apiBase() + "/api/admin/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: $("password").value }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
+      sessionStorage.setItem(storageKey, JSON.stringify({ token: data.token, expiresAt: data.expiresAt }));
+      $("password").value = "";
+      showConsole();
+    } catch (error) { setStatus($("loginStatus"), String(error.message || error), true); }
+  });
+
+  $("logoutBtn").addEventListener("click", () => {
+    sessionStorage.removeItem(storageKey);
+    location.reload();
+  });
+
+  let offers = [];
+  let selectedSlug = null;
+
+  async function showConsole() {
+    $("loginSection").classList.add("hidden");
+    $("console").classList.remove("hidden");
+    $("headerActions").classList.remove("hidden");
+    await Promise.all([loadOffers(), loadReviews()]);
+  }
+
+  async function loadOffers() {
+    try {
+      const data = await api("/api/admin/offers");
+      offers = data.offers || [];
+      renderOffers();
+    } catch (error) { setStatus($("publishStatus"), String(error.message || error), true); }
+  }
+
+  function renderOffers() {
+    const query = ($("offerSearch").value || "").toLowerCase().trim();
+    const filtered = offers.filter((offer) =>
+      !query || offer.slug.includes(query) || (offer.name || "").toLowerCase().includes(query) || (offer.category || "").toLowerCase().includes(query));
+    const grid = $("offersGrid");
+    grid.innerHTML = "";
+    const info = document.createElement("div");
+    info.className = "muted";
+    info.textContent = filtered.length + " offre(s) affichée(s) sur " + offers.length + " — cliquez pour modifier.";
+    grid.appendChild(info);
+    for (const offer of filtered.slice(0, 80)) {
+      const item = document.createElement("div");
+      item.className = "item";
+      item.innerHTML = "<strong></strong><div class='muted'></div>";
+      item.querySelector("strong").textContent = offer.name || offer.slug;
+      item.querySelector("div").textContent = offer.slug + " · " + (offer.partnerReward || "—") + (offer.parrainioReward ? " · reverse " + offer.parrainioReward : "");
+      item.addEventListener("click", () => editOffer(offer.slug));
+      grid.appendChild(item);
+    }
+  }
+  $("offerSearch").addEventListener("input", renderOffers);
+
+  async function editOffer(slug) {
+    try {
+      const offer = await api("/api/admin/offers/" + encodeURIComponent(slug));
+      selectedSlug = slug;
+      $("editorTitle").textContent = "Modifier : " + (offer.name || slug) + " (" + slug + ")";
+      $("fName").value = offer.name || "";
+      $("fPartner").value = offer.partnerReward || "";
+      const mode = offer.reversalMode === "fixed" || offer.reversalMode === "none" ? offer.reversalMode : "auto";
+      $("fReversalMode").value = mode;
+      $("fFixedAmount").value = offer.reversalFixedAmount ?? "";
+      $("fFixedAmount").disabled = mode !== "fixed";
+      $("fParrainio").value = offer.parrainioReward || "";
+      $("fParrainio").disabled = mode !== "auto";
+      $("fCode").value = offer.referralCode || "";
+      $("fLink").value = offer.referralLink || "";
+      $("fConditions").value = (offer.conditions || []).join("\n");
+      const unsupportedMode = offer.reversalMode === "range" || offer.reversalMode === "commission";
+      $("editorStatus").textContent = unsupportedMode
+        ? "Mode de reversement « " + offer.reversalMode + " » non modifiable dans le prototype : enregistrer remplace le mode (fixed, auto ou none)."
+        : offer.lastUpdated ? "Dernière modification : " + offer.lastUpdated : "Aucune modification admin enregistrée.";
+      $("editorSection").scrollIntoView({ behavior: "smooth" });
+    } catch (error) { $("editorStatus").textContent = "Erreur : " + (error.message || error); }
+  }
+
+  $("fReversalMode").addEventListener("change", () => {
+    const mode = $("fReversalMode").value;
+    $("fFixedAmount").disabled = mode !== "fixed";
+    $("fParrainio").disabled = mode !== "auto";
+  });
+
+  $("saveBtn").addEventListener("click", async () => {
+    if (!selectedSlug) return;
+    $("editorStatus").textContent = "Enregistrement…";
+    try {
+      const mode = $("fReversalMode").value;
+      const payload = {
+        name: $("fName").value,
+        partnerReward: $("fPartner").value,
+        reversalMode: mode,
+        ...(mode === "fixed" ? { reversalFixedAmount: Number($("fFixedAmount").value) } : {}),
+        ...(mode === "auto" ? { parrainioReward: $("fParrainio").value } : {}),
+        referralCode: $("fCode").value,
+        referralLink: $("fLink").value,
+        conditions: $("fConditions").value.split("\n").map((line) => line.trim()).filter(Boolean),
+        rebuild: true,
+      };
+      const data = await api("/api/admin/offers/" + encodeURIComponent(selectedSlug), {
+        method: "PUT",
+        body: payload,
+      });
+      $("editorStatus").textContent = data.rebuildConfigured
+        ? (data.rebuildTriggered ? "Enregistré dans Upstash. Rebuild Pages déclenché." : "Enregistré dans Upstash, mais le rebuild a échoué.")
+        : "Enregistré dans Upstash. Aucun Deploy Hook configuré (pas de rebuild déclenché).";
+      await loadOffers();
+      await editOffer(selectedSlug);
+    } catch (error) { $("editorStatus").textContent = "Erreur : " + (error.message || error); }
+  });
+
+  $("publishBtn").addEventListener("click", async () => {
+    try {
+      const data = await api("/api/admin/publish", { method: "POST" });
+      setStatus($("publishStatus"), data.rebuildConfigured
+        ? (data.rebuildTriggered ? "Rebuild Pages déclenché." : "Le Deploy Hook a échoué.")
+        : "Aucun Deploy Hook configuré (PAGES_DEPLOY_HOOK_URL absent).", !data.rebuildTriggered && data.rebuildConfigured);
+    } catch (error) { setStatus($("publishStatus"), String(error.message || error), true); }
+  });
+
+  async function loadReviews() {
+    const box = $("reviewsBox");
+    try {
+      const data = await api("/api/admin/reviews");
+      box.innerHTML = "";
+      const table = document.createElement("table");
+      table.innerHTML = "<thead><tr><th>Id</th><th>Pseudo</th><th>Note</th><th>Texte</th><th>Statut</th><th>Action</th></tr></thead><tbody></tbody>";
+      const body = table.querySelector("tbody");
+      for (const review of data.reviews || []) {
+        const tr = document.createElement("tr");
+        const cells = [review.id, review.pseudo, String(review.rating), review.text.slice(0, 90) + (review.text.length > 90 ? "…" : ""), review.status];
+        for (const value of cells) { const td = document.createElement("td"); td.textContent = value; tr.appendChild(td); }
+        const actions = document.createElement("td");
+        for (const [label, status] of [["Approuver", "approved"], ["Rejeter", "rejected"]]) {
+          if (review.status === status) continue;
+          const button = document.createElement("button");
+          button.className = "secondary small";
+          button.textContent = label;
+          button.style.marginRight = "4px";
+          button.addEventListener("click", async () => {
+            try { await api("/api/admin/reviews/" + encodeURIComponent(review.id), { method: "POST", body: { status } }); await loadReviews(); }
+            catch (error) { alert(String(error.message || error)); }
+          });
+          actions.appendChild(button);
+        }
+        tr.appendChild(actions);
+        body.appendChild(tr);
+      }
+      box.appendChild(table);
+    } catch (error) { box.textContent = "Erreur : " + (error.message || error); }
+  }
+
+  if (token()) showConsole();
+})();
+</script>
+</body>
+</html>

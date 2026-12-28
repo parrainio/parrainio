@@ -1,0 +1,101 @@
+/**
+ * Serveur statique local qui reproduit le comportement Cloudflare Pages du
+ * dossier `site/` : URLs propres (`.html`), redirections `_redirects`,
+ * en-têtes `_headers`, page 404. Utilisé pour mesurer la livraison statique
+ * sans Worker : `wrangler pages dev` charge la config Workers racine du dépôt
+ * (bindings Durable Objects de la migration Phase 2) et ne démarre pas ici.
+ */
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const arg = (name, fallback) => {
+  const index = args.indexOf(name);
+  return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
+};
+const ROOT_DIR = path.resolve(arg("--root", path.join(here, "../site")));
+const PORT = Number(arg("--port", "8790"));
+const HOST = arg("--host", "127.0.0.1");
+
+const MIME = {
+  ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+  ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".avif": "image/avif", ".webmanifest": "application/manifest+json",
+};
+
+function readRules(fileName) {
+  const file = path.join(ROOT_DIR, fileName);
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, "utf8").split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith("#"));
+}
+const redirects = readRules("_redirects").map((line) => line.trim().split(/\s+/)).map(([from, to, code]) => ({ from, to, code: Number(code) || 302 }));
+const headerRules = [];
+{
+  const lines = readRules("_headers");
+  let current = null;
+  for (const line of lines) {
+    if (!/^\s/.test(line)) {
+      current = { pattern: line.trim(), headers: [] };
+      headerRules.push(current);
+    } else if (current) {
+      const [name, ...rest] = line.trim().split(":");
+      current.headers.push([name.trim(), rest.join(":").trim()]);
+    }
+  }
+}
+const patternMatches = (pattern, pathname) => {
+  const regex = new RegExp("^" + pattern.split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
+  return regex.test(pathname);
+};
+
+function sendFile(request, response, file, status = 200, pathname = "") {
+  const body = fs.readFileSync(file);
+  const headers = { "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "content-length": body.length };
+  for (const rule of headerRules) {
+    if (patternMatches(rule.pattern, pathname)) for (const [name, value] of rule.headers) headers[name.toLowerCase()] = value;
+  }
+  response.writeHead(status, headers);
+  response.end(request.method === "HEAD" ? undefined : body);
+}
+
+const server = http.createServer((request, response) => {
+  const url = new URL(request.url, `http://${HOST}:${PORT}`);
+  const pathname = decodeURIComponent(url.pathname);
+  // Normalise un fichier .html demandé directement vers son URL propre (comme Pages).
+  if (pathname.endsWith(".html") && !pathname.endsWith("/index.html") && !pathname.startsWith("/_next/")) {
+    response.writeHead(308, { location: pathname.replace(/\.html$/, "") + url.search });
+    response.end();
+    return;
+  }
+  const redirect = redirects.find((rule) => rule.from === pathname);
+  if (redirect) {
+    response.writeHead(redirect.code, { location: redirect.to });
+    response.end();
+    return;
+  }
+  const candidates = [];
+  if (pathname.endsWith("/")) candidates.push(path.join(ROOT_DIR, pathname, "index.html"));
+  else {
+    candidates.push(path.join(ROOT_DIR, pathname));
+    candidates.push(path.join(ROOT_DIR, `${pathname}.html`));
+    candidates.push(path.join(ROOT_DIR, pathname, "index.html"));
+  }
+  for (const candidate of candidates) {
+    if (!candidate.startsWith(ROOT_DIR)) continue;
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      // Le motif _headers garde le chemin d'origine (ex. /admin/ correspond à /admin/*).
+      sendFile(request, response, candidate, 200, pathname);
+      return;
+    }
+  }
+  const notFound = path.join(ROOT_DIR, "404.html");
+  if (fs.existsSync(notFound)) sendFile(request, response, notFound, 404, pathname);
+  else { response.writeHead(404, { "content-type": "text/plain" }); response.end("Not found"); }
+});
+
+server.listen(PORT, HOST, () => console.log(`[static-server] http://${HOST}:${PORT} → ${ROOT_DIR}`));
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.close(() => process.exit(0)));

@@ -1,0 +1,5 @@
+# Artefacts de build et de test du prototype (régénérables).
+.static-src/
+site/
+.wrangler/
+*.log
