@@ -14,7 +14,7 @@
  * 1 pipeline SET signatures (+ envois pour les offres changées).
  */
 import type { Env } from "./env";
-import { kv, kvLock, kvPipeline, kvUnlock, parseKvJson } from "./kv";
+import { kv, kvConfigured, kvLock, kvPipeline, kvUnlock, parseKvJson } from "./kv";
 import { sendMail } from "./mail";
 import { hashEmail, signAlertToken } from "./tokens";
 import seed from "../data/seed.json";
@@ -27,11 +27,17 @@ export type SeedOffer = {
   slug: string;
   name: string;
   category?: string;
+  categoryGroup?: string;
+  description?: string;
+  logo?: string | null;
   partnerReward?: string;
   parrainioReward?: string | null;
   referralCode?: string | null;
   referralLink?: string | null;
+  officialWebsiteUrl?: string | null;
   conditions?: string[];
+  steps?: unknown[];
+  offerStatus?: "active" | "terminated";
 };
 
 type OfferOverride = {
@@ -135,12 +141,18 @@ export function partitionOffers(count: number, index: number): SeedOffer[] | nul
   return SEED_OFFERS.filter((offer) => offer.index % count === index);
 }
 
-/** Index du lot QStash pour l'heure UTC courante (06:00 → 17 = 08:50). */
+/**
+ * Index du lot QStash pour l'heure UTC courante : fenêtre 06:00–08:59 UTC,
+ * par tranches de 10 minutes (0 → 17). On utilise la tranche (et non la
+ * minute exacte) pour que les relances QStash légèrement décalées (06:11
+ * pour le créneau de 06:10) traitent bien le lot prévu au lieu d'être perdues.
+ */
 export function slotIndexForNow(now = new Date()): number | null {
-  const hour = now.getUTCHours();
-  const minute = now.getUTCMinutes();
-  if (hour < 6 || hour > 8 || minute % 10 !== 0) return null;
-  return (hour - 6) * 6 + minute / 10;
+  const minutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const start = 6 * 60;
+  const end = 9 * 60;
+  if (minutes < start || minutes >= end) return null;
+  return Math.floor((minutes - start) / 10);
 }
 
 export type SignatureRecord = {
@@ -273,7 +285,7 @@ export async function runAlertBatch(
   }
 
   try {
-    if (!env.ALERTS_KV_REST_API_URL || !env.ALERTS_KV_REST_API_TOKEN) {
+    if (!kvConfigured(env)) {
       return { ok: false, batch, outcomes: [], summary: emptySummary(), kvRoundTrips: roundTrips };
     }
     roundTrips += 1;
@@ -420,7 +432,8 @@ export async function runAlertBatch(
         continue;
       }
 
-      const apiBase = env.API_PUBLIC_URL ?? env.SITE_URL ?? "";
+      const apiBase = (env.API_PUBLIC_URL || env.SITE_URL || "").replace(/\/+$/, "");
+      const siteBase = (env.SITE_URL || env.API_PUBLIC_URL || "").replace(/\/+$/, "");
       let sent = 0;
       let failed = 0;
       for (const subscriber of subscribers) {
@@ -432,7 +445,7 @@ export async function runAlertBatch(
           offerName: offer.name,
           changes,
           unsubscribeUrl: `${apiBase}/api/alerts/unsubscribe?t=${encodeURIComponent(token)}`,
-          offerUrl: `${apiBase}/offres/${offer.slug}`,
+          offerUrl: `${siteBase}/offres/${offer.slug}`,
         });
         const mail = await sendMail(env, {
           to: subscriber.email,

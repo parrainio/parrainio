@@ -51,6 +51,10 @@ try {
   record(await measureRequest(inspector, "GET /api/admin/offers (267)", `${BASE}/api/admin/offers`, { headers: auth }));
   record(await measureRequest(inspector, "GET /api/offers (267, public)", `${BASE}/api/offers`));
   record(await measureRequest(inspector, "GET /api/admin/offers/boursobank", `${BASE}/api/admin/offers/boursobank`, { headers: auth }));
+  record(await measureRequest(inspector, "GET /api/admin/reviews (11)", `${BASE}/api/admin/reviews`, { headers: auth }));
+  record(await measureRequest(inspector, "GET /api/admin/campaign", `${BASE}/api/admin/campaign`, { headers: auth }));
+  record(await measureRequest(inspector, "GET /api/admin/export (267)", `${BASE}/api/admin/export`, { headers: auth }));
+  record(await measureRequest(inspector, "GET /api/cron/publish-scheduled instr", `${BASE}/api/cron/publish-scheduled?inspect=1`, { headers: { authorization: CRON } }));
 
   // 3. Écriture admin : lecture + réécriture de la carte d'overrides (KV).
   record(await measureRequest(inspector, "PUT saveOffer (KV GET+SET)", `${BASE}/api/admin/offers/boursobank`, {
@@ -64,11 +68,14 @@ try {
   // 4. Avis (KV read+write).
   record(await measureRequest(inspector, "POST /api/reviews (pending KV)", `${BASE}/api/reviews`, {
     method: "POST", headers: { ...jsonHeaders, "x-forwarded-for": "198.51.100.10" },
-    body: JSON.stringify({ pseudo: "poc-testeur", rating: 9, text: "Avis de test du prototype Architecture A.", offerSlug: "boursobank" }),
+    body: JSON.stringify({ consent: true, pseudo: "poc-testeur", rating: 9, text: "Avis de test du prototype Architecture A.", offerSlug: "boursobank" }),
   }, { warm: 0, runs: 3 }));
 
   // 5. Cron alertes : dryRun puis premier lot de référence.
   record(await measureRequest(inspector, "GET cron alerts dryRun (lot 15)", `${BASE}/api/cron/alerts?batch=0&count=18&dryRun=1`, { headers: { authorization: CRON } }, { warm: 0, runs: 3 }));
+  record(await measureRequest(inspector, "POST /api/alerts/check dryRun (admin)", `${BASE}/api/alerts/check`, {
+    method: "POST", headers: { ...jsonHeaders, ...auth }, body: JSON.stringify({ batch: 1, count: 18, dryRun: true }),
+  }, { warm: 0, runs: 3 }));
   const baselineStart = await (await fetch(`${KV}/dump`)).json();
   // Première référence : un lot ne se référence qu'une fois. On profile les
   // 18 lots (1 échantillon chacun) pour une médiane robuste sur 18 mesures.

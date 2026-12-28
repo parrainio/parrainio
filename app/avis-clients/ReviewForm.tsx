@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./page.module.css";
 import { REVIEW_TEXT_MAX_LENGTH, REVIEW_PSEUDO_MAX_LENGTH } from "@/lib/reviewLimits";
@@ -19,20 +19,41 @@ export default function ReviewForm({ offers }: { offers: ReviewFormOffer[] }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [rating, setRating] = useState(10);
   const [ratingTouched, setRatingTouched] = useState(false);
+  const submitting = useRef(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting.current) return;
     const form = event.currentTarget;
     const formData = new FormData(form);
     const website = String(formData.get("website") ?? "");
     if (website) return; // honeypot — silently drop bot submissions
 
+    const pseudo = String(formData.get("pseudo") ?? "").trim();
+    const text = String(formData.get("text") ?? "").trim();
+    const consent = formData.get("consent") === "on";
+    if (!pseudo) {
+      setErrorMessage("Veuillez renseigner votre pseudo.");
+      setStatus("error");
+      return;
+    }
+    if (!text) {
+      setErrorMessage("Veuillez rédiger votre avis.");
+      setStatus("error");
+      return;
+    }
     if (!ratingTouched) {
       setErrorMessage("Veuillez choisir une note entre 1 et 10.");
       setStatus("error");
       return;
     }
+    if (!consent) {
+      setErrorMessage("Veuillez accepter la publication de votre avis sur Parrainio.");
+      setStatus("error");
+      return;
+    }
 
+    submitting.current = true;
     setStatus("sending");
     setErrorMessage("");
     try {
@@ -41,9 +62,10 @@ export default function ReviewForm({ offers }: { offers: ReviewFormOffer[] }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           website,
-          pseudo: String(formData.get("pseudo") ?? ""),
+          consent,
+          pseudo,
           rating,
-          text: String(formData.get("text") ?? ""),
+          text,
           offerSlug: String(formData.get("offerSlug") ?? "") || null,
         }),
       });
@@ -65,6 +87,8 @@ export default function ReviewForm({ offers }: { offers: ReviewFormOffer[] }) {
         "Impossible d’envoyer votre avis pour le moment. Veuillez réessayer dans quelques instants."
       );
       setStatus("error");
+    } finally {
+      submitting.current = false;
     }
   }
 

@@ -6,6 +6,7 @@ PARRAINIO_ADMIN_SESSION_SECRET=poc-local-admin-session-secret-0123456789abcdef
 ALERTS_SIGNING_SECRET=poc-local-signing-secret-0123456789abcdef
 CRON_SECRET=poc-local-cron-secret-0123456789
 QSTASH_CURRENT_SIGNING_KEY=poc-local-qstash-signing-key-0123456789
+QSTASH_NEXT_SIGNING_KEY=poc-local-qstash-next-key-0123456789
 SMTP_HOST=127.0.0.1
 SMTP_PORT=2527
 SMTP_USER=test@example.test

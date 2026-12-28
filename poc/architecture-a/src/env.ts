@@ -1,8 +1,10 @@
 /** Variables et secrets du Worker API (wrangler vars + secrets + .dev.vars). */
 export type Env = {
-  // Upstash Redis (mêmes variables que la production)
+  // Upstash Redis — noms historiques (production) et noms du projet Freebuff.
   ALERTS_KV_REST_API_URL?: string;
   ALERTS_KV_REST_API_TOKEN?: string;
+  UPSTASH_REDIS_REST_URL?: string;
+  UPSTASH_REDIS_REST_TOKEN?: string;
   // Admin
   PARRAINIO_ADMIN_PASSWORD?: string;
   PARRAINIO_ADMIN_SESSION_SECRET?: string;
@@ -10,6 +12,7 @@ export type Env = {
   ALERTS_SIGNING_SECRET?: string;
   CRON_SECRET?: string;
   QSTASH_CURRENT_SIGNING_KEY?: string;
+  QSTASH_NEXT_SIGNING_KEY?: string;
   // SMTP (OVH en production, mock en test)
   SMTP_HOST?: string;
   SMTP_PORT?: string;

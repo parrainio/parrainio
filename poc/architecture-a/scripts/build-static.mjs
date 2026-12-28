@@ -26,8 +26,25 @@ const POC = path.resolve(here, "..");
 const ROOT = path.resolve(POC, "../..");
 const SRC = path.join(POC, ".static-src");
 const OUT = path.join(POC, "site");
-const KV_URL = process.env.ALERTS_KV_REST_API_URL || "http://127.0.0.1:4011";
-const KV_TOKEN = process.env.ALERTS_KV_REST_API_TOKEN || "poc-test-kv-token";
+const LOCAL_KV_URL = "http://127.0.0.1:4011";
+  // Priorité au mode explicite : ALERTS_KV_REST_API_URL (ou
+  // POC_BUILD_USE_REMOTE_KV=1 + UPSTASH_REDIS_REST_*). Sans cela, le build
+  // utilise toujours le mock local, même si le shell exporte les secrets du
+  // projet. Un KV distant n'est jamais modifié par le build (lecture seule).
+  const explicitUrl =
+    process.env.ALERTS_KV_REST_API_URL ||
+    (process.env.POC_BUILD_USE_REMOTE_KV === "1" ? process.env.UPSTASH_REDIS_REST_URL : "") ||
+    "";
+  const explicitToken =
+    process.env.ALERTS_KV_REST_API_TOKEN ||
+    (process.env.POC_BUILD_USE_REMOTE_KV === "1" ? process.env.UPSTASH_REDIS_REST_TOKEN : "") ||
+    "";
+  const KV_URL = explicitUrl || LOCAL_KV_URL;
+  const KV_TOKEN = explicitToken || "poc-test-kv-token";
+  const IS_LOCAL_KV = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(KV_URL);
+  if (explicitUrl && !IS_LOCAL_KV && !explicitToken) {
+    throw new Error("KV distant demandé sans jeton : définir ALERTS_KV_REST_API_TOKEN ou UPSTASH_REDIS_REST_TOKEN.");
+  }
 const startedAt = Date.now();
 
 function log(message) {
@@ -44,6 +61,7 @@ async function kvReachable() {
 }
 
 async function ensureKv() {
+  if (!IS_LOCAL_KV) return null; // Upstash distant : lecture seule via REST, aucun mock local.
   if (await kvReachable()) return null;
   log(`démarrage du mock KV local sur ${KV_URL}`);
   const child = spawn(process.execPath, [path.join(here, "mock-kv.mjs")], {
@@ -170,11 +188,15 @@ try {
   if (proxyOrigin) redirects.push(`/api/* ${proxyOrigin}/api/:splat 200`);
   fs.writeFileSync(path.join(OUT, "_redirects"), `${redirects.join("\n")}\n`);
 
-  // En-têtes : on conserve public/_headers s'il existe et on ajoute /admin/*.
+  // En-têtes : on conserve public/_headers s'il existe et on ajoute les
+  // en-têtes de sécurité de base + /admin/* (noindex, no-store, anti-framing).
   const headersPath = path.join(OUT, "_headers");
   let headers = fs.existsSync(headersPath) ? fs.readFileSync(headersPath, "utf8").trimEnd() : "";
+  if (!/^\/\*\s*$/m.test(headers)) {
+    headers += `${headers ? "\n\n" : ""}/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n`;
+  }
   if (!/^\/admin\/\*/m.test(headers)) {
-    headers += `${headers ? "\n\n" : ""}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n`;
+    headers += `${headers ? "\n\n" : ""}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  X-Frame-Options: DENY\n`;
   }
   fs.writeFileSync(headersPath, headers.endsWith("\n") ? headers : `${headers}\n`);
 
@@ -206,6 +228,7 @@ try {
     hasRobots: fs.existsSync(path.join(OUT, "robots.txt")),
     hasBoursobank: fs.existsSync(path.join(OUT, "offres/boursobank.html")),
     apiProxy: Boolean(proxyOrigin),
+    kvMode: IS_LOCAL_KV ? "local-mock" : "upstash-rest-readonly",
     out: path.relative(ROOT, OUT),
   };
   log(`build export ${buildMs} ms, ${report.htmlPages} pages HTML, ${report.totalMb} Mo, ${report.totalFiles} fichiers`);

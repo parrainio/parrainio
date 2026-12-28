@@ -1,0 +1,92 @@
+# 16 — Endpoints de l'API Worker
+
+Base locale : `http://127.0.0.1:8789`. En production : URL du Worker ou même origine
+Pages via le proxy `/api/*`. Toutes les réponses JSON ont `cache-control: no-store`.
+Erreur JSON standard : `{ "error": "message" }`. Méthode incorrecte : `405` avec en-tête
+`Allow`.
+
+## Routes publiques
+
+| Méthode | Chemin | Corps / params | Réponses | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/health` | — | `200 {ok, service, kvConfigured, smtpConfigured, alertsConfigured, deployHookConfigured, adminCookieAuth}` | Aucun secret |
+| GET | `/api/offers` | — | `200 {count, offers[]}` ; `503` Redis | Champs : slug, name, category, categoryGroup, description, partnerReward, parrainioReward, referralCode, referralLink, logo, offerStatus |
+| GET | `/api/public-offers` | — | Identique à `/api/offers` | Alias de compatibilité |
+| POST | `/api/reviews` | `{pseudo, rating 1–10, text, consent: true, offerSlug?, website?}` | `200 {ok, id}` ; `400` validation/consentement ; `429` ; `409` verrou ; `503` | `website` = honeypot ; rate limit 3/10 min ; id `rev-<uuid>` ; statut `pending` |
+| POST | `/api/alerts/subscribe` | `{email, slug, consent: true, website?}` | `200 {status}` (`confirmation-required` / `already-subscribed`) ; `400` dont `code: "consent"` ; `429` ; `409` ; `502` SMTP ; `503` | Crée `pending`, envoie le lien de confirmation |
+| GET | `/api/alerts/confirm?t=…` | Jeton signé | `200` HTML (formulaire) | Ne mute rien ; les scanners d'e-mails ne confirment pas |
+| POST | `/api/alerts/confirm` | JSON `{t}` ou formulaire `t=…` | `200` HTML « Alerte confirmée » / erreur HTML | Passe `pending` → `active` ; idempotent si déjà actif |
+| GET | `/api/alerts/unsubscribe?t=…` | Jeton signé | `200` HTML (formulaire) | Ne mute rien |
+| POST | `/api/alerts/unsubscribe` | JSON `{t}` ou formulaire `t=…` | `200` HTML « Désabonnement confirmé » | Passe à `unsubscribed` |
+| POST | `/api/referral-request` | `{firstName, lastName, email, slug, website?}` | `200 {ok:true}` ; `400` ; `429` ; `503` SMTP non configuré ; `500` échec | E-mail au contact, `Reply-To` demandeur ; cas `direct-assurance` inclut le numéro de contrat si configuré |
+| POST | `/api/reverse-request` | `{firstName, lastName, email, slug, reference?, paymentMethod? (RIB/PayPal/Autre), paymentCoordinate?, message?, website?}` | `200 {ok:true}` ; `400` ; `429` ; `503` ; `502` échec | E-mail au contact ; coordonnées de paiement validées par paires |
+
+Les pages HTML du Worker sont en `noindex, nofollow`.
+
+## Routes cron / différées
+
+Auth : `Authorization: Bearer <CRON_SECRET>` (≥ 16 caractères) **ou** en-tête
+`Upstash-Signature` valide (JWT HS256, clé courante ou suivante).
+
+| Méthode | Chemin | Params / corps | Réponses | Notes |
+| --- | --- | --- | --- | --- |
+| GET/POST | `/api/cron/alerts` | Query : `batch` (défaut 0), `count` (défaut 18, max 24), `slot=1`, `slug`, `dryRun=1` | `200 {ok, mode, batch, summary, outcomes, kvRoundTrips}` ; `400 invalid-batch/outside-window` ; `401` ; `409 busy` ; `503` | `slot=1` mappe 06:00–08:50 UTC sur 18 lots ; hors fenêtre 400 |
+| GET/POST | `/api/cron/publish-scheduled` | `?inspect=1` | `200 {ok, mode:"inspect", …}` ; sinon `200 {ok:true, mode:"publish-rebuild", rebuildConfigured, rebuildTriggered}` ; `401` ; `502` hook en échec ; `503` hook absent | Déclenche le rebuild Pages pour publier les articles blog échus |
+| POST | `/api/alerts/check` | Auth admin (cookie + CSRF ou Bearer). JSON `{slug?, dryRun?, batch?, count?}` | `200` même forme qu'un lot ; `400 batch-required/invalid-batch` ; `401` ; `403` CSRF/origine ; `404` slug ; `409` ; `503` | Sans `slug`, `batch` obligatoire (≤ 18 offres) pour protéger le CPU |
+
+## Routes admin
+
+Auth : cookie `parrainio_admin` (HttpOnly) ou `Authorization: Bearer <jeton admin>`.
+Pour une mutation avec cookie : en-tête `X-Parrainio-CSRF: 1` obligatoire.
+Origine différente de `ADMIN_ORIGIN` refusée (`403`).
+
+| Méthode | Chemin | Corps / params | Réponses | Notes |
+| --- | --- | --- | --- | --- |
+| POST | `/api/admin/login` | `{password}` | `200 {ok, token, expiresAt, cookieAuth:true}` + `Set-Cookie` ; `401` ; `429` ; `503` non configuré | À utiliser de préférence avec cookie ; le jeton Bearer reste retourné pour compatibilité |
+| POST | `/api/admin/logout` | — | `200 {ok:true}` + cookie `Max-Age=0` | Efface le cookie ; ne révoque pas un Bearer copié |
+| GET | `/api/admin/session` | — | `200 {ok, authenticated:true, method}` ; `401` | `method` : `cookie` ou `bearer` |
+| GET | `/api/admin/offers` | — | `200 {total, offers[]}` ; `503` | Liste admin allégée |
+| GET | `/api/admin/offers/:slug` | — | `200` détail complet ; `404` ; `503` | Champs : slug, name, category, description, partnerReward, parrainioReward, reversalMode, reversalFixedAmount, reversalMinAmount, reversalMaxAmount, reversalRate, referralCode, referralLink, officialWebsiteUrl, conditions[], steps[], publicationDate, sourceUrl, manualReview, contactNote, logo, lastUpdated |
+| PUT | `/api/admin/offers/:slug` | Champs modifiables + `reversalMode` (`auto/fixed/range/commission/none`) + `rebuild?` | `200 {ok, slug, lastUpdated, rebuildConfigured, rebuildTriggered}` ; `400` ; `404` ; `409` ; `503` | Verrou `admin:lock:offers` ; URL `http(s)` uniquement ; taux ≤ 30 % ; `rebuild:false` pour ne pas appeler le hook |
+| GET | `/api/admin/reviews` | — | `200 {total, reviews[]}` ; `503` | Tous les avis |
+| POST | `/api/admin/reviews/:id` | `{status: "pending"|"approved"|"rejected"}` | `200 {ok, id, status, rebuild…}` ; `400` ; `404` ; `409` ; `503` | Verrou `admin:lock:reviews` ; rebuild Pages |
+| DELETE | `/api/admin/reviews/:id` | — | `200 {ok, id, status:"deleted", rebuild…}` ; `404` ; `409` ; `503` | Suppression définitive |
+| GET | `/api/admin/campaign` | — | `200 {ok, configured, campaign}` ; `503` | Source KV ou seed embarqué |
+| PUT | `/api/admin/campaign` | `{active?, startAt?, endAt?, title?, headline?, durationLabel?, offerSlugs?, rewards?, rebuild?}` | `200 {ok, campaign, rebuild…}` ; `400` ; `409` ; `503` | 5 offres distinctes ; libellés ≤ 30 % ; verrou campagne ; synchronise featured |
+| GET | `/api/admin/featured` | — | `200 {ok, featuredOfferSlugs}` ; `503` | 5 slugs |
+| PUT | `/api/admin/featured` | `{featuredOfferSlugs: string[], rewards?, rebuild?}` | `200 {ok, campaign, rebuild…}` ; `400` ; `409` ; `503` | Met à jour la campagne |
+| GET | `/api/admin/export` | — | `200 {exportedAt, count, offers[]}` ; `503` | 267 offres effectives |
+| POST | `/api/admin/publish` | — | `200 {ok, rebuildConfigured, rebuildTriggered}` ; `502` hook en échec | Sans hook : `200 ok:true, rebuildConfigured:false, rebuildTriggered:false` |
+
+## Erreurs et méthodes
+
+| Situation | Réponse |
+| --- | --- |
+| JSON illisible ou non-objet | `400 {error:"Requête invalide."}` |
+| Route connue, mauvaise méthode | `405 {error:"method-not-allowed"}` + en-tête `Allow` |
+| Route inconnue | `404 {error:"not-found"}` |
+| Exception non gérée | `500 {error:"internal-error"}` (détail seulement dans les logs Worker) |
+| Préflight CORS | `204` sans corps, en-têtes CORS |
+
+## Exemples locaux (valeurs factices)
+
+```bash
+# Offres publiques
+curl -s http://127.0.0.1:8789/api/offers | head -c 300
+
+# Connexion admin (cookie)
+curl -s -i -X POST http://127.0.0.1:8789/api/admin/login \
+  -H 'content-type: application/json' \
+  -d '{"password":"<mot-de-passe-admin>"}'
+
+# Avis (consentement obligatoire)
+curl -s -X POST http://127.0.0.1:8789/api/reviews \
+  -H 'content-type: application/json' \
+  -d '{"pseudo":"test","rating":9,"text":"Avis de test local.","consent":true}'
+
+# Contrôle manuel d'un lot (Bearer admin factice)
+curl -s -X POST http://127.0.0.1:8789/api/alerts/check \
+  -H 'authorization: Bearer <jeton-admin-local>' \
+  -H 'content-type: application/json' \
+  -d '{"batch":0,"count":18,"dryRun":true}'
+```

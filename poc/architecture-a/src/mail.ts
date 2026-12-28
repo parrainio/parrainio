@@ -10,17 +10,21 @@
  * Règles de sécurité (identiques à lib/parrainioMailer.ts) :
  *  - port 465 → TLS implicite obligatoire (`secureTransport: true`) ;
  *  - boucle locale (mock SMTP de test) → texte clair autorisé ;
- *  - tout autre hôte/port → refusé (pas de STARTTLS maison).
+ *  - tout autre hôte/port → refusé (pas de STARTTLS maison) ;
+ *  - authentification AUTH LOGIN ou AUTH PLAIN, uniquement si EHLO l'annonce.
  */
 import { connect } from "cloudflare:sockets";
 import type { Env } from "./env";
+import {
+  buildMessage,
+  isValidEmailAddress,
+  parseEhloAuthMethods,
+  toBase64,
+  type MailInput,
+} from "./smtpFormat";
 
-export type MailInput = {
-  to: string;
-  replyTo?: string;
-  subject: string;
-  text: string;
-};
+export type { MailInput };
+export { buildMessage };
 
 export type MailResult = { ok: true; accepted: boolean } | { ok: false; reason: string };
 
@@ -29,44 +33,6 @@ export function smtpConfigured(env: Env): boolean {
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
-
-function toBase64(value: string): string {
-  const bytes = new TextEncoder().encode(value);
-  let binary = "";
-  for (let index = 0; index < bytes.length; index += 1) binary += String.fromCharCode(bytes[index]);
-  return btoa(binary);
-}
-
-function encodeHeader(value: string): string {
-  // Sujet ASCII pur : tel quel ; sinon RFC 2047 (un seul mot encodé).
-  if (/^[\x20-\x7e]*$/.test(value)) return value;
-  return `=?UTF-8?B?${toBase64(value)}?=`;
-}
-
-function wrapBase64(value: string): string {
-  const encoded = toBase64(value);
-  const lines: string[] = [];
-  for (let index = 0; index < encoded.length; index += 76) lines.push(encoded.slice(index, index + 76));
-  return lines.join("\r\n");
-}
-
-/** Construit le message RFC 5322 (texte UTF-8 en base64, lignes ≤ 76 caractères). */
-export function buildMessage(from: string, input: MailInput, date = new Date()): string {
-  const domain = from.split("@")[1] || "parrainio.fr";
-  const messageId = `<${crypto.randomUUID()}@${domain}>`;
-  const headers = [
-    `From: ${from}`,
-    `To: ${input.to}`,
-    ...(input.replyTo ? [`Reply-To: ${input.replyTo}`] : []),
-    `Subject: ${encodeHeader(input.subject)}`,
-    `Date: ${date.toUTCString()}`,
-    `Message-ID: ${messageId}`,
-    "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
-    "Content-Transfer-Encoding: base64",
-  ];
-  return `${headers.join("\r\n")}\r\n\r\n${wrapBase64(input.text)}`;
-}
 
 type SmtpReply = { code: number; lines: string[] };
 
@@ -117,13 +83,23 @@ class SmtpSession {
   async sendMail(user: string, password: string, from: string, to: string, message: string): Promise<void> {
     await this.expect([220], "greeting");
     await this.send("EHLO parrainio.fr");
-    await this.expect([250], "ehlo");
-    await this.send("AUTH LOGIN");
-    await this.expect([334], "auth-start");
-    await this.send(toBase64(user));
-    await this.expect([334], "auth-user");
-    await this.send(toBase64(password));
-    await this.expect([235], "auth");
+    const ehlo = await this.expect([250], "ehlo");
+    const methods = parseEhloAuthMethods(ehlo.lines);
+    if (methods.includes("LOGIN")) {
+      await this.send("AUTH LOGIN");
+      await this.expect([334], "auth-start");
+      await this.send(toBase64(user));
+      await this.expect([334], "auth-user");
+      await this.send(toBase64(password));
+      await this.expect([235], "auth");
+    } else if (methods.includes("PLAIN")) {
+      await this.send(`AUTH PLAIN ${toBase64(`\u0000${user}\u0000${password}`)}`);
+      await this.expect([235], "auth");
+    } else {
+      // Aucune méthode supportée annoncée : ne jamais envoyer les identifiants
+      // en clair sans capacité serveur explicite.
+      throw new Error("smtp-auth-unsupported");
+    }
     await this.send(`MAIL FROM:<${from}>`);
     await this.expect([250], "mail-from");
     await this.send(`RCPT TO:<${to}>`);
@@ -158,7 +134,10 @@ export async function sendMail(env: Env, input: MailInput): Promise<MailResult> 
   if (!(port === 465 || local)) {
     return { ok: false, reason: "smtp-insecure-transport" };
   }
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(input.to)) return { ok: false, reason: "smtp-invalid-recipient" };
+  if (!/^[A-Za-z0-9.:[\]-]+$/.test(host)) return { ok: false, reason: "smtp-invalid-host" };
+  if (!isValidEmailAddress(user)) return { ok: false, reason: "smtp-invalid-sender" };
+  if (!isValidEmailAddress(input.to)) return { ok: false, reason: "smtp-invalid-recipient" };
+  if (input.replyTo && !isValidEmailAddress(input.replyTo)) return { ok: false, reason: "smtp-invalid-reply-to" };
   let socket: ReturnType<typeof connect> | null = null;
   let session: SmtpSession | null = null;
   // Délai global : une connexion OVH bloquée ne doit pas retenir un lot au-delà du verrou (600 s).

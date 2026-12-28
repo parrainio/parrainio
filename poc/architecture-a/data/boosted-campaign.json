@@ -1,0 +1,59 @@
+{
+  "active": true,
+  "startAt": "2026-10-18T00:00:00.000Z",
+  "endAt": null,
+  "title": "Offres boostées du moment",
+  "headline": "Jusqu'à 30 % de notre commission reversée",
+  "durationLabel": "Durée limitée",
+  "offerSlugs": [
+    "boursobank",
+    "kraken",
+    "n26",
+    "etoro",
+    "assurancevie-com"
+  ],
+  "offers": {
+    "boursobank": {
+      "parrainioReward": "Jusqu'à 30 % de la commission Parrainio",
+      "partnerReward": "Jusqu'à 300 €"
+    },
+    "kraken": {
+      "parrainioReward": "Jusqu'à 30 % de la commission Parrainio",
+      "partnerReward": "30 € en BTC"
+    },
+    "n26": {
+      "parrainioReward": "Jusqu'à 30 % de la commission Parrainio",
+      "partnerReward": "Aucun avantage filleul"
+    },
+    "etoro": {
+      "parrainioReward": "Jusqu'à 30 % de la commission Parrainio",
+      "partnerReward": "Aucun avantage filleul annoncé en France"
+    },
+    "assurancevie-com": {
+      "parrainioReward": "Jusqu'à 30 % de la commission Parrainio",
+      "partnerReward": "50 € offerts"
+    }
+  },
+  "regularRewards": {
+    "boursobank": {
+      "parrainioReward": "15 % de la commission Parrainio",
+      "partnerReward": "Jusqu'à 180 €"
+    },
+    "kraken": {
+      "parrainioReward": "15 % de la commission Parrainio",
+      "partnerReward": "30 € en BTC"
+    },
+    "n26": {
+      "parrainioReward": "15 % de la commission Parrainio",
+      "partnerReward": "Aucun avantage filleul"
+    },
+    "etoro": {
+      "parrainioReward": "15 % de la commission Parrainio",
+      "partnerReward": "Aucun avantage filleul annoncé en France"
+    },
+    "assurancevie-com": {
+      "parrainioReward": "15 % de la commission Parrainio",
+      "partnerReward": "50 € offerts"
+    }
+  }
+}

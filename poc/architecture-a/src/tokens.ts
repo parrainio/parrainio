@@ -84,8 +84,14 @@ export function signAlertToken(secret: string, payload: AlertTokenPayload): Prom
   return signPayload(secret, payload);
 }
 
-export function verifyAlertToken(secret: string, token: string): Promise<AlertTokenPayload | null> {
-  return verifyPayload<AlertTokenPayload>(secret, token);
+export async function verifyAlertToken(secret: string, token: string): Promise<AlertTokenPayload | null> {
+  const payload = await verifyPayload<AlertTokenPayload>(secret, token);
+  if (!payload) return null;
+  // Le jeton est signé, mais on borne tout de même les champs avant de les
+  // utiliser dans une clé KV (défense en profondeur contre un secret mal géré).
+  if (typeof payload.e !== "string" || !/^[a-f0-9]{64}$/.test(payload.e)) return null;
+  if (typeof payload.s !== "string" || !/^[a-z0-9][a-z0-9-]{0,119}$/.test(payload.s)) return null;
+  return { e: payload.e, s: payload.s };
 }
 
 export type AdminTokenPayload = { exp: number };
@@ -112,6 +118,14 @@ export async function verifyQStashSignature(
   const parts = token.split(".");
   if (parts.length !== 3) return false;
   const [header, payload, signature] = parts;
+  const headerBytes = fromBase64Url(header);
+  if (!headerBytes) return false;
+  try {
+    const parsedHeader = JSON.parse(decoder.decode(headerBytes)) as { alg?: string; typ?: string };
+    if (parsedHeader.alg !== "HS256") return false;
+  } catch {
+    return false;
+  }
   const expected = toBase64Url(await hmac(signingKey, `${header}.${payload}`));
   if (!safeEqual(signature, expected)) return false;
   const decoded = fromBase64Url(payload);
@@ -120,7 +134,7 @@ export async function verifyQStashSignature(
     const claims = JSON.parse(decoder.decode(decoded)) as { iss?: string; sub?: string; exp?: number; nbf?: number; body?: string };
     const now = Math.floor(Date.now() / 1000);
     if (claims.iss !== "Upstash") return false;
-    if (typeof claims.exp !== "number" || claims.exp < now - 5) return false;
+    if (typeof claims.exp !== "number" || claims.exp < now) return false;
     if (typeof claims.nbf === "number" && claims.nbf > now + 5) return false;
     // La signature lie la requête à sa destination exacte (URL + query) et à son corps.
     if (claims.sub !== url) return false;

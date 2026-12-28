@@ -10,15 +10,24 @@
 export type KvEnv = {
   ALERTS_KV_REST_API_URL?: string;
   ALERTS_KV_REST_API_TOKEN?: string;
+  UPSTASH_REDIS_REST_URL?: string;
+  UPSTASH_REDIS_REST_TOKEN?: string;
 };
 
 export type KvResult = { ok: true; result: unknown } | { ok: false; error: string };
 
 function kvEnv(env: KvEnv): { url: string; token: string } | null {
-  const url = env.ALERTS_KV_REST_API_URL;
-  const token = env.ALERTS_KV_REST_API_TOKEN;
+  // Priorité aux noms historiques de production ; les noms du projet Freebuff
+  // (UPSTASH_REDIS_REST_*) servent de repli explicite et documenté.
+  const url = env.ALERTS_KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
+  const token = env.ALERTS_KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
   return { url: url.replace(/\/+$/, ""), token };
+}
+
+/** Vrai si les identifiants Redis sont présents (sans révéler leur valeur). */
+export function kvConfigured(env: KvEnv): boolean {
+  return kvEnv(env) !== null;
 }
 
 export async function kv(env: KvEnv, command: (string | number)[]): Promise<KvResult> {
@@ -95,4 +104,29 @@ export async function kvUnlock(env: KvEnv, key: string, value: string): Promise<
     key,
     value,
   ]);
+}
+
+/**
+ * Compteur distribué (fenêtre fixe) pour remplacer les limites en mémoire
+ * limitées à une seule isolate. Retourne `null` si Redis est indisponible :
+ * l'appelant garde alors son compteur mémoire local en secours.
+ */
+export async function kvRateLimit(
+  env: KvEnv,
+  key: string,
+  max: number,
+  windowSeconds: number,
+): Promise<boolean | null> {
+  if (!kvConfigured(env)) return null;
+  const fullKey = `ratelimit:${key}`;
+  const hit = await kv(env, ["INCR", fullKey]);
+  if (!hit.ok || typeof hit.result !== "number") return null;
+  if (hit.result === 1) await kv(env, ["EXPIRE", fullKey, windowSeconds]);
+  return hit.result > max;
+}
+
+/** Remise à zéro d'un compteur (ex. login réussi). */
+export async function kvRateLimitClear(env: KvEnv, key: string): Promise<void> {
+  if (!kvConfigured(env)) return;
+  await kv(env, ["DEL", `ratelimit:${key}`]);
 }

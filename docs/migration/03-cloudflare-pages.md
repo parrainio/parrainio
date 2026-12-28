@@ -1,0 +1,81 @@
+# 03 — Configuration Cloudflare Pages
+
+Statut : **préparée**, **aucun projet Pages créé**, **aucun déploiement effectué**.
+
+## Configuration du projet Pages
+
+Deux approches possibles. La méthode recommandée est un projet connecté au dépôt Git
+pour que le Deploy Hook relance réellement un build.
+
+| Paramètre | Valeur |
+| --- | --- |
+| Framework preset | None / custom |
+| Build command | `npm ci && node poc/architecture-a/scripts/build-static.mjs` |
+| Build output directory | `poc/architecture-a/site` |
+| Root directory | racine du dépôt |
+| Variable Node | `NODE_VERSION=24` |
+| Production branch | branche validée (par défaut `master` après fusion) |
+
+Alternative : Direct Upload de `poc/architecture-a/site` avec
+`wrangler pages deploy`. Dans ce cas, le Deploy Hook ne relance pas le build : il faut
+relancer manuellement le build et l'upload.
+
+## Variables de build
+
+Modèle : `poc/architecture-a/build.env.example` (valeurs factices).
+
+| Variable | Obligatoire | Rôle |
+| --- | --- | --- |
+| `ALERTS_KV_REST_API_URL` | Oui (ou repli explicite) | URL REST Upstash lue au build |
+| `ALERTS_KV_REST_API_TOKEN` | Oui (ou repli explicite) | Jeton REST Upstash ; utiliser un jeton en lecture seule si disponible |
+| `POC_API_PROXY_ORIGIN` | Oui pour les formulaires | Origine Worker sans slash final |
+| `POC_BUILD_USE_REMOTE_KV=1` | Non | Autorise le repli `UPSTASH_REDIS_REST_URL/TOKEN` |
+| `NODE_VERSION=24` | Recommandé | Version Node du build |
+
+Sans variable explicite, `build-static.mjs` utilise toujours le mock local
+`http://127.0.0.1:4011`. C'est volontaire : le shell local peut exporter les secrets
+du projet, et le build ne doit pas lire une base distante par accident. Un jeton manquant
+pour un KV distant déclenche une erreur immédiate.
+
+Le build fait uniquement des lectures Redis (`GET`). Il ne fait aucune écriture.
+
+## Sortie produite
+
+- 444 pages HTML, 2 133 fichiers, 71,42 MiB.
+- `_redirects` : 3 redirections permanentes 301 + `/api/* <POC_API_PROXY_ORIGIN>/api/:splat 200`
+  si le proxy est configuré.
+- `_headers` : en-têtes de sécurité de base (`X-Content-Type-Options: nosniff`,
+  `Referrer-Policy`, `Permissions-Policy`) et `/admin/*` (`X-Robots-Tag: noindex, nofollow`,
+  `Cache-Control: no-store`, `X-Frame-Options: DENY`).
+- `sitemap.xml` (338 URLs), `robots.txt`, `404.html`, `admin/index.html`.
+
+Si `POC_API_PROXY_ORIGIN` est vide, les formulaires publics et la console admin ne
+peuvent pas joindre `/api/...` via le domaine Pages : ils reçoivent une 404.
+
+## Deploy Hook
+
+1. Pages → projet → Settings → Builds & deployments → Deploy hooks.
+2. Créer un hook (nom : `admin-rebuild`), branche de production.
+3. Copier l'URL une seule fois dans le secret Worker `PAGES_DEPLOY_HOOK_URL`.
+4. Chaque sauvegarde admin avec `rebuild: true` (défaut) appelle ce hook en POST.
+
+Aucun vrai Deploy Hook n'a été appelé pendant cette mission. Le test E2E utilise le mock
+`http://127.0.0.1:8791/hook`.
+
+## Quotas Pages Free (vérifiés le 28/12/2026)
+
+- 500 builds par mois.
+- 1 build simultané.
+- 20 minutes maximum par build.
+- 20 000 fichiers par déploiement.
+- 25 MiB maximum par fichier.
+
+Le site actuel utilise 2 133 fichiers ; le plus gros fichier mesure 1 953 KiB.
+Un build local dure environ 36–68 s selon la charge de la VM dans les tests E2E (127 s observé sur VM fortement chargée).
+Une sauvegarde admin = un rebuild : au-delà d'environ 16 sauvegardes par jour, le quota
+mensuel de 500 builds peut être atteint. Aucun regroupement automatique n'est implémenté.
+
+## Domaine et DNS
+
+Ne rien modifier maintenant. La bascule DNS vers Pages est une opération humaine,
+après validation sur un domaine `pages.dev` de test et après les mesures Cloudflare.

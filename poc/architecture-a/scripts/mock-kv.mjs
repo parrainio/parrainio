@@ -77,6 +77,24 @@ function execute(command) {
     expiresAt.delete(args[0]);
     return store.delete(args[0]) ? 1 : 0;
   }
+  if (name === "INCR") {
+    const key = args[0];
+    const current = Number.parseInt(store.get(key) ?? "0", 10);
+    if (!Number.isFinite(current)) throw new Error("ERR value is not an integer");
+    const next = current + 1;
+    store.set(key, String(next));
+    if (!expiresAt.has(key)) {
+      // Sans TTL explicite, le compteur reste borné par la clé EXPIRE posée par le client.
+    }
+    return next;
+  }
+  if (name === "EXPIRE") {
+    const key = args[0];
+    const seconds = Number(args[1]);
+    if (!store.has(key)) return 0;
+    expiresAt.set(key, Date.now() + Math.max(0, seconds) * 1000);
+    return 1;
+  }
   if (name === "EVAL") {
     // Seul script utilisé : libération compare-and-delete du verrou.
     const [, numKeys, key, expected] = args;
@@ -138,7 +156,7 @@ const server = http.createServer((request, response) => {
     response.end(JSON.stringify({ ok: true, count: store.size }));
     return;
   }
-  if (request.method !== "POST") {
+  if (request.method !== "POST" || (url.pathname !== "/" && url.pathname !== "/pipeline")) {
     response.statusCode = 404;
     response.end("not found");
     return;
