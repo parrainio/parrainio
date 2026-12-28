@@ -7,14 +7,15 @@
  *  - signature QStash (JWT HS256) ; fenêtre de créneau ;
  *  - sauvegarde admin → Deploy Hook → rebuild statique → page publique à jour.
  *
- * Écrit /tmp/poc-e2e.json. Aucun e-mail réel : tout passe par le mock SMTP.
+ * Écrit le résultat dans le répertoire temporaire de l'utilisateur (voir harness).
+ * Aucun e-mail réel : tout passe par le mock SMTP.
  */
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { createHash, createHmac } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { POC, ROOT, BASE, KV, startStack, sleep } from "./harness.mjs";
+import { POC, ROOT, BASE, KV, startStack, sleep, artifactPath, ensureTestDevVars } from "./harness.mjs";
 
 const ADMIN_PASSWORD = "PocAdmin2026!";
 const CRON_SECRET = "poc-local-cron-secret-0123456789";
@@ -147,6 +148,7 @@ const hookServer = http.createServer((request, response) => {
 });
 await new Promise((resolve) => hookServer.listen(8791, "127.0.0.1", resolve));
 
+ensureTestDevVars();
 const stack = await startStack({ withSmtp: true, pagesDev: false, resetKv: true });
 const smtpMessages = () => stack.smtp.messages;
 const lastMailBody = () => decodeMail(smtpMessages()[smtpMessages().length - 1].raw).body;
@@ -397,6 +399,7 @@ const stats = {
   hookCalls: hookCalls.length,
   baseline: baselineStats ?? null,
 };
-fs.writeFileSync("/tmp/poc-e2e.json", JSON.stringify({ checkedAt: new Date().toISOString(), stats, checks }, null, 2));
-console.log(`\n${stats.passed}/${stats.total} vérifications PASS, ${stats.failed} FAIL — résultats dans /tmp/poc-e2e.json`);
+const resultFile = artifactPath("poc-e2e.json");
+fs.writeFileSync(resultFile, JSON.stringify({ checkedAt: new Date().toISOString(), stats, checks }, null, 2));
+console.log(`\n${stats.passed}/${stats.total} vérifications PASS, ${stats.failed} FAIL — résultats dans ${resultFile}`);
 process.exit(failed.length === 0 ? 0 : 1);

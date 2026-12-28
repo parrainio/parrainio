@@ -16,7 +16,6 @@ import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { getEffectivePublicOffers } from "@/lib/publicOffers";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
 import { getOfferReferralUrl } from "@/data/offers";
-import { connection } from "next/server";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import styles from "./page.module.css";
 
@@ -48,7 +47,6 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 }
 
 export default async function Home() {
-  await connection();
   // Source effective unique : administration prioritaire, campagne pour les
   // seules offres en pourcentage, puis politique et données locales.
   const [effectiveOffers, campaign] = await Promise.all([getEffectivePublicOffers(), getActiveBoostedCampaign()]);

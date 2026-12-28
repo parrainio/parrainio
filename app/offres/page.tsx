@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
 import { getEffectivePublicOffers } from "@/lib/publicOffers";
@@ -8,7 +7,14 @@ import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import PublicHeader from "@/components/PublicHeader";
 import OffersCatalog from "./OffersCatalog";
 
-
+/*
+ * Page statique (prérendue au build, revalidée à la demande par l'admin via
+ * revalidatePath("/offres") + purge du cache Workers). Les filtres (recherche,
+ * catégorie, prime, condition) sont lus dans l'URL côté client : le HTML
+ * prérendu contient tout le catalogue, les liens internes et le JSON-LD.
+ * Aucun `connection()`, aucun `searchParams` serveur : le Worker n'est jamais
+ * rendu pour /offres tant que le cache edge est chaud.
+ */
 
 export const metadata: Metadata = {
   title: "Offres de parrainage : primes, codes et conditions",
@@ -18,16 +24,10 @@ export const metadata: Metadata = {
   openGraph: { url: "/offres", type: "website", siteName: "Parrainio", locale: "fr_FR", images: [OG_IMAGE] },
 };
 
-type OffresPageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-export default async function OffresPage({ searchParams }: OffresPageProps) {
-  await connection();
-  const [effectiveOffers, campaign, resolvedSearchParams] = await Promise.all([
+export default async function OffresPage() {
+  const [effectiveOffers, campaign] = await Promise.all([
     getEffectivePublicOffers(),
     getActiveBoostedCampaign(),
-    searchParams,
   ]);
   // Source effective unique (admin > campagne > politique), puis promotion
   // Hello bank! uniquement si l'administration n'a rien fixé.
@@ -35,18 +35,10 @@ export default async function OffresPage({ searchParams }: OffresPageProps) {
   const hubSlugByCategory = Object.fromEntries(
     CATEGORY_HUBS.map((hub) => [hub.group, hub.slug] as const)
   );
-  const firstParam = (value: string | string[] | undefined) =>
-    Array.isArray(value) ? value[0] ?? "" : value ?? "";
-  const q = firstParam(resolvedSearchParams.q);
-  const category = firstParam(resolvedSearchParams.category);
-  const prime = firstParam(resolvedSearchParams.prime);
-  const condition = firstParam(resolvedSearchParams.condition);
-  const catalogKey = `${q}|${category}|${prime}|${condition}`;
 
   return (
     <>
       <OffersCatalog
-        key={catalogKey}
         offers={offers}
         campaign={campaign}
         hubSlugByCategory={hubSlugByCategory}

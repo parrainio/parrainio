@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
 import { getPublicOffers } from "@/lib/publicOffers";
@@ -46,7 +45,6 @@ function faqFor(parcours: ParrainioParcours): FaqItem[] {
 }
 
 export default async function ParcoursGagner1000Detail({ parcours }: { parcours: ParrainioParcours }) {
-  await connection();
   const offers = await getPublicOffers();
   const offerBySlug = new Map(offers.map((offer) => [offer.slug, offer]));
   const otherParcours = parcours.key === "a" ? PARCOURS_B : PARCOURS_A;

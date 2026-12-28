@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -108,7 +107,6 @@ function rowOf(offer: ManagedOffer): BankRow {
 }
 
 export default async function ComparatifParrainageBancairePage() {
-  await connection();
   const offers = applyHelloBankReward(await getPublicOffers());
   const helloBankPromotion = getHelloBankPromotion(new Date());
   const helloBankOffer = offers.find((offer) => offer.slug === "hello-bank");

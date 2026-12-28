@@ -1,15 +1,17 @@
 /**
  * Mesure le CPU local (profileur V8 100 µs via l'inspecteur workerd) des
  * endpoints du Worker API et la latence de livraison statique (Pages dev).
- * Écrit /tmp/poc-cpu.json. Tout reste local : mock KV 4011, mock SMTP 2527.
+ * Écrit le résultat dans le répertoire temporaire de l'utilisateur (voir harness).
+ * Tout reste local : mock KV 4011, mock SMTP 2527.
  */
 import fs from "node:fs";
-import { BASE, PAGES_BASE, KV, startStack, connectInspector, measureRequest, stats } from "./harness.mjs";
+import { BASE, PAGES_BASE, KV, startStack, connectInspector, measureRequest, stats, artifactPath, ensureTestDevVars } from "./harness.mjs";
 
 const ADMIN_PASSWORD = "PocAdmin2026!";
 const CRON = "Bearer poc-local-cron-secret-0123456789";
 const jsonHeaders = { "content-type": "application/json" };
 const rows = [];
+ensureTestDevVars();
 const stack = await startStack({ withSmtp: true, pagesDev: true, resetKv: true });
 let inspector = null;
 
@@ -200,12 +202,13 @@ try {
   if (mailsAfterNotify - mailsBefore !== 3) throw new Error(`${mailsAfterNotify - mailsBefore} e-mail(s) au lieu de 3`);
   if (replaySummary.noChange !== 15 || replayNewMails !== 0) throw new Error("rejeu non idempotent");
 
-  fs.writeFileSync("/tmp/poc-cpu.json", JSON.stringify({
+  const cpuResultFile = artifactPath("poc-cpu.json");
+  fs.writeFileSync(cpuResultFile, JSON.stringify({
     measuredAt: new Date().toISOString(),
     environment: "wrangler dev (workerd local), profileur V8 100 µs ; 3–5 requêtes par ligne (médiane), sauf référence (1 par lot ×18) et notify (3 tours)",
     rows, staticRows, baselineSummary, checks,
   }, null, 2));
-  console.log(`OK — résultats dans /tmp/poc-cpu.json (KV baseline: ${baselineCommands} commandes pour 18 lots / 267 offres)`);
+  console.log(`OK — résultats dans ${cpuResultFile} (KV baseline: ${baselineCommands} commandes pour 18 lots / 267 offres)`);
 } finally {
   inspector?.close();
   await stack.stopAll();

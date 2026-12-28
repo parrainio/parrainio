@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { SVGProps } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { getOfferReferralUrl } from "@/data/offers";
 import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import type { ManagedOffer } from "@/data/managedOffers";
@@ -287,13 +287,19 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   );
 }
 
-export default function OffersCatalog({ offers, hubSlugByCategory, campaign, header }: OffersCatalogProps) {
+/*
+ * Vue purement présentationnelle : reçoit la query string de l'URL.
+ * - `urlQuery=""` : rendu de repli prérendu (tout le catalogue, filtres par
+ *   défaut) → le HTML statique contient les 267 offres, le H1, le JSON-LD et
+ *   les liens internes (SEO intact) ;
+ * - `urlQuery` réelle : instance vivante alimentée par useSearchParams()
+ *   (navigation Next, retour/avance), qui applique les filtres de l'URL.
+ */
+function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQuery }: OffersCatalogProps & { urlQuery: string }) {
   /* L'URL est la source de vérité des filtres. L'état initial est relu depuis
-     useSearchParams() à chaque montage (chargement direct, lien, arbre restauré
+     la query string à chaque montage (chargement direct, lien, arbre restauré
      par Next après Retour/Avancer), jamais depuis des props serveur en cache
      qui peuvent décrire une URL antérieure. */
-  const searchParams = useSearchParams();
-  const urlQuery = searchParams.toString();
   const urlFilters = useMemo(
     () => parseCatalogFiltersFromSearchParams(new URLSearchParams(urlQuery), offers, hubSlugByCategory),
     [urlQuery, offers, hubSlugByCategory],
@@ -978,5 +984,24 @@ export default function OffersCatalog({ offers, hubSlugByCategory, campaign, hea
         </div>
       </footer>
     </main>
+  );
+}
+
+function OffersCatalogWithUrlSync(props: OffersCatalogProps) {
+  const searchParams = useSearchParams();
+  return <OffersCatalogView {...props} urlQuery={searchParams.toString()} />;
+}
+
+/**
+ * Point d'entrée : la frontière Suspense permet le prérendu statique de
+ * /offres sans `connection()`. Le repli (catalogue complet, filtres par
+ * défaut) est dans le HTML initial ; après hydratation, l'instance vivante
+ * lit useSearchParams() et applique les filtres présents dans l'URL.
+ */
+export default function OffersCatalog(props: OffersCatalogProps) {
+  return (
+    <Suspense fallback={<OffersCatalogView {...props} urlQuery="" />}>
+      <OffersCatalogWithUrlSync {...props} />
+    </Suspense>
   );
 }

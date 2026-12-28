@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { getOfferReferralUrl } from "@/data/offers";
+import { getOfferReferralUrl, offers as seedOffers } from "@/data/offers";
 import { getPublicOffer, getPublicOffers } from "@/lib/publicOffers";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { applyVerifiedCorrections } from "@/lib/offerCorrections";
@@ -137,13 +136,24 @@ function GlobeIcon() {
   );
 }
 
+/*
+ * Les 267 fiches sont prérendues au build (cache de build embarqué dans les
+ * assets statiques : zéro écriture KV au déploiement). `dynamicParams` reste
+ * à true pour que le manifeste Next marque la route avec `fallback: null` —
+ * condition nécessaire à l'interception de cache OpenNext (`x-opennext-cache:
+ * HIT`) pour les slugs prérendus. Un slug inconnu est rendu par Next puis 404.
+ * Revalidation : uniquement à la demande (admin → revalidatePath + purge).
+ */
+export function generateStaticParams() {
+  return seedOffers.map((offer) => ({ slug: offer.slug }));
+}
+
 export default async function OfferPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  await connection();
   const managedOffer = await getPublicOffer(slug);
 
   if (!managedOffer) {

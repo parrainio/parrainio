@@ -2,4 +2,5 @@
 .static-src/
 site/
 .wrangler/
+.dev.vars
 *.log

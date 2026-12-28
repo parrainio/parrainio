@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
@@ -133,7 +132,6 @@ const jsonLd = {
 };
 
 export default async function ComprendreTroisMontantsPage() {
-  await connection();
   const exemples = buildExemples(await getEffectivePublicOffers());
   return (
     <main className={styles.page}>

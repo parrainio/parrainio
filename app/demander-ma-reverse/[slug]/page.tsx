@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPublicOffer } from "@/lib/publicOffers";
+import { getPublicOffer, getPublicOffers } from "@/lib/publicOffers";
 import { formatProductNames } from "@/lib/productNames";
 import { observatoire } from "@/lib/observatoireConditions";
 import { canRequestReverse } from "@/lib/reverseEligibility";
@@ -11,6 +11,19 @@ import ReverseRequestForm from "./ReverseRequestForm";
 import styles from "./page.module.css";
 
 type ReverseRequestPageProps = { params: Promise<{ slug: string }> };
+
+/*
+ * Formulaire noindex : prérendu au build pour les offres éligibles au
+ * reversement (aucun rendu Worker sur cache miss pour ces pages). Les offres
+ * rendues éligibles plus tard par une modification admin restent rendues à la
+ * demande (dynamicParams par défaut) puis revalidées par l'admin.
+ */
+export async function generateStaticParams() {
+  const offers = await getPublicOffers();
+  return offers
+    .filter((offer) => canRequestReverse(offer))
+    .map((offer) => ({ slug: offer.slug }));
+}
 
 export async function generateMetadata({ params }: ReverseRequestPageProps): Promise<Metadata> {
   const { slug } = await params;

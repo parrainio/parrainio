@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
 import OfferLogo from "@/components/OfferLogo";
@@ -141,7 +140,6 @@ function rowOf(offer: ManagedOffer, total: number): RankingRow {
 export default async function ClassementPrimesPage() {
   // Le classement part des offres gérées et écarte Hello bank! avant de
   // calculer les positions, les totaux par catégorie et les données structurées.
-  await connection();
   const euros: { offer: ManagedOffer; total: number }[] = [];
   const others: ManagedOffer[] = [];
   const variables: ManagedOffer[] = [];

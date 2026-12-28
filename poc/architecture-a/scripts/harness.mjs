@@ -4,6 +4,7 @@
  * 9231) et serveur statique « Pages » (8790). Tout est local (127.0.0.1).
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -23,6 +24,26 @@ export const PAGES_BASE = `http://127.0.0.1:${PAGES_PORT}`;
 export const KV = `http://127.0.0.1:${KV_PORT}`;
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Répertoire de résultats propre à l'utilisateur courant (évite les collisions /tmp). */
+export function testArtifactsDir() {
+  const uid = typeof process.getuid === "function" ? process.getuid() : "user";
+  const dir = path.join(os.tmpdir(), `parrainio-poc-tests-${uid}`);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function artifactPath(name) {
+  return path.join(testArtifactsDir(), name);
+}
+
+/** Crée .dev.vars local (valeurs de test) s'il est absent, sans jamais écraser. */
+export function ensureTestDevVars() {
+  const target = path.join(POC, ".dev.vars");
+  const example = path.join(POC, ".dev.vars.example");
+  if (!fs.existsSync(target) && fs.existsSync(example)) fs.copyFileSync(example, target);
+  return target;
+}
 
 export const fetchT = (url, init = {}, ms = 2500) => fetch(url, { ...init, signal: AbortSignal.timeout(ms) });
 
