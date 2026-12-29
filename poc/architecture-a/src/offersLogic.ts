@@ -776,14 +776,17 @@ export type ResolveContext = {
 /**
  * Cache des résolutions de base (offre sans override, sans campagne active).
  * Les 267 offres publiques sont résolues à chaque build/lecture ; la résolution
- * de base ne dépend que du seed, des corrections, de la promo Hello bank et du
- * mode brut. Le cache est invalidé si les références corrections/helloBank
- * changent (tests ou autre jeu de données). Retour en lecture seule.
+ * de base ne dépend que du seed (identité de l'objet), des corrections, de la
+ * promo Hello bank et du mode brut. Le cache est invalidé si les références
+ * corrections/helloBank changent (tests ou autre jeu de données). Les entrées
+ * sont indexées par l'objet seed (WeakMap) : deux seeds différents ayant le
+ * même slug ne partagent jamais leur résolution, et la mémoire est libérée avec
+ * les seeds. Retour en lecture seule.
  */
 let baseResolutionCache: {
   corrections: CorrectionsMap | undefined;
   helloBank: HelloBankPromotion | undefined;
-  entries: Map<string, ResolvedOffer>;
+  entries: WeakMap<SeedOffer, Map<string, ResolvedOffer>>;
 } | null = null;
 
 export function resolveOffer(
@@ -803,19 +806,23 @@ export function resolveOffer(
     baseResolutionCache = {
       corrections: context.corrections,
       helloBank: context.helloBank,
-      entries: new Map(),
+      entries: new WeakMap(),
     };
   }
   let helloPeriod = "";
   if (!context.raw && seed.slug === "hello-bank" && context.helloBank) {
     helloPeriod = (context.now ?? Date.now()) < Date.parse(context.helloBank.promotionEnd) ? ":promo" : ":regular";
   }
-  const key = `${context.raw ? "raw" : "eff"}:${seed.slug}${helloPeriod}`;
-  const cached = baseResolutionCache.entries.get(key);
+  const key = `${context.raw ? "raw" : "eff"}${helloPeriod}`;
+  let entries = baseResolutionCache.entries.get(seed);
+  if (!entries) {
+    entries = new Map();
+    baseResolutionCache.entries.set(seed, entries);
+  }
+  const cached = entries.get(key);
   if (cached) return cached;
-  if (baseResolutionCache.entries.size >= 1000) baseResolutionCache.entries.clear();
   const resolved = resolveOfferUncached(seed, override, context);
-  baseResolutionCache.entries.set(key, resolved);
+  entries.set(key, resolved);
   return resolved;
 }
 

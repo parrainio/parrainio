@@ -9,16 +9,16 @@ Aucun test réel Cloudflare, QStash, Upstash distant ou OVH. Détail complet dan
 | Suite | Commande | Next 16.3.3 (lockfile, isolé) | Next 16.5.3 (hors lock) |
 | --- | --- | --- | --- |
 | Typecheck Worker | `npx tsc -p poc/architecture-a/tsconfig.json --noEmit` | OK | OK |
-| Unitaires (17) | `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs` | **17/17** | **17/17** |
+| Unitaires (19) | `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs` | **19/19** | **19/19** |
 | End-to-end (19) | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/test-e2e.mjs` | **19/19**, 0 FAIL | **19/19**, 0 FAIL |
 | Intégration (10) | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/test-integration.mjs` | **10/10** | **10/10** |
-| Alertes (10) | `node poc/architecture-a/scripts/test-alerts.mjs` | **10/10** | **10/10** (mêmes tests, sans build Next) |
-| Conservation PII (5) | `node poc/architecture-a/scripts/test-retention.mjs` | **5/5** | **5/5** (sans build Next) |
+| Alertes (11) | `node poc/architecture-a/scripts/test-alerts.mjs` | **11/11** | **11/11** (mêmes tests, sans build Next) |
+| Conservation PII (6) | `node poc/architecture-a/scripts/test-retention.mjs` | **6/6** | **6/6** (sans build Next) |
 | Console admin Chromium (11) | `node poc/architecture-a/scripts/test-admin-ui.mjs` | **11/11** | — (site final 16.3.3) |
 | Responsive Chromium (19) | `node poc/architecture-a/scripts/test-responsive.mjs` | **19/19** | — |
 | Audit statique | `node poc/architecture-a/scripts/audit-static.mjs` | 0 échec critique, 0 problème | 0 échec critique, 0 problème |
 | Build statique | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/build-static.mjs` | 444 pages, 2 575 fichiers, 89,69 MiB (55,9 s) | 444 pages, 2 133 fichiers, 71,4 Mo (build E2E) |
-| Bundle | `npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc` | **605,16 KiB brut / 90,44 KiB gzip** | — |
+| Bundle | `npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc` | **605,92 KiB brut / 90,54 KiB gzip** | — |
 | Navigateur (phase 2) | Playwright Chromium, `static-server.mjs` seul | OK (hydratation, filtres, favoris) | — |
 
 Le contrôle 16.3.3 utilise un dossier isolé créé depuis `package.json` et
@@ -43,7 +43,7 @@ contrôles statiques portent donc toujours sur le bon build. Derniers runs :
 82,1 s (intégration 10/10) ; 16.5.3 = 84,1 + 84,4 + 76,2 s (E2E 19/19, 2 133 fichiers
 scannés) et 97,9 + 83,0 + 75,7 s (intégration 10/10).
 
-## Tests unitaires (17)
+## Tests unitaires (19)
 
 - Jetons : `hashEmail`, jeton d'alerte valide/falsifié/mauvais secret/champs invalides,
   jeton admin expiration, `safeEqual`.
@@ -213,19 +213,26 @@ node poc/architecture-a/scripts/test-admin-ui.mjs
   Note : le sélecteur du champ e-mail d'alerte est désormais limité au formulaire
   `OfferChangeAlert_form` visible (un premier sélecteur global pouvait viser un champ
   masqué et échouer par intermittence à 1440 px).
-- `test-retention.mjs` (5 checks) : TTL 7/365/30 jours, renouvellement 60 s → 365 j après
+- `test-retention.mjs` (6 checks) : TTL 7/365/30 jours, renouvellement 60 s → 365 j après
   notification, purge avis 120 j/45 j, conservation approved 400 j et récents, aucune
-  seconde écriture, CSP des pages HTML Worker.
-- `test-unit.mjs` (17 checks) : ajout époque de session admin (signature/vérification,
-  changement d'époque invalide) et politique de rétention (défauts, bornes, valeurs
-  invalides, purge pure).
+  seconde écriture, CSP des pages HTML Worker ; **purge sérialisée** : verrou
+  `admin:lock:reviews` tenu → 409 sans écriture ni résurrection, puis purge persistée
+  après libération.
+- `test-unit.mjs` (19 checks) : époque de session admin (signature/vérification,
+  changement d'époque invalide), politique de rétention (défauts, bornes, valeurs
+  invalides, purge pure), **cache HMAC isolé par secret/époque**, **cache de résolution
+  `resolveOffer` isolé par objet seed (WeakMap), override/campagne non cachés, invalidation
+  par corrections**.
+- `test-alerts.mjs` (11 checks) : ajout **verrou par offre non acquis** pour un changement
+  sans abonné (0 `EVAL` de verrou) et pour un `no-change` (0 `SET`, 0 `EVAL`), compteurs
+  du mock KV à l'appui (en plus du test existant de verrou concurrent pendant un envoi).
 - `test-e2e.mjs` : vérifie la CSP statique (`default-src 'self'`, `frame-ancestors 'none'`,
   `object-src 'none'`, polices Google) ; logout révoque cookie et Bearer puis reconnexion.
 - `test-integration.mjs` : logout via proxy révoque Bearer/cookie (401) puis reconnexion.
-- Derniers runs : E2E 16.3.3 19/19 (site reconstruit 444 pages, 2 575 fichiers, 0 seuil
-  secret) et 16.5.3 19/19 (444 pages, 2 133 fichiers) ; intégration 16.3.3 10/10 et
-  16.5.3 10/10 ; alertes 10/10 ; unitaires 17/17 ; UI 11/11 ; responsive 19/19 ;
-  rétention 5/5 ; audit 0 problème.
+- Derniers runs (après correctifs d'audit) : E2E 16.3.3 19/19 (site reconstruit 444 pages,
+  2 575 fichiers, 0 secret) et 16.5.3 19/19 (444 pages, 2 133 fichiers) ; intégration
+  16.3.3 10/10 et 16.5.3 10/10 ; alertes 11/11 ; unitaires 19/19 ; UI 11/11 ; responsive
+  19/19 ; rétention 6/6 ; audit 0 problème.
 - Mesures CPU locales phase 4 : voir [20-cpu-cloudflare.md](20-cpu-cloudflare.md).
 
 ## Tests non exécutés

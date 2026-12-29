@@ -10,7 +10,7 @@ mocks et les tests reproductibles. La préproduction réelle n'a pas encore eu l
 
 - [x] Révocation immédiate des sessions admin par époque KV (`admin:session:epoch`) :
       logout → ancien cookie **et** ancien Bearer refusés en 401, reconnexion OK.
-      Vérifié par `test-unit` (17/17), `test-e2e` (19/19), `test-integration` (10/10),
+      Vérifié par `test-unit` (19/19), `test-e2e` (19/19), `test-integration` (10/10),
       `test-admin-ui` (11/11).
 - [x] Fail closed : si KV est indisponible, l'administration renvoie 503 (jamais
       d'acceptation). Vérifié par UI (reprise après 503) et intégration.
@@ -29,20 +29,25 @@ mocks et les tests reproductibles. La préproduction réelle n'a pas encore eu l
 - [x] Inventaire PII complet (alertes, avis, demandes non stockées, sessions, rate limit,
       verrous). Voir 19-donnees-personnelles-retention.md.
 - [x] TTL abonnements : 7 j en attente, 365 j actif renouvelé à chaque notification,
-      30 j désabonné (`ALERT_*_TTL_DAYS`). Vérifié par `test-retention` 5/5.
+      30 j désabonné (`ALERT_*_TTL_DAYS`). Vérifié par `test-retention` 6/6.
 - [x] Purge des avis en attente > 90 j et rejetés > 30 j (`REVIEW_*_RETENTION_DAYS`),
       conservation des approuvés ; date illisible conservée ; aucune écriture sans
-      suppression. Vérifié par `test-retention` et `test-unit`.
+      suppression. **Purge sérialisée par `admin:lock:reviews`** (même verrou que
+      modération/suppression, chemin courant sans verrou) ; test dédié verrou tenu → 409,
+      aucune écriture, puis purge après libération. Vérifié par `test-retention` et `test-unit`.
 - [x] Politique configurable sans redéploiement du code (variables Worker).
 
 ### CPU (travail local uniquement, pas la limite Cloudflare)
 
-- [x] Cache borné des clés HMAC (max 16).
-- [x] Cache des résolutions de base sans override/campagne (invalidé par les références).
-- [x] Verrou par offre pris uniquement lors d'un envoi réel.
+- [x] Cache borné des clés HMAC (max 16) ; test unitaire d'isolation par secret et époque.
+- [x] Cache des résolutions de base sans override/campagne, indexé par objet seed (WeakMap,
+      deux seeds de même slug isolés), invalidé par les références ; test unitaire dédié.
+- [x] Verrou par offre pris uniquement lors d'un envoi réel ; test alertes dédié
+      (changed-no-subscribers : 0 EVAL de verrou ; no-change : 0 SET / 0 EVAL).
 - [x] TTL renouvelé dans le pipeline ; 606 commandes KV pour 18 lots (contre 1 140).
 - [x] Mesures locales par route et analyse Redis/JSON/boucles documentées
-      (20-cpu-cloudflare.md) ; tests de non-régression verts.
+      (20-cpu-cloudflare.md) ; tests de non-régression ciblés verts (cache HMAC, cache
+      `resolveOffer`, verrou paresseux) en plus des suites E2E/intégration/alertes.
 - [x] Procédure de mesure réelle rédigée (dashboard, logs, GraphQL, grille de décision).
 
 ### Console, mobile, SEO
@@ -65,12 +70,15 @@ mocks et les tests reproductibles. La préproduction réelle n'a pas encore eu l
 - [x] Build/test Next 16.5.3 : 444 pages, 2 133 fichiers, 71,4 Mo ; E2E 19/19,
       intégration 10/10.
 - [x] Typecheck `tsc --noEmit` OK.
-- [x] Bundle Worker `wrangler deploy --dry-run` : 605,16 KiB brut / 90,44 KiB gzip.
-- [x] Tests alertes 10/10 (mocks, 0 e-mail réel, 0 écriture distante).
+- [x] Bundle Worker `wrangler deploy --dry-run` : **605,92 KiB brut / 90,54 KiB gzip**.
+- [x] Tests alertes 11/11 (mocks, 0 e-mail réel, 0 écriture distante).
 - [x] Préflight local avec valeurs factices : PRÊT ; préflight strict sur modèles :
       8 erreurs attendues, analysées et classées (21-preflight-analyse.md).
-- [x] Cohérence 9/9 vs 10/10 tranchée : la suite alertes contient 10 vérifications
-      (9/9 était un run intermédiaire avant le 10e test multipart/limites).
+- [x] Cohérence 9/9 vs 10/10 tranchée : la suite alertes contient 11 vérifications
+      après le correctif d'audit (10/10 avant, déjà exact : 10 `await check` dans le script).
+      Le 9/9 correspond à un décompte antérieur/incomplet (run intermédiaire avant le 10e
+      test multipart/limites selon l'historique) ; aucun log 9/9 n'est archivé, le log final
+      11/11 est vérifié.
 - [x] Documentation phase 4 : guides 17 à 24, README, rapport final, checklist.
 
 ## B. À tester sur Cloudflare (préproduction réelle, aucune ressource créée à ce jour)
@@ -111,6 +119,8 @@ mocks et les tests reproductibles. La préproduction réelle n'a pas encore eu l
       notification), 30 j (désabonnée), 90 j (avis en attente), 30 j (avis rejeté) —
       accepter ou modifier les variables Worker ; décider du sort des avis approuvés et
       de la durée de conservation des e-mails de demande (RIB) dans la boîte OVH.
+- [ ] **Purge planifiée des avis** : aujourd'hui opportuniste à la lecture admin (sérialisée
+      par verrou) ; décider d'ajouter ou non une purge cron dédiée.
 - [ ] **MFA** : choisir Cloudflare Access (gratuit, recommandé) ou TOTP applicatif (à
       développer) ou acceptation écrite du risque mot de passe seul.
 - [ ] **Base Upstash** : base de préproduction dédiée vs base de production historique ;

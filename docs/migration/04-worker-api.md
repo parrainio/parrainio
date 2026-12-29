@@ -23,10 +23,11 @@ ou service payant. Le nom `parrainio-api-poc` et l'adresse `workers.dev` sont pr
 
 - Aucun package npm au runtime. Le Worker n'utilise que Web Crypto, `fetch`,
   `cloudflare:sockets` et les API standard Workers.
-- `wrangler deploy --dry-run` (phase 4, run final) : **605,16 KiB brut, 90,44 KiB gzip** ;
-  aucun autre binding que les variables non sensibles `PARRAINIO_CONTACT_EMAIL` et `SITE_URL`.
-  (Phase 3 : 597,48 KiB brut / 88,55 KiB gzip ; +7,68 KiB brut dus à la rétention, la
-  révocation d'époque et le cache de clés.)
+- `wrangler deploy --dry-run` (phase 4, run final après correctifs) : **605,92 KiB brut,
+  90,54 KiB gzip** ; aucun autre binding que les variables non sensibles
+  `PARRAINIO_CONTACT_EMAIL` et `SITE_URL`.
+  (Phase 3 : 597,48 KiB brut / 88,55 KiB gzip ; l'écart vient de la rétention, la
+  révocation d'époque, du cache de clés et des correctifs d'audit.)
 - `tsc -p poc/architecture-a/tsconfig.json --noEmit` : OK.
 - Le préflight local `node poc/architecture-a/scripts/preflight-deploy.mjs` vérifie les
   noms/formats de configuration sans afficher les valeurs (voir 08-secrets.md).

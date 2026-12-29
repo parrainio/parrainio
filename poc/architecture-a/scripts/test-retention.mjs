@@ -143,6 +143,28 @@ try {
     assert(second.retentionPurged === undefined && second.total === 3, "purge rejouée à tort");
     return "pending 120 j et rejected 45 j supprimés, approved 400 j, pending 5 j et rejected 10 j conservés, 2e lecture sans écriture";
   });
+
+  await check("avis : purge sérialisée par admin:lock:reviews (aucune écriture sans verrou, pas de résurrection)", async () => {
+    const iso = (daysAgo) => new Date(Date.now() - daysAgo * 86400 * 1000).toISOString().slice(0, 10);
+    const seeded = [
+      { id: "rev-a-purger", pseudo: "Ancien", rating: 5, text: "pending ancien", offerSlug: null, date: iso(120), status: "pending" },
+      { id: "rev-a-garder", pseudo: "Récent", rating: 8, text: "pending récent", offerSlug: null, date: iso(5), status: "pending" },
+    ];
+    assert((await kvCommand(["SET", "admin:reviews", JSON.stringify({ reviews: seeded, editorialSeeded: true })])).ok === true, "seed admin:reviews échoué");
+    // Un autre traitement (modération/suppression) tient le verrou : la purge doit attendre puis échouer sans écrire.
+    const hold = await kvCommand(["SET", "admin:lock:reviews", "test-holder", "NX", "EX", 30]);
+    assert(hold.ok === true && (await hold.json()).result === "OK", "verrou de test non posé");
+    const blocked = await fetchT(`${BASE}/api/admin/reviews`, { headers: { authorization: `Bearer ${token}` } });
+    assert(blocked.status === 409, `GET avis pendant verrou → HTTP ${blocked.status}`);
+    assert((await kvGetJson("admin:reviews")).reviews.length === 2, "purge écrite malgré le verrou");
+    assert((await kvCommand(["DEL", "admin:lock:reviews"])).ok === true, "libération du verrou de test échouée");
+    const resumed = await fetchT(`${BASE}/api/admin/reviews`, { headers: { authorization: `Bearer ${token}` } });
+    const body = await resumed.json();
+    assert(resumed.status === 200 && body.retentionPurged?.pending === 1, `purge après libération : HTTP ${resumed.status} ${JSON.stringify(body.retentionPurged)}`);
+    const stored = (await kvGetJson("admin:reviews")).reviews;
+    assert(stored.length === 1 && stored[0].id === "rev-a-garder", `avis restants inattendus : ${stored.map((review) => review.id).join(",")}`);
+    return "verrou tenu → 409, aucune écriture, avis conservés ; verrou libéré → purge persistée (1 retiré, 1 conservé)";
+  });
 } finally {
   await stack.stopAll();
 }

@@ -8,7 +8,7 @@ modifiée. Ce document n'est pas un avis juridique.
 
 | Donnée | Emplacement | Contenu exact | TTL / rétention phase 4 | Test |
 | --- | --- | --- | --- | --- |
-| Abonnement alerte en attente | Redis `alert:<sha256(email)>:<slug>` | e-mail **en clair**, slug, `status: "pending"`, `consent: true`, dates | **7 jours** (`ALERT_PENDING_TTL_DAYS`) | `test-retention` 5/5 |
+| Abonnement alerte en attente | Redis `alert:<sha256(email)>:<slug>` | e-mail **en clair**, slug, `status: "pending"`, `consent: true`, dates | **7 jours** (`ALERT_PENDING_TTL_DAYS`) | `test-retention` 6/6 |
 | Abonnement alerte actif | même clé, `status: "active"` | e-mail en clair, slug, statut, dates | **365 jours** (`ALERT_ACTIVE_TTL_DAYS`), **renouvelé** à chaque notification envoyée via pipeline `EXPIRE` | `test-retention` (60 s → 365 j après envoi) |
 | Abonnement désabonné | même clé, `status: "unsubscribed"` | e-mail en clair, slug, statut | **30 jours** (`ALERT_UNSUBSCRIBED_TTL_DAYS`) puis disparition | `test-retention` |
 | Avis en attente | Redis `admin:reviews` (JSON `{ reviews, editorialSeeded }`) | `pseudo`, `rating`, `text`, `offerSlug`, `date`, `status` — **pas d'e-mail, pas de nom légal** | **90 jours** (`REVIEW_PENDING_RETENTION_DAYS`), purge opportuniste | `test-retention` (pending 120 j supprimé, 5 j conservé) |
@@ -85,7 +85,9 @@ Questions à trancher par le propriétaire :
   avis (`GET /api/admin/reviews`). Sans visite admin, un avis en attente ou rejeté peut
   rester en Redis au-delà de la durée cible. Une purge par cron QStash (une fois par jour
   ou par semaine) serait plus rigoureuse : route dédiée + secret, coût Workers Free
-  minime, à ajouter si le propriétaire l'exige.
+  minime, à ajouter si le propriétaire l'exige. La purge est sérialisée avec les
+  modérations/suppressions par `admin:lock:reviews` : relecture puis écriture sous verrou
+  uniquement si des avis expirés sont présents (chemin courant : 2 GET, aucun verrou).
 - **Abonnement actif expiré** : un abonné jamais notifié pendant 365 j disparaît sans
   e-mail d'avertissement. La notification suivante ne le trouve plus. Décision produit à
   valider.
@@ -101,12 +103,14 @@ Questions à trancher par le propriétaire :
 
 ## 5. Tests
 
-- `scripts/test-retention.mjs` (5/5) : TTL pending 7 j, actif 365 j, renouvellement
+- `scripts/test-retention.mjs` (6/6) : TTL pending 7 j, actif 365 j, renouvellement
   60 s → 365 j après notification, désabonné 30 j, purge des avis pending > 90 j et
   rejected > 30 j avec conservation des approuvés/récents et absence de seconde écriture,
-  contrôle CSP HTML du Worker.
-- `scripts/test-unit.mjs` (17/17) : `retentionPolicy` (défauts, bornes, valeurs invalides),
-  `pruneReviewsByRetention`.
-- `scripts/test-alerts.mjs` (10/10) : non-régression alertes, verrous et TTL.
+  contrôle CSP HTML du Worker ; **purge sérialisée** : verrou `admin:lock:reviews` tenu →
+  409 sans écriture, avis conservés, puis purge persistée après libération.
+- `scripts/test-unit.mjs` (19/19) : `retentionPolicy` (défauts, bornes, valeurs invalides),
+  `pruneReviewsByRetention`, époque et cache HMAC, cache `resolveOffer`.
+- `scripts/test-alerts.mjs` (11/11) : non-régression alertes, verrous, TTL et absence de
+  verrou par offre pour changed-no-subscribers/no-change.
 - Aucun test sur Upstash réel ; aucune expiration réelle attendue en production avant les
   délais configurés.

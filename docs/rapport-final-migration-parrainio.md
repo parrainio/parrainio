@@ -2,7 +2,8 @@
 
 **Date** : 29 décembre 2026
 **Branche** : `freebuff/migration-preparation` (dépôt `parrainio/parrainio`)
-**Commit de départ** : `0a7c6d1` (fin phase 3) — commit local phase 4 à l'issue de ce rapport
+**Commit de départ** : `0a7c6d1` (fin phase 3) — phase 4 : commit local `fc80ad7` + commit
+local de correctifs d'audit (voir `git log -2`), **aucun push**
 **Objectif** : durcissement final, tests navigateur réels, préparation à une première
 préproduction Cloudflare contrôlée.
 
@@ -30,26 +31,31 @@ Seule dépendance ajoutée pendant les tests : Playwright + Chromium installés 
 
 ## 1. Cohérence des résultats (9/9 vs 10/10, versions Next)
 
-### Alertes : 10/10 est le nombre exact
+### Alertes : 10/10 était exact, 11/11 après le correctif d'audit
 
-- `scripts/test-alerts.mjs` contient **10 vérifications**. Le dernier run (29/12/2026,
-  `/tmp/alerts-p4-2.log`, artefact `poc-alerts.json`) affiche
-  `10/10 vérifications alertes PASS, 0 FAIL`.
-- Le **9/9** provenait d'un run intermédiaire antérieur à l'ajout du 10e test
-  (« formulaires confirm : multipart valide, limites 16 Ko JSON et chunked sans
-  Content-Length »), qui fait partie de la suite finale en phase 3 et en phase 4. Aucun
-  guide de migration ne conserve 9/9 ; le tableau final 10/10 est exact.
+- Au moment du rapport initial, `scripts/test-alerts.mjs` contenait **10 vérifications**
+  (`10 await check(...)`) et le run final affichait `10/10 vérifications alertes PASS,
+  0 FAIL` (artefact `poc-alerts.json`).
+- Le **9/9** correspond à un décompte antérieur/incomplet : selon l'historique de la suite,
+  il précédait l'ajout du 10e test (« formulaires confirm : multipart valide, limites 16 Ko
+  JSON et chunked sans Content-Length »). Aucun log 9/9 n'a été archivé : l'explication est
+  cohérente avec le script (10 tests à l'époque) mais n'est pas prouvée par un fichier de
+  log. Aucun guide de migration ne conserve 9/9 ; le décompte exact actuel est vérifié par
+  le code et le log final.
+- Après le correctif d'audit (test du verrou paresseux), la suite contient **11
+  vérifications** : le run final affiche `11/11` (`/tmp/alerts-p4-3.log`).
 - Les vérifications couvrent : 18 lots disjoints (267 offres), signatures QStash
   (courante/suivante, falsification, rejeu, hors fenêtre), changement d'offre + rejeu,
-  verrou concurrent, dryRun, pannes KV/SMTP, rate limit, multipart/limites.
+  verrou concurrent, absence de verrou par offre pour changed-no-subscribers/no-change
+  (compteurs KV), dryRun, pannes KV/SMTP, rate limit, multipart/limites.
 
 ### Cohérence entre Next 16.3.3 (lockfile) et Next 16.5.3
 
 | Suite | Next 16.3.3 (isolé `/tmp/parrainio-next1633`) | Next 16.5.3 (`/tmp/parrainio-next1653`) |
 | --- | --- | --- |
 | Build statique | 444 pages, 2 575 fichiers, 89,69 MiB (55,9–72,9 s selon charge VM) | 444 pages, 2 133 fichiers, 71,4 Mo (build E2E 16.5.3) |
-| E2E (`test-e2e.mjs`) | **19/19**, 0 FAIL (run final 29/12/2026) | **19/19**, 0 FAIL |
-| Intégration (`test-integration.mjs`) | **10/10**, 0 FAIL | **10/10**, 0 FAIL |
+| E2E (`test-e2e.mjs`) | **19/19**, 0 FAIL (run final après correctifs) | **19/19**, 0 FAIL (run final après correctifs) |
+| Intégration (`test-integration.mjs`) | **10/10**, 0 FAIL (run final après correctifs) | **10/10**, 0 FAIL (run final après correctifs) |
 | Audit statique / inventaire | 0 problème, 0 échec critique, 444 pages, 338 sitemap | idem (mêmes listes HTML et sitemap) |
 
 - La différence de volume (442 fichiers `.txt` RSC en plus en 16.3.3) est la seule
@@ -197,12 +203,19 @@ Détail complet : [19-donnees-personnelles-retention.md](migration/19-donnees-pe
 
 - Les durées sont des **propositions configurables** (variables Worker), à valider par le
   propriétaire ; une date d'avis illisible est conservée ; valeurs invalides → défauts.
-- Tests `test-retention.mjs` (5/5) : TTL 7/365/30 j, renouvellement 60 s → 365 j après
+- **Purge sérialisée (correctif d'audit)** : `GET /api/admin/reviews` lit d'abord sans
+  verrou ; s'il y a des avis expirés à purger, il prend `admin:lock:reviews` (le même verrou
+  que POST/DELETE d'avis), **relit** la liste, purge et écrit sous le verrou. Le chemin
+  courant (aucun avis expiré) reste 2 GET et zéro verrou. Cela empêche de ressusciter un
+  avis supprimé ou d'écraser une modération concurrente.
+- Tests `test-retention.mjs` (**6/6**) : TTL 7/365/30 j, renouvellement 60 s → 365 j après
   notification, purge 120 j/45 j, conservation approved 400 j et récents, aucune seconde
-  écriture, CSP HTML Worker. Unitaires 17/17 (politique + purge).
-- Limites : purge des avis opportuniste (seulement à la lecture admin) ; pas de purge
-  planifiée ; `alertsig:*` sans TTL ; boîte OVH hors périmètre ; pas d'effacement
-  libre-service au-delà du désabonnement.
+  écriture, CSP HTML Worker ; verrou `admin:lock:reviews` tenu → 409 sans écriture, avis
+  conservés, puis purge persistée après libération. Unitaires **19/19** (politique + purge
+  + époque/cache HMAC + cache `resolveOffer`).
+- Limites : purge des avis opportuniste (seulement à la lecture admin, désormais sérialisée
+  par verrou) ; pas de purge planifiée ; `alertsig:*` sans TTL ; boîte OVH hors périmètre ;
+  pas d'effacement libre-service au-delà du désabonnement.
 
 ## 6. Préflight et secrets
 
@@ -338,21 +351,51 @@ propriétaire.
 | Vérification | Résultat | Statut |
 | --- | --- | --- |
 | Typecheck `tsc --noEmit` | OK (exit 0) | Testé localement |
-| Unitaires (`test-unit.mjs`) | **17/17** | Testé localement |
-| E2E (`test-e2e.mjs`) | **19/19**, 0 FAIL — Next 16.3.3 (final) et 16.5.3 | Testé localement |
+| Unitaires (`test-unit.mjs`) | **19/19** | Testé localement |
+| E2E (`test-e2e.mjs`) | **19/19**, 0 FAIL — Next 16.3.3 (site final) et 16.5.3 | Testé localement |
 | Intégration (`test-integration.mjs`) | **10/10**, 0 FAIL — Next 16.3.3 et 16.5.3 | Testé localement |
-| Alertes (`test-alerts.mjs`) | **10/10**, 0 FAIL | Testé localement |
-| Rétention (`test-retention.mjs`) | **5/5**, 0 FAIL | Testé localement |
+| Alertes (`test-alerts.mjs`) | **11/11**, 0 FAIL | Testé localement |
+| Rétention (`test-retention.mjs`) | **6/6**, 0 FAIL | Testé localement |
 | Console admin Chromium (`test-admin-ui.mjs`) | **11/11**, 0 FAIL | Testé localement |
 | Responsive Chromium (`test-responsive.mjs`) | **19/19**, 0 FAIL | Testé localement |
 | Audit statique (`audit-static.mjs`) | 0 problème, 0 échec critique | Testé localement |
 | Build Next 16.3.3 | 444 pages, 2 575 fichiers, 89,69 MiB | Testé localement |
 | Build Next 16.5.3 | 444 pages, 2 133 fichiers, 71,4 Mo | Testé localement |
-| Bundle Worker (`wrangler deploy --dry-run`) | **605,16 KiB brut / 90,44 KiB gzip**, 2 vars non sensibles | Testé localement |
+| Bundle Worker (`wrangler deploy --dry-run`) | **605,92 KiB brut / 90,54 KiB gzip**, 2 vars non sensibles | Testé localement |
 | Préflight local | PRÊT avec valeurs factices ; strict = 8 erreurs attendues | Testé localement |
 | CPU Workers Free | 3,0–24,3 ms médiane locale ; **non démontré < 10 ms** | **À tester sur Cloudflare** |
 | Upstash / QStash / OVH réels | Non testés | **À tester sur Cloudflare** |
 | Déploiement / DNS / Vercel | Aucun | **À valider par le propriétaire** |
+
+### Correctifs issus de l'audit unique (phase 4)
+
+L'audit unique `freebuff_auditor` n'a relevé aucun problème bloquant. Les constats
+valables ont été corrigés et testés (sans second audit) :
+
+- **Course de données sur la purge des avis** : `GET /api/admin/reviews` purge désormais
+  sous `admin:lock:reviews` avec relecture ; test rétention dédié (verrou tenu → 409 sans
+  écriture, puis purge après libération) ; 6/6.
+- **Guide 18 non exécutable sur 4 points** : préflight de l'étape 2 retiré (il échouait sur
+  `build.env.example` ; le préflight strict est placé à l'étape 11 quand tous les secrets
+  existent) ; mot de passe admin envoyé par stdin (pipe), plus dans les arguments de
+  `curl` ; fonction `admin_login` définie à l'étape 10 et rappelée à l'étape 11 (le `$JAR`
+  n'est plus utilisé après suppression sans reconnexion) ; Direct Upload reconstruit `site/`
+  avec les variables de build réelles et `POC_API_PROXY_ORIGIN` avant `pages deploy`
+  (sinon `_redirects` sans `/api/*` → 404).
+- **Tests de non-régression ciblés des optimisations CPU** : cache HMAC isolé par secret
+  et époque ; cache `resolveOffer` indexé par objet seed (`WeakMap`, deux seeds de même
+  slug isolés, override/campagne non cachés, invalidation par corrections) ; verrou par
+  offre non acquis pour `changed-no-subscribers` (0 `EVAL`) et `no-change` (0 `SET`,
+  0 `EVAL`) dans `test-alerts.mjs`.
+- **Commentaires/docs obsolètes** : en-tête de `src/tokens.ts` (cookie HttpOnly + `ep`),
+  commentaire CSP de `build-static.mjs`, doc 20 (`dryRun` sans verrou), affirmation
+  causaliste 13,07 → 6,6 ms retirée de 17-securite.md (bruit VM), repère 1 140 commandes
+  KV signalé comme historique non archivé, explication du 9/9 nuancée (aucun log archivé).
+- **Non retenu / assumé** : MFA reste **non implémentée** (risque résiduel documenté ;
+  Cloudflare Access gratuit recommandé, TOTP décrit mais non développé) ; pas de refonte
+  architecturale de `index.ts`/`alerts.ts` (hors périmètre et sans bénéfice fonctionnel
+  immédiat) ; purge planifiée des avis non ajoutée (la purge opportuniste est sérialisée ;
+  décision propriétaire).
 
 ### Secrets, fichiers non suivis, commits locaux
 
@@ -364,8 +407,11 @@ propriétaire.
 - Fichiers non suivis attendus (ajoutés au commit local) : `poc/architecture-a/src/retention.ts`,
   `scripts/test-admin-ui.mjs`, `scripts/test-responsive.mjs`, `scripts/test-retention.mjs`,
   `docs/migration/18…24*.md` ; `poc/architecture-a/site/` est généré et ignoré.
-- Commits locaux : `0a7c6d1` (phase 3) + commit local phase 4 sur
-  `freebuff/migration-preparation` (hash consultable avec `git log -1`) ; **aucun push**.
+- Commits locaux : `0a7c6d1` (phase 3), `fc80ad7` (phase 4), puis commit local des
+  correctifs d'audit sur `freebuff/migration-preparation` (hashes consultables avec
+  `git log -3`) ; **aucun push**.
+- Le scan des secrets a été refait après les correctifs d'audit : aucun fichier sensible
+  suivi, aucun secret réel dans les fichiers modifiés.
 
 ## 12. Checklist de préproduction à trois statuts
 
@@ -380,9 +426,12 @@ Version détaillée et cochable : [24-checklist-preproduction.md](migration/24-c
 - [x] Console admin 11/11 (toutes interactions, confirmations, chargements, erreurs,
       persistance) ; responsive 19/19 (375/768/1440, 8 surfaces).
 - [x] Audit SEO 0 problème, aucune régression vs phase 2 ; build 16.3.3 444 pages /
-      2 575 fichiers ; typecheck ; bundle 90,44 KiB gzip.
-- [x] Tests : 17/17 unitaires, 19/19 E2E (16.3.3 et 16.5.3), 10/10 intégration (16.3.3 et
-      16.5.3), 10/10 alertes, 5/5 rétention.
+      2 575 fichiers ; typecheck ; bundle **90,54 KiB gzip**.
+- [x] Tests (après correctifs d'audit) : **19/19** unitaires, **19/19** E2E (16.3.3 et
+      16.5.3), **10/10** intégration (16.3.3 et 16.5.3), **11/11** alertes, **6/6**
+      rétention ; UI 11/11 et responsive 19/19 sur le site final 16.3.3.
+- [x] Purge des avis sérialisée par `admin:lock:reviews` ; guide 18 exécutable (préflight
+      étape 11, mot de passe par stdin, reconnexion étape 11, Direct Upload avec proxy).
 - [x] Préflight 8 erreurs analysées et classées ; correspondance des noms vérifiée.
 - [x] Optimisations CPU sûres (cache HMAC, cache résolutions, verrou paresseux, pipeline
       TTL) ; 606 commandes KV / 18 lots.

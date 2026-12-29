@@ -1276,25 +1276,44 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 
   if (pathname === "/api/admin/reviews") {
     if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
-    let reviews = await loadReviews(env);
-    if (!reviews) return json({ error: "storage-unavailable" }, 503);
-    // Purge opportuniste des avis expirés selon la politique de conservation.
-    const pruned = pruneReviewsByRetention(reviews, Date.now(), retentionPolicy(env));
-    if (pruned.removedPending > 0 || pruned.removedRejected > 0) {
+    const policy = retentionPolicy(env);
+    const initialReviews = await loadReviews(env);
+    if (!initialReviews) return json({ error: "storage-unavailable" }, 503);
+    // Lecture sans écriture : aucun verrou nécessaire s'il n'y a rien à purger.
+    const initialPruned = pruneReviewsByRetention(initialReviews, Date.now(), policy);
+    if (initialPruned.removedPending === 0 && initialPruned.removedRejected === 0) {
+      return json({ total: initialReviews.length, reviews: initialReviews });
+    }
+    // Purge opportuniste sous le MÊME verrou que POST/DELETE d'avis : relecture
+    // puis écriture sérialisées, pour ne jamais ressusciter un avis supprimé ou
+    // écraser une modération concurrente. Le verrou n'est pris que si une purge
+    // est probable (chemin courant inchangé : 2 GET, aucun verrou).
+    const locked = await withLock(env, "admin:lock:reviews", async () => {
+      const reviews = await loadReviews(env);
+      if (!reviews) return json({ error: "storage-unavailable" }, 503);
+      const pruned = pruneReviewsByRetention(reviews, Date.now(), policy);
+      if (pruned.removedPending === 0 && pruned.removedRejected === 0) {
+        return json({ total: reviews.length, reviews });
+      }
       const saved = await kv(env, [
         "SET",
         "admin:reviews",
         JSON.stringify({ reviews: pruned.reviews, editorialSeeded: true }),
       ]);
       if (!saved.ok) return json({ error: "storage-unavailable" }, 503);
-      reviews = pruned.reviews;
       return json({
-        total: reviews.length,
-        reviews,
+        total: pruned.reviews.length,
+        reviews: pruned.reviews,
         retentionPurged: { pending: pruned.removedPending, rejected: pruned.removedRejected },
       });
+    });
+    if (!locked.ok) {
+      return json(
+        { error: locked.status === 409 ? "Une autre opération sur les avis est en cours. Réessayez." : "storage-unavailable" },
+        locked.status,
+      );
     }
-    return json({ total: reviews.length, reviews });
+    return locked.value;
   }
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([a-zA-Z0-9_-]+)$/);
   if (reviewMatch) {

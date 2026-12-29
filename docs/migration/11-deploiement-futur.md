@@ -13,17 +13,17 @@ que les rappels de préparation locale. **Aucun déploiement n'a été effectué
 - [ ] `npm ci` puis `npm ls next` : le lockfile verrouille **Next 16.3.3** ; attendre
   444 pages, 2 575 fichiers, 89,7 Mo (16.5.3 : 444 pages, 2 133 fichiers, 71,4 Mo).
 - [ ] Tests locaux attendus :
-  - unitaires **17/17** :
+  - unitaires **19/19** :
     `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs`
   - E2E **19/19** : `node poc/architecture-a/scripts/test-e2e.mjs`
   - intégration **10/10** : `node poc/architecture-a/scripts/test-integration.mjs`
-  - alertes **10/10** : `node poc/architecture-a/scripts/test-alerts.mjs`
-  - rétention **5/5** : `node poc/architecture-a/scripts/test-retention.mjs`
+  - alertes **11/11** : `node poc/architecture-a/scripts/test-alerts.mjs`
+  - rétention **6/6** : `node poc/architecture-a/scripts/test-retention.mjs`
   - console Chromium **11/11** et responsive **19/19** : voir
     [10-tests.md](10-tests.md) (Playwright hors dépôt, variables `/tmp/pw*`).
 - [ ] `npx tsc -p poc/architecture-a/tsconfig.json --noEmit` : OK.
 - [ ] `npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp/parrainio-dry-run` :
-  attendu **605,16 KiB brut / 90,44 KiB gzip**.
+  attendu **605,92 KiB brut / 90,54 KiB gzip**.
 - [ ] `node poc/architecture-a/scripts/audit-static.mjs` : 0 problème, 444 pages,
   338 URLs sitemap, 0 échec critique.
 - [ ] Fichiers de secrets **hors dépôt** prêts, puis :

@@ -401,6 +401,32 @@ try {
     assert(chunked.status === 413, `urlencoded chunked 17 Ko → HTTP ${chunked.status}`);
     return "multipart valide → Lien invalide 200 ; multipart 20 Ko → 413 ; urlencoded chunked 17 Ko sans Content-Length → 413";
   });
+
+  await check("optimisation : aucun verrou par offre pour un changement sans abonné ni pour un no-change", async () => {
+    const dump = await kvDump();
+    const subscribedSlugs = new Set(
+      dump.keys.filter((key) => key.startsWith("alert:") && key.includes(":") && !key.includes("lock")).map((key) => key.split(":").pop()),
+    );
+    const slug = seed.offers.find((offer) => !subscribedSlugs.has(offer.slug)).slug;
+    const counters = async () => (await kvDump()).commandCount;
+    await changeOffer(slug, "P4-SANS-ABONNE 44 €");
+    const beforeChanged = await counters();
+    const changed = await cronRun(`?slug=${slug}`);
+    const changedData = await changed.json();
+    assert(changed.status === 200 && changedData.outcomes[0].status === "changed-no-subscribers", `changement sans abonné : ${JSON.stringify(changedData.outcomes)}`);
+    const afterChanged = await counters();
+    assert((afterChanged.SET ?? 0) - (beforeChanged.SET ?? 0) >= 1, "signature non enregistrée");
+    assert((afterChanged.EVAL ?? 0) - (beforeChanged.EVAL ?? 0) === 0, "verrou par offre acquis pour un changement sans abonné");
+    assert((afterChanged.GET ?? 0) - (beforeChanged.GET ?? 0) >= 1, "lectures KV absentes");
+    const beforeReplay = await counters();
+    const replay = await cronRun(`?slug=${slug}`);
+    const replayData = await replay.json();
+    assert(replay.status === 200 && replayData.outcomes[0].status === "no-change", `rejeu : ${JSON.stringify(replayData.outcomes)}`);
+    const afterReplay = await counters();
+    assert((afterReplay.SET ?? 0) - (beforeReplay.SET ?? 0) === 0, "écriture KV inutile lors d'un no-change");
+    assert((afterReplay.EVAL ?? 0) - (beforeReplay.EVAL ?? 0) === 0, "verrou par offre acquis lors d'un no-change");
+    return `offre ${slug} : changed-no-subscribers sans EVAL ni SET de verrou ; no-change 0 SET / 0 EVAL`;
+  });
 } finally {
   for (const slug of changedSlugs) {
     try {

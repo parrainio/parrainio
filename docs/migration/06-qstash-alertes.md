@@ -68,8 +68,10 @@ réseau (testé). Il n'a pas été exécuté vers le service réel ; aucun sched
 - Un ciblage administrateur `POST /api/alerts/check` accepte un `slug` ou un lot
   (`batch` dans [0, count−1], `count` dans [15, 18]), avec `dryRun`. Sans `batch`, la
   route répond `400 batch-required` pour ne pas dépasser le CPU Free en un seul appel.
-- Tests : 10/10 (`scripts/test-alerts.mjs`) — 18 lots disjoints, signatures, rejeu,
-  verrous, échec total/partiel, panne KV, formats de clés/TTL, rate limit 5×400 puis 429.
+- Tests : 11/11 (`scripts/test-alerts.mjs`) — 18 lots disjoints, signatures, rejeu,
+  verrou par offre absent pour changed-no-subscribers/no-change (compteurs KV à l'appui),
+  verrou concurrent pendant un envoi, échec total/partiel, panne KV, formats de clés/TTL,
+  rate limit 5×400 puis 429.
 
 ## Publication programmée du blog
 

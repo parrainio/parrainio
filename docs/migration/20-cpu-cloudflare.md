@@ -40,8 +40,8 @@ Environnement : Node 24, `wrangler dev`, profil V8, 3–5 requêtes/ligne, médi
 | `PUT /api/admin/offers/:slug` (saveOffer) | **16,9 ms** (13,5–27,8) | `GET epoch`, `GET overrides` (+ `GET campaign` selon synchro), `SET overrides`, écritures campagne/featured éventuelles | parse/valide, résolution avant/après, resérialisation de la carte overrides | **Élevé** |
 | `GET /api/cron/publish-scheduled?inspect=1` | **3,0 ms** (0–3,2) | 0 | vérification auth + JSON | Faible |
 | `POST /api/reviews` (avis pending) | **7,0 ms** (6,3–20,1) | `EVAL` rate limit + verrou + `GET reviews` + `SET reviews` + unlock | parse/stringify liste d'avis, UUID | Moyen avec beaucoup d'avis |
-| `GET /api/cron/alerts?dryRun=1` (lot 15) | **11,2 ms** (10,3–15,5) | verrou lot + `GET overrides` + `GET campaign` + `SCAN` par slug + pipeline `GET` abonnés + `GET alertsig:*` + unlock | 14–15 offres : résolutions, signatures, JSON | **Élevé** |
-| `POST /api/alerts/check` dryRun (admin) | **16,6 ms** (10,2–34,6) | `GET epoch` + mêmes lectures lot | idem | **Élevé** |
+| `GET /api/cron/alerts?dryRun=1` (lot 15) | **11,2 ms** (10,3–15,5) | aucun verrou en dryRun (ni lot ni offre) ; `GET overrides` + `GET campaign` + `SCAN` par slug + pipeline `GET` abonnés + `GET alertsig:*` | 14–15 offres : résolutions, signatures, JSON | **Élevé** |
+| `POST /api/alerts/check` dryRun (admin) | **16,6 ms** (10,2–34,6) | `GET epoch` + mêmes lectures lot, aucun verrou | idem | **Élevé** |
 | `GET /api/cron/alerts?slot=1` (réf. 18 lots) | **16,6 ms** (6,6–39,4) | **606 commandes KV pour 18 lots** (33,7/lot) ; ~5 round-trips/lot ; 1 140 avant phase 4 | résolutions, SCAN/pipeline, signatures | **Élevé** |
 | `POST /api/alerts/subscribe` | **24,3 ms** (17,1–29,8) | `EVAL` rate limit + verrou + `GET alert` + `SET EX` + `DEL` éventuel + unlock | envoi SMTP local (TLS/AUTH), HMAC lien | **Élevé** local (SMTP inclus) |
 | `POST /api/alerts/confirm` | **7,1 ms** (3,3–10,5) | `GET alert` + `SET EX` | HMAC, parse, HTML | Faible/moyen |
@@ -51,9 +51,10 @@ Environnement : Node 24, `wrangler dev`, profil V8, 3–5 requêtes/ligne, médi
 | `POST /api/reverse-request` | **16,3 ms** (15,7–16,7) | `EVAL` rate limit | parse + SMTP | **Moyen/élevé** local |
 | Statique `/` | 4,4 ms wall (0 CPU Worker) | 0 | servi par Pages | Aucun (hors CPU Pages) |
 
-Repères de la mesure phase 3 (avant optimisations, même outil) : login 13,07 ms,
-admin offers 20,75 ms, offres publiques 15,92 ms, export 16,36 ms, saveOffer 16,46 ms,
-référence alertes 52,67 ms et **1 140 commandes KV** pour 18 lots.
+Repères de la mesure phase 3 (avant optimisations, même outil ; chiffres historiques
+consignés dans la documentation phase 3, l'artefact JSON de l'époque n'est pas conservé) :
+login 13,07 ms, admin offers 20,75 ms, offres publiques 15,92 ms, export 16,36 ms,
+saveOffer 16,46 ms, référence alertes 52,67 ms et **1 140 commandes KV** pour 18 lots.
 
 ### Ce qui a été optimisé en phase 4 (améliorations sûres)
 
@@ -74,8 +75,8 @@ référence alertes 52,67 ms et **1 140 commandes KV** pour 18 lots.
    SMTP doit partir, puis libéré. Réduit les commandes KV et les risques de 409 inutiles.
 5. **TTL renouvelé dans le pipeline** : `EXPIRE` ajouté au lot d'écritures de notification
    (aucun aller-retour supplémentaire).
-6. **Moins de commandes KV dans un lot** : 606 commandes pour 18 lots contre 1 140 en
-   phase 3 (facteur ~1,9), grâce au verrou paresseux et aux écritures regroupées.
+6. **Moins de commandes KV dans un lot** : 606 commandes pour 18 lots contre 1 140
+   documentés en phase 3 (facteur ~1,9), grâce au verrou paresseux et aux écritures regroupées.
 7. **Cache des `Response`/JSON** : non ajouté (invalidation complexe) ; voir options § 4.
 
 Ces optimisations réduisent le travail et les accès Redis, mais **ne garantissent pas**

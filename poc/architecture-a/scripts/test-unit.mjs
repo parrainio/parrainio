@@ -453,3 +453,58 @@ test("conservation : valeurs par défaut, variables d'env bornées et purge des 
   assert.equal(again.removedPending, 0);
   assert.equal(again.removedRejected, 0);
 });
+
+/* ------------------- Non-régression optimisations CPU ------------------- */
+
+test("tokens admin : cache HMAC isolé par secret et par époque", async () => {
+  const otherSecret = "second-secret-hmac-0123456789abcdef";
+  const a = await signAdminToken(SECRET, 120, 3);
+  const b = await signAdminToken(otherSecret, 120, 9);
+  const c = await signAdminToken(SECRET, 120, 4);
+  assert.equal((await verifyAdminTokenPayload(SECRET, a.token))?.ep, 3);
+  assert.equal((await verifyAdminTokenPayload(otherSecret, b.token))?.ep, 9);
+  assert.equal(await verifyAdminTokenPayload(SECRET, b.token), null);
+  assert.equal(await verifyAdminTokenPayload(otherSecret, a.token), null);
+  assert.equal((await verifyAdminTokenPayload(SECRET, c.token))?.ep, 4);
+  assert.equal(await verifyAdminToken(SECRET, a.token), true);
+  assert.equal(await verifyAdminToken(otherSecret, b.token), true);
+});
+
+test("offersLogic : cache de base isolé par seed, override/campagne non cachés, références invalidées", () => {
+  const seedA = { ...SEED.offers.find((offer) => offer.slug === "boursobank") };
+  const seedB = { ...seedA, partnerReward: "BIS 99 €" };
+  const baseCtx = () => ({ corrections: SEED.corrections, ignoreCampaign: true });
+
+  const a1 = offersLogic.resolveOffer(seedA, undefined, baseCtx());
+  const a2 = offersLogic.resolveOffer(seedA, undefined, baseCtx());
+  assert.equal(a2, a1, "résolution de base non servie par le cache");
+
+  // Même slug, objet seed différent : la résolution ne doit pas être partagée.
+  const b = offersLogic.resolveOffer(seedB, undefined, baseCtx());
+  assert.equal(b.partnerReward, "BIS 99 €");
+  assert.equal(offersLogic.resolveOffer(seedA, undefined, baseCtx()), a1, "cache du seed A écrasé par le seed B");
+
+  // Un override n'entre jamais dans le cache de base et ne le pollue pas.
+  const overridden = offersLogic.resolveOffer(seedA, { partnerReward: "OVERRIDE 77 €" }, baseCtx());
+  assert.equal(overridden.partnerReward, "OVERRIDE 77 €");
+  const otherOverride = offersLogic.resolveOffer(seedA, { partnerReward: "OVERRIDE 88 €" }, baseCtx());
+  assert.equal(otherOverride.partnerReward, "OVERRIDE 88 €");
+  assert.equal(offersLogic.resolveOffer(seedA, undefined, baseCtx()), a1, "override a pollué le cache de base");
+
+  // Une campagne boostée est calculée à part sans écraser la base.
+  const now = Date.parse("2026-12-15T00:00:00Z");
+  const campaign = {
+    active: true, startAt: "2026-12-01T00:00:00Z", endAt: "2027-01-01T00:00:00Z",
+    offerSlugs: ["boursobank"],
+    regularRewards: { boursobank: { parrainioReward: "15 %", partnerReward: "50 €" } },
+    offers: { boursobank: { parrainioReward: "boost", partnerReward: "50 €" } },
+  };
+  const boosted = offersLogic.resolveOffer(seedA, undefined, { corrections: SEED.corrections, campaign, now });
+  assert.equal(boosted.reversalPresentation.boosted, true);
+  assert.equal(offersLogic.resolveOffer(seedA, undefined, baseCtx()), a1, "campagne a pollué le cache de base");
+
+  // Un changement de référence corrections invalide le cache.
+  const otherCorrections = { ...SEED.corrections };
+  const recomputed = offersLogic.resolveOffer(seedA, undefined, { corrections: otherCorrections, ignoreCampaign: true });
+  assert.notEqual(recomputed, a1, "cache non invalidé après changement de corrections");
+});

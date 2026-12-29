@@ -76,13 +76,21 @@ Voir `poc/architecture-a/build.env.example`.
 ## Préflight local (sans afficher les valeurs)
 
 ```bash
-# Modèles locaux factices
+# Modèles locaux factices : préparer /tmp/pages-build.env à partir du modèle
+cp poc/architecture-a/build.env.example /tmp/pages-build.env
+sed -i \
+  -e 's#https://example-test-db.upstash.io#http://127.0.0.1:4011#' \
+  -e 's#REPLACE_WITH_UPSTASH_REST_TOKEN#poc-test-kv-token#' \
+  -e 's#https://parrainio-api.example.workers.dev#http://127.0.0.1:8789#' \
+  /tmp/pages-build.env
 node poc/architecture-a/scripts/preflight-deploy.mjs \
   --worker-env poc/architecture-a/.dev.vars \
   --build-env /tmp/pages-build.env --allow-local --print-commands
-# Avant déploiement réel (fichiers hors dépôt)
+# Attendu : « Résultat : PRÊT » (mocks/HTTP local autorisés)
+# Avant déploiement réel (fichiers hors dépôt, 0 erreur attendue)
 node poc/architecture-a/scripts/preflight-deploy.mjs \
-  --worker-env /chemin/worker.env --build-env /chemin/pages-build.env
+  --worker-env ~/parrainio-secrets/worker.env \
+  --build-env ~/parrainio-secrets/pages-build.env
 ```
 
 Le script contrôle la présence des noms, les longueurs minimales des secrets, les URL

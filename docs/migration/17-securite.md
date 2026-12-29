@@ -7,15 +7,15 @@ Cloudflare réel. Les points « non vérifié » restent à contrôler après d�
 
 | Risque identifié | Correction implémentée | Coût / compatibilité Workers Free | Test |
 | --- | --- | --- | --- |
-| Jeton admin valable 8 h sans révocation | Époque de session KV `admin:session:epoch` : claim `ep` dans le jeton HMAC, `GET` à chaque requête admin, `INCR` au logout | 1 `GET` KV par requête admin (mutualisé avec le contrôle d'auth) ; logout = 1 `INCR` ; aucun stockage de session | Unitaire 17/17, E2E, intégration, UI 11/11 |
+| Jeton admin valable 8 h sans révocation | Époque de session KV `admin:session:epoch` : claim `ep` dans le jeton HMAC, `GET` à chaque requête admin, `INCR` au logout | 1 `GET` KV par requête admin (mutualisé avec le contrôle d'auth) ; logout = 1 `INCR` ; aucun stockage de session | Unitaire 19/19, E2E, intégration, UI 11/11 |
 | Jeton Bearer copié toujours valide après logout | `INCR` de l'époque : tous les cookies **et** Bearer émis avant le logout sont refusés en 401 | Même mécanisme ; global (toutes les sessions), adapté à un admin unique | E2E, intégration, UI (ancien cookie et ancien Bearer → 401, reconnexion OK) |
-| Absence de CSP | CSP sur les pages statiques (`_headers`) et sur les pages HTML du Worker | En-tête statique, 0 CPU Worker | E2E (présence et contenu), rétention 5/5 |
+| Absence de CSP | CSP sur les pages statiques (`_headers`) et sur les pages HTML du Worker | En-tête statique, 0 CPU Worker | E2E (présence et contenu), rétention 6/6 |
 | Absence de protection XSS équivalente | Voir limites CSP ci-dessous : `script-src` autorise encore l'inline (requis par Next static export et la console) | — | Documenté comme risque résiduel |
 | Rate limit en mémoire | Compteurs distribués `ratelimit:<scope>:<sha256(ip)>` via Lua atomique `INCR`+`EXPIRE` ; repli mémoire seulement si Redis est HS | 1 `EVAL` par requête limitée ; TTL fenêtre 15 min (login) / 10 min (autres) | E2E, alertes, UI (429) |
 | Énumération / force brute login | 5 tentatives / 15 min par IP, compteur supprimé après succès | 1 `EVAL` + `DEL` | E2E |
 | Endpoints protégés ? | Toutes les routes `/api/admin/*` exigent cookie ou Bearer **et** époque valide ; `/api/cron/*` exigent signature QStash ou `CRON_SECRET` (≥ 16 car.) ; sessions 503 si KV HS (fail closed) | 1 `GET` époque + 1 `EVAL` rate limit login | E2E, intégration (401/403/503) |
 | CSRF / origine | Mutations par cookie : `X-Parrainio-CSRF: 1` (ou `X-Requested-With`) + `Origin` exact ; CORS limité à `ADMIN_ORIGIN` ; logout compris | 0 KV | E2E, intégration, UI |
-| Exposition des données personnelles | TTL Redis configurable pour les alertes, purge des avis expirés, voir [19-donnees-personnelles-retention.md](19-donnees-personnelles-retention.md) et § 4 | 1 `EXPIRE` pipeline par notification ; purge opportuniste sur `GET /api/admin/reviews` | Rétention 5/5 |
+| Exposition des données personnelles | TTL Redis configurable pour les alertes, purge des avis expirés, voir [19-donnees-personnelles-retention.md](19-donnees-personnelles-retention.md) et § 4 | 1 `EXPIRE` pipeline par notification ; purge opportuniste sur `GET /api/admin/reviews` | Rétention 6/6 |
 
 ### Révocation immédiate : fonctionnement exact
 
@@ -34,8 +34,10 @@ Cloudflare réel. Les points « non vérifié » restent à contrôler après d�
   compte admin, c'est le compromis le plus simple et le moins coûteux. La rotation de
   `PARRAINIO_ADMIN_SESSION_SECRET` reste une révocation de secours (et invalide tout, y
   compris l'époque courante).
-- Coût CPU : cache borné des `CryptoKey` HMAC par secret (max 16) ; login local mesuré à
-  6,6 ms médian (contre 13,07 ms avant cache), lecture d'époque incluse.
+- Coût CPU : cache borné des `CryptoKey` HMAC par secret (max 16). Le login local mesure
+  6,6 ms médian au run final, lecture d'époque incluse ; la VM est très variable (3,7–26,7 ms
+  sur le même run, 13,07 ms en phase 3) et cet écart ne peut pas être attribué au seul cache.
+  Le cache réduit le nombre d'imports de clé, pas la lecture d'époque (1 `GET`).
 
 ## 2. CSP mise en place
 

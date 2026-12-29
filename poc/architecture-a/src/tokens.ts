@@ -5,8 +5,10 @@
  *  - alerte : base64url(JSON {e: hashEmail, s: slug}) + "." + HMAC
  *    (identique à lib/alertTokens.ts : mêmes liens de confirmation /
  *    désabonnement déjà envoyés aux abonnés) ;
- *  - admin : base64url(JSON {exp}) + "." + HMAC (jeton Bearer stateless,
- *    stocké en sessionStorage par l'admin SPA ; pas de cookie tiers).
+ *  - admin : base64url(JSON {exp, ep}) + "." + HMAC ; `ep` est l'époque de
+ *    session (clé KV `admin:session:epoch`, incrémentée au logout). Le jeton
+ *    est transporté par cookie HttpOnly (console) ou Bearer (API/scripts) ;
+ *    aucun stockage navigateur, aucune session côté serveur.
  */
 
 const encoder = new TextEncoder();

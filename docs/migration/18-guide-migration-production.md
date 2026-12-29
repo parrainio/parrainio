@@ -52,18 +52,22 @@ Critères de validation :
 Où : terminal local + dashboard Cloudflare.
 
 ```bash
-# 1. Préflight local (valeurs factices acceptées, aucune valeur affichée)
-node poc/architecture-a/scripts/preflight-deploy.mjs \
-  --worker-env poc/architecture-a/.dev.vars \
-  --build-env poc/architecture-a/build.env.example --allow-local
-
-# 2. Vérifier le bundle sans déployer
+# 1. Vérifier le bundle sans déployer
 npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp/parrainio-dry-run
-# Attendu : 444 pages non concernées ; bundle ~605 KiB brut / ~90,44 KiB gzip
+# Attendu : Total Upload ~605,92 KiB brut / ~90,54 KiB gzip, seules les variables
+# non sensibles PARRAINIO_CONTACT_EMAIL et SITE_URL dans les bindings
 
-# 3. Créer le Worker (nom provisoire : parrainio-api-poc)
+# 2. Créer le Worker (nom provisoire : parrainio-api-poc)
 npx wrangler deploy -c poc/architecture-a/wrangler.jsonc
 ```
+
+> Le préflight complet (`preflight-deploy.mjs` avec les deux fichiers réels hors dépôt)
+> n'est exécuté qu'à l'étape 11, quand tous les secrets existent (QStash étape 6, SMTP
+> étape 7, Deploy Hook étape 11). Lancer `preflight-deploy.mjs` avec `.dev.vars` et
+> `build.env.example` échoue volontairement (placeholder du jeton Upstash) : ce n'est pas
+> la commande de cette étape. Le contrôle local des mocks (optionnel, sans rapport avec la
+> production) est décrit dans [08-secrets.md](08-secrets.md) et
+> [21-preflight-analyse.md](21-preflight-analyse.md).
 
 Le nom `parrainio-api-poc` vient de `poc/architecture-a/wrangler.jsonc` (`name`). S'il
 faut un autre nom, le modifier dans un commit séparé avant cette étape et reporter le
@@ -74,7 +78,8 @@ Noter l'URL affichée : `https://parrainio-api-poc.<sous-domaine>.workers.dev`.
 
 Critères de validation :
 
-- [ ] `npx wrangler deploy --dry-run` sort en 0, sans binding inattendu.
+- [ ] `npx wrangler deploy --dry-run` sort en 0 (605,92 KiB brut / 90,54 KiB gzip),
+      sans binding inattendu.
 - [ ] `npx wrangler deploy` sort en 0 et affiche l'URL `workers.dev`.
 - [ ] `curl -sS -o /dev/null -w '%{http_code}\n' https://<worker>/health` renvoie `200`.
 - [ ] `curl -sS https://<worker>/health` renvoie un JSON avec `kvConfigured:false`,
@@ -425,14 +430,20 @@ les opérations de lecture/écriture sur la **base de test**.
 ```bash
 API=https://<worker>
 ORIGIN=https://<pages>          # origine exacte configurée dans ADMIN_ORIGIN
-JAR=/tmp/parrainio-admin.cookies; rm -f "$JAR"
-read -r -s -p "Mot de passe admin : " ADMIN_PASSWORD; echo
+JAR=/tmp/parrainio-admin.cookies
 
-# Connexion (le mot de passe n'apparaît pas dans la ligne de commande)
-curl -sS -c "$JAR" -o /tmp/parrainio-login.json -w 'login: %{http_code}\n' \
-  -X POST -H 'content-type: application/json' \
-  --data "{\"password\":\"$ADMIN_PASSWORD\"}" "$API/api/admin/login"
-unset ADMIN_PASSWORD
+# Connexion : mot de passe lu au clavier puis envoyé par stdin (pipe), JAMAIS dans les
+# arguments de curl (invisible dans ps). Utiliser un mot de passe sans guillemets ni
+# antislash (openssl rand -base64 24 convient : A-Z a-z 0-9 + / =).
+admin_login() {
+  rm -f "$JAR"
+  read -r -s -p "Mot de passe admin : " ADMIN_PASSWORD; echo
+  printf '{"password":"%s"}' "$ADMIN_PASSWORD" | \
+    curl -sS -c "$JAR" -o /tmp/parrainio-login.json -w 'login: %{http_code}\n' \
+      -X POST -H 'content-type: application/json' --data-binary @- "$API/api/admin/login"
+  unset ADMIN_PASSWORD
+}
+admin_login
 # Ne pas afficher le jeton contenu dans /tmp/parrainio-login.json ; supprimer le fichier après usage.
 
 # Session et lectures (cookie)
@@ -487,15 +498,28 @@ Deploy hooks ; puis secret Worker.
 ```bash
 put_secret PAGES_DEPLOY_HOOK_URL
 curl -sS https://<worker>/health; echo   # deployHookConfigured doit passer à true
+
+# Préflight strict final avec les fichiers réels hors dépôt (aucune valeur affichée)
+node poc/architecture-a/scripts/preflight-deploy.mjs \
+  --worker-env ~/parrainio-secrets/worker.env \
+  --build-env ~/parrainio-secrets/pages-build.env
+# Attendu : « Résultat : PRÊT » (0 erreur, 0 avertissement)
 ```
 
+   Les fichiers `worker.env` et `pages-build.env` reprennent respectivement les noms de
+   l'étape 3 (Worker) et de l'étape 4 (build Pages), avec les valeurs réelles ; ils
+   restent hors dépôt.
+
 3. Tester la publication sans modifier le contenu : depuis l'API admin (cookie + CSRF +
-`Origin: <pages>`) :
+`Origin: <pages>`). La fonction `admin_login` définie à l'étape 10 (même shell) relit le
+mot de passe et recrée le cookie ; si le terminal a été rouvert, redéfinir d'abord `API`,
+`ORIGIN`, `JAR` et `admin_login` (étape 10) :
 
 ```bash
-# Se reconnecter d'abord (put_secret n'affecte pas les sessions ; voir étape 10)
+admin_login
 curl -sS -b "$JAR" -o /dev/null -w 'publish: %{http_code}\n' \
-  -X POST -H 'X-Parrainio-CSRF: 1' -H "Origin: https://<pages>" "$API/api/admin/publish"
+  -X POST -H 'X-Parrainio-CSRF: 1' -H "Origin: $ORIGIN" "$API/api/admin/publish"
+rm -f "$JAR" /tmp/parrainio-login.json
 ```
 
    Attendu : 200, `rebuildTriggered:true` ; un second appel immédiat renvoie 409
@@ -525,13 +549,30 @@ deployment** (ou pousser le commit validé sur `master` — rappel : aucun push 
 pendant la phase 4). Le build doit utiliser `NODE_VERSION=24` et le lockfile (Next 16.3.3).
 
 **Alternative Direct Upload** (si le dépôt ne peut pas être connecté) : le Deploy Hook ne
-relance alors pas le build ; chaque publication devra refaire build + upload manuellement.
+relance alors pas le build (sauter l'étape 11 ; le Worker répondra
+`rebuildConfigured:false` à la publication) ; chaque publication devra refaire build +
+upload manuellement. **Il faut reconstruire `site/` avec le proxy et les variables de
+build réelles** : le dossier `site/` laissé par les tests locaux a été construit avec le
+mock (`_redirects` sans `/api/*`), donc formulaires et console tomberaient en 404.
 
 ```bash
 # Alternative Direct Upload uniquement (à exécuter par la personne autorisée) :
+# 1. Charger les variables de build Pages réelles (hors dépôt) et reconstruire avec proxy
+set -a; . ~/parrainio-secrets/pages-build.env; set +a   # ALERTS_* + POC_API_PROXY_ORIGIN=https://<worker>
+node poc/architecture-a/scripts/build-static.mjs
+# Attendu dans le log : "apiProxy":true, 444 pages, 2 575 fichiers (Next 16.3.3)
+grep -q '^/api/\* https://' poc/architecture-a/site/_redirects && echo 'proxy /api/* OK'
+grep -q 'Content-Security-Policy' poc/architecture-a/site/_headers && echo 'CSP OK'
+# 2. Créer le projet s'il n'existe pas déjà (étape 4), puis déployer
+#    (ignorer « project already exists » si le projet existe) :
 npx wrangler pages project create parrainio --production-branch master
 npx wrangler pages deploy poc/architecture-a/site --project-name parrainio --branch master
+unset ALERTS_KV_REST_API_URL ALERTS_KV_REST_API_TOKEN POC_API_PROXY_ORIGIN
 ```
+
+> Le build Direct Upload lit Upstash en lecture seule (`GET` uniquement) et n'écrit
+> aucune donnée. Après le déploiement, vérifier `curl -sS https://<pages>/api/offers`
+> (267 offres) avant de continuer : c'est la preuve que le proxy embarqué est correct.
 
 Vérifier le résultat du build dans les logs Pages :
 

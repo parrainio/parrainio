@@ -120,9 +120,9 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
   442 fichiers `.txt` RSC en plus (+18,25 MiB), sans effet sur les pages générées.
 - Aucun avertissement ni erreur lié à `revalidate` dans les logs des deux builds.
   Les 10 fichiers qui déclarent `revalidate` n'ont pas été modifiés.
-- Phase 4 : les 19 tests E2E, les 10 tests d'intégration, les 10 tests alertes et les
-  17 tests unitaires passent ; la CSP a été ajoutée à `_headers` (sans changement des
-  444 pages ni du sitemap).
+- Phase 4 : les 19 tests E2E (16.3.3 et 16.5.3), les 10 tests d'intégration, les 11 tests
+  alertes, les 6 tests de rétention et les 19 tests unitaires passent ; la CSP a été
+  ajoutée à `_headers` (sans changement des 444 pages ni du sitemap).
 - Comparaison chiffrée phase 2 → phase 4 : [23-audit-seo-perf-phase4.md](23-audit-seo-perf-phase4.md).
 
 ## Limites SEO du statique

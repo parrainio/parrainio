@@ -50,16 +50,16 @@ Rapport de passation complet : [../rapport-final-migration-parrainio.md](../rapp
 | --- | --- | --- |
 | Build statique | 444 pages HTML ; 2 575 fichiers / 89,69 MiB (Next 16.3.3) ; 2 133 fichiers / 71,4 Mo (16.5.3, build E2E) | Testé localement |
 | SEO statique | 338 pages indexables = 338 URLs sitemap, 0 doublon indexable, 0 lien cassé, 774 JSON-LD valides | Testé localement |
-| Tests unitaires | **17/17** | Testé localement |
+| Tests unitaires | **19/19** | Testé localement |
 | Tests E2E | **19/19** (16.3.3 et 16.5.3, 0 FAIL) | Testé localement |
 | Tests d'intégration | **10/10** (16.3.3 et 16.5.3) | Testé localement |
-| Tests alertes / QStash | **10/10** (mocks, aucune écriture distante) | Testé localement |
-| Tests rétention PII | **5/5** (TTL et purge, mock KV) | Testé localement |
+| Tests alertes / QStash | **11/11** (mocks, aucune écriture distante ; verrou paresseux vérifié) | Testé localement |
+| Tests rétention PII | **6/6** (TTL, purge, purge sérialisée par verrou) | Testé localement |
 | Console admin Chromium | **11/11** (Playwright, interactions réelles, 0 erreur JS) | Testé localement |
 | Responsive Chromium | **19/19** (375/768/1440, 8 surfaces) | Testé localement |
 | Audit statique | 0 problème, 0 échec critique, 444 pages | Testé localement |
 | Typecheck | `tsc --noEmit` OK | Testé localement |
-| Worker bundle | **605,16 KiB brut, 90,44 KiB gzip** (`--dry-run`) | Testé localement |
+| Worker bundle | **605,92 KiB brut, 90,54 KiB gzip** (`--dry-run`) | Testé localement |
 | Préflight déploiement | OK avec valeurs factices ; 8 erreurs attendues sur modèles | Testé localement |
 | CPU Worker | Médianes locales 3,0–24,3 ms (référence alertes 16,6 ms, 606 commandes KV/18 lots) ; baisse des accès Redis mais **aucune preuve < 10 ms** | **À tester sur Cloudflare** |
 | Révocation admin / CSP / TTL | Époque KV, CSP statique + Worker, TTL 7/365/30 j, purge avis 90/30 j | Testé localement (mocks) |

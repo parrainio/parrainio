@@ -50,7 +50,7 @@ Tout écoute sur `127.0.0.1`. Aucun service n'est exposé à l'extérieur.
 ## Commandes
 
 ```bash
-# Tests unitaires (15 tests)
+# Tests unitaires (19 tests)
 node --experimental-strip-types --no-warnings \
   --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs
 
@@ -69,8 +69,14 @@ node poc/architecture-a/scripts/test-e2e.mjs
 # Intégration frontend + Worker via proxy local (10 contrôles, 2 rebuilds, ~2–3 min)
 node poc/architecture-a/scripts/test-integration.mjs
 
-# Alertes / QStash / pannes (9 contrôles, mocks uniquement, ~30 s)
+# Alertes / QStash / pannes / verrou paresseux (11 contrôles, mocks uniquement, ~30 s)
 node poc/architecture-a/scripts/test-alerts.mjs
+
+# Rétention PII / TTL / purge sérialisée (6 contrôles, mocks uniquement, ~15 s)
+node poc/architecture-a/scripts/test-retention.mjs
+
+# Console admin Chromium (11 contrôles) et responsive (19 contrôles) — Playwright hors dépôt
+# Prérequis et variables d'environnement : voir 10-tests.md
 
 # Serveur statique relié à l'API Worker locale (proxy /api/*)
 node poc/architecture-a/scripts/static-server.mjs --port 8790 --api-origin http://127.0.0.1:8789
