@@ -8,6 +8,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,6 +39,10 @@ import {
   kvUnlock,
   parseKvJson,
 } from "../src/kv.ts";
+
+import * as offersLogic from "../src/offersLogic.ts";
+import * as libPolicy from "../../../lib/reversalPolicy.ts";
+import * as libEffective from "../../../lib/effectiveReversal.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SECRET = "unit-test-secret-0123456789";
@@ -213,4 +218,171 @@ test("Redis : rate limit distribué INCR+EXPIRE, remise à zéro", async () => {
   assert.ok(dump.keys.includes("ratelimit:unit:rl"), "compteur absent du mock KV");
   await kvRateLimitClear(env, "unit:rl");
   assert.equal(await kvRateLimit(env, "unit:rl", 2, 60), false);
+});
+
+/* ---------------------- offersLogic / parité historique ------------------ */
+
+const SEED = JSON.parse(fs.readFileSync(path.join(here, "../data/seed.json"), "utf8"));
+
+test("offersLogic : politique et libellés identiques à lib/reversalPolicy (267 configurations)", () => {
+  for (const key of ["formatEuro", "formatRate"]) {
+    assert.equal(typeof offersLogic[key], "function");
+    assert.equal(typeof libPolicy[key], "function");
+  }
+  for (const amount of [0, 5, 10, 24, 26.5, 1234.56]) {
+    assert.equal(offersLogic.formatEuro(amount), libPolicy.formatEuro(amount), `formatEuro(${amount})`);
+  }
+  for (const rate of [0.05, 0.15, 0.2, 0.3]) {
+    assert.equal(offersLogic.formatRate(rate), libPolicy.formatRate(rate), `formatRate(${rate})`);
+  }
+  let compared = 0;
+  for (const offer of SEED.offers) {
+    const config = offer.reversalConfig;
+    if (!config) continue;
+    for (const boosted of [false, true]) {
+      const ours = offersLogic.buildReversalLabel(config, { boosted });
+      const legacy = libPolicy.buildReversalLabel(config, { boosted });
+      assert.equal(ours, legacy, `${offer.slug} boosted=${boosted}`);
+      compared += 1;
+    }
+  }
+  assert.ok(compared >= 200, `${compared} libellés comparés`);
+  for (const label of ["Entre 10 € et 50 €", "Entre 10 € et 50 € selon profil", "24 €", "Jusqu'à 30 % de la commission Parrainio", "15 % de la commission Parrainio", "Aucun reversement pour cette offre"]) {
+    assert.deepEqual(offersLogic.parseEuroRange(label), libEffective.parseEuroRange(label), `parseEuroRange(${label})`);
+    assert.equal(offersLogic.parseFixedAmount(label), libEffective.parseFixedAmount(label), `parseFixedAmount(${label})`);
+    let oursThrows = false;
+    let legacyThrows = false;
+    try { offersLogic.assertReversalLabelWithinPolicy(label); } catch { oursThrows = true; }
+    try { libPolicy.assertReversalLabelWithinPolicy(label); } catch { legacyThrows = true; }
+    assert.equal(oursThrows, legacyThrows, `plafond politique (${label})`);
+  }
+  assert.throws(() => offersLogic.assertReversalLabelWithinPolicy("50 % de la commission Parrainio"));
+  assert.equal(offersLogic.buildEuroRangeLabel(10, 50, "Entre 1 € et 2 € selon profil"), libPolicy.buildEuroRangeLabel(10, 50, "Entre 1 € et 2 € selon profil"));
+  assert.equal(offersLogic.REVERSAL_POLICY.standardRate, libPolicy.REVERSAL_POLICY.standardRate);
+  assert.equal(offersLogic.REVERSAL_POLICY.boostedMaxRate, libPolicy.REVERSAL_POLICY.boostedMaxRate);
+});
+
+test("offersLogic : resolveEffectiveReversal identique à lib/effectiveReversal (matrice admin + campagne)", () => {
+  const configs = [
+    SEED.offers.find((offer) => offer.slug === "boursobank").reversalConfig,
+    SEED.offers.find((offer) => offer.reversalConfig?.mode === "fixed")?.reversalConfig,
+    SEED.offers.find((offer) => offer.reversalConfig?.mode === "range")?.reversalConfig,
+    SEED.offers.find((offer) => offer.reversalConfig?.mode === "none")?.reversalConfig,
+    undefined,
+  ].filter(Boolean);
+  assert.ok(configs.some((config) => config.mode === "fixed"), "configuration fixed de référence absente");
+  const overrides = [
+    undefined,
+    { reversalMode: "fixed", reversalFixedAmount: 24 },
+    { reversalMode: "fixed", reversalFixedAmount: 0 },
+    { reversalMode: "fixed", reversalFixedAmount: null },
+    { reversalMode: "range", reversalMinAmount: 10, reversalMaxAmount: 50 },
+    { reversalMode: "range", reversalMinAmount: 10, reversalMaxAmount: 50, parrainioReward: "Entre 10 € et 50 € selon profil" },
+    { reversalMode: "range", reversalMinAmount: 50, reversalMaxAmount: 10 },
+    { reversalMode: "commission", reversalRate: 20 },
+    { reversalMode: "commission", reversalRate: 31 },
+    { reversalMode: "commission", reversalRate: null },
+    { reversalMode: "none" },
+    { parrainioReward: "15 % de la commission Parrainio" },
+    { parrainioReward: "Jusqu'à 30 % de la commission Parrainio" },
+    { parrainioReward: "24 €" },
+    { parrainioReward: "Entre 10 € et 50 €" },
+    { parrainioReward: "Aucun reversement pour cette offre" },
+    { parrainioReward: null },
+  ];
+  let compared = 0;
+  for (const config of configs) {
+    for (const adminOverride of overrides) {
+      for (const boosted of [false, true]) {
+        const ours = offersLogic.resolveEffectiveReversal("test", { config, adminOverride, boosted });
+        const legacy = libEffective.resolveEffectiveReversal("test", { config, adminOverride, boosted });
+        assert.deepEqual(ours, legacy, `override=${JSON.stringify(adminOverride)} boosted=${boosted} mode=${config.mode}`);
+        compared += 1;
+      }
+    }
+  }
+  assert.ok(compared >= 100, `${compared} résolutions comparées`);
+});
+
+test("offersLogic : corrections vérifiées, complétude et inférence auto admin", () => {
+  const total = SEED.offers.find((offer) => offer.slug === "totalenergies");
+  const fdj = SEED.offers.find((offer) => offer.slug === "fdj-francaise-des-jeux");
+  assert.ok(total && fdj, "offres de correction absentes du seed");
+  const correctedTotal = offersLogic.resolveOffer(total, undefined, { corrections: SEED.corrections, ignoreCampaign: true });
+  assert.equal(correctedTotal.partnerReward, "20 €");
+  const correctedFdj = offersLogic.resolveOffer(fdj, undefined, { corrections: SEED.corrections, ignoreCampaign: true });
+  assert.equal(correctedFdj.offerStatus, "terminated");
+  assert.equal(offersLogic.canRequestReverse(correctedFdj), false);
+
+  let counts = { complete: 0, partial: 0, incomplete: 0, review: 0 };
+  for (const offer of SEED.offers) {
+    const resolved = offersLogic.resolveOffer(offer, undefined, { corrections: SEED.corrections, ignoreCampaign: true });
+    const completeness = resolved.completeness;
+    assert.ok(completeness && completeness.indicators, `complétude absente pour ${offer.slug}`);
+    const ind = completeness.indicators;
+    const rewardsReady = ind.hasPartnerReward && ind.hasParrainioReward;
+    const complete = (ind.hasCode || ind.hasLink) && rewardsReady && ind.hasConditions && ind.hasLogo;
+    const expected = resolved.manualReview ? "review" : complete ? "complete" : (!ind.hasCode && !ind.hasLink) ? "incomplete" : "partial";
+    assert.equal(completeness.status, expected, `statut de complétude ${offer.slug}`);
+    counts[completeness.status] += 1;
+  }
+  assert.equal(Object.values(counts).reduce((sum, value) => sum + value, 0), 267);
+  assert.equal(offersLogic.statusLabel("complete"), "Complète");
+  assert.equal(offersLogic.statusLabel("partial"), "Partielle");
+  assert.equal(offersLogic.statusLabel("incomplete"), "À compléter");
+  assert.equal(offersLogic.statusLabel("review"), "À vérifier");
+  const base = { referralCode: "", referralLink: "", conditions: [], logo: "", partnerReward: "", parrainioReward: "" };
+  assert.equal(offersLogic.getOfferCompleteness(base).status, "incomplete");
+  assert.equal(offersLogic.getOfferCompleteness({ ...base, referralCode: "CODE", conditions: ["Condition utile"], logo: "/logo.svg", partnerReward: "50 €", parrainioReward: "24 €" }).status, "complete");
+  assert.equal(offersLogic.getOfferCompleteness({ ...base, referralCode: "CODE" }).status, "partial");
+  assert.equal(offersLogic.getOfferCompleteness({ ...base, referralCode: "CODE" }, true).status, "review");
+  assert.equal(offersLogic.getOfferCompleteness({ ...base, referralLink: "https://www.super-parrain.com/x", conditions: ["Conditions"] }).indicators.hasLink, false);
+  assert.equal(offersLogic.getOfferCompleteness({ ...base, conditions: ["Vérifiez votre éligibilité auprès de la banque."] }).indicators.hasConditions, false);
+
+  const seedOffer = SEED.offers.find((offer) => offer.slug === "boursobank");
+  const autoCases = [
+    ["", "none", null, null, null],
+    ["Entre 10 € et 50 €", "range", 10, 50, null],
+    ["De 5 € à 20 € selon profil", "range", 5, 20, null],
+    ["15 % de la commission Parrainio", "commission", null, null, 15],
+    ["20 %", "commission", null, null, 20],
+    ["24 €", "fixed", null, null, null],
+    ["24", "fixed", null, null, null],
+  ];
+  for (const [text, mode, min, max, rate] of autoCases) {
+    const result = offersLogic.inferAutoReversal(seedOffer, text);
+    assert.equal(result.ok, true, `inférence « ${text} »`);
+    if (!result.ok) continue;
+    assert.equal(result.fields.reversalMode, mode, `mode « ${text} »`);
+    assert.equal(result.fields.reversalMinAmount ?? null, min, `min « ${text} »`);
+    assert.equal(result.fields.reversalMaxAmount ?? null, max, `max « ${text} »`);
+    assert.equal(result.fields.reversalRate ?? null, rate, `taux « ${text} »`);
+  }
+  for (const bad of ["45 % de la commission Parrainio", "31 %"]) {
+    assert.equal(offersLogic.inferAutoReversal(seedOffer, bad).ok, false, `inférence hors plafond « ${bad} »`);
+  }
+  const fixedAuto = offersLogic.inferAutoReversal(seedOffer, "24");
+  assert.equal(fixedAuto.ok, true);
+  if (fixedAuto.ok) {
+    assert.equal(fixedAuto.fields.reversalFixedAmount, 24);
+    assert.equal(fixedAuto.fields.parrainioReward, "24\u00a0€");
+  }
+
+  assert.equal(offersLogic.canRequestReverse({ parrainioReward: "24 €", offerStatus: "active" }), true);
+  assert.equal(offersLogic.canRequestReverse({ parrainioReward: "15 % de la commission Parrainio", offerStatus: "active" }), true);
+  assert.equal(offersLogic.canRequestReverse({ parrainioReward: "0 €", offerStatus: "active" }), false);
+  assert.equal(offersLogic.canRequestReverse({ parrainioReward: "Aucun reversement pour cette offre", offerStatus: "active" }), false);
+  assert.equal(offersLogic.canRequestReverse({ parrainioReward: "24 €", offerStatus: "terminated" }), false);
+
+  const campaign = { active: true, startAt: "2026-12-01T00:00:00Z", endAt: "2027-01-01T00:00:00Z", offerSlugs: ["boursobank"], regularRewards: { boursobank: { parrainioReward: "15 %", partnerReward: "50 €" } }, offers: { boursobank: { parrainioReward: "boost", partnerReward: "50 €" } } };
+  assert.equal(offersLogic.isCampaignActive(campaign, Date.parse("2026-12-15T00:00:00Z")), true);
+  assert.equal(offersLogic.isCampaignActive(campaign, Date.parse("2026-11-15T00:00:00Z")), false);
+  assert.equal(offersLogic.isCampaignActive(campaign, Date.parse("2027-01-02T00:00:00Z")), false);
+  assert.equal(offersLogic.isCampaignActive({ ...campaign, regularRewards: undefined }, Date.parse("2026-12-15T00:00:00Z")), false);
+  assert.equal(offersLogic.isCampaignActive({ ...campaign, active: false }, Date.parse("2026-12-15T00:00:00Z")), false);
+
+  const withAutoLabel = offersLogic.resolveOffer(seedOffer, { reversalMode: "commission", reversalRate: 15 }, { corrections: SEED.corrections, campaign, now: Date.parse("2026-12-15T00:00:00Z") });
+  assert.equal(String(withAutoLabel.parrainioReward).replace(/\u00a0/g, " "), "Jusqu'à 30 % de la commission Parrainio");
+  assert.equal(withAutoLabel.reversalPresentation.boosted, true);
+  assert.equal(withAutoLabel.reversalPresentation.rate, 0.3);
 });

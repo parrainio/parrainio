@@ -35,7 +35,9 @@
   .hidden { display:none !important; }
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
   .tabs button.active { background:var(--ink); }
-  .campaign-row { display:grid; grid-template-columns:2fr 1.3fr 1.3fr; gap:8px; margin-bottom:8px; align-items:center; }
+  .campaign-row { display:grid; grid-template-columns:2fr 1.1fr 1.1fr auto; gap:8px; margin-bottom:8px; align-items:center; }
+  .campaign-actions { display:flex; gap:4px; }
+  .campaign-actions button { padding:6px 8px; min-height:34px; }
   @media (max-width:700px) { .campaign-row { grid-template-columns:1fr; } }
   label.check { display:flex; align-items:center; gap:8px; margin:8px 0; }
   label.check input { width:auto; }
@@ -74,8 +76,13 @@
         <h2>Offres (<span id="offerTotal">0</span>)</h2>
         <div class="row">
           <div><label for="offerSearch">Rechercher une offre</label><input id="offerSearch" placeholder="slug, nom, catégorie…"></div>
+          <div><label for="offerStatusFilter">Complétude</label><select id="offerStatusFilter"><option value="all">Toutes</option><option value="complete">Complètes</option><option value="partial">Partielles</option><option value="incomplete">À compléter</option><option value="review">À vérifier</option></select></div>
+          <div><label for="offerCategoryFilter">Catégorie</label><select id="offerCategoryFilter"><option value="all">Toutes</option></select></div>
+          <div><label for="offerSort">Trier par</label><select id="offerSort"><option value="name">Nom</option><option value="category">Catégorie</option><option value="partnerReward">Bonus partenaire</option><option value="parrainioReward">Reverse Parrainio</option><option value="status">Complétude</option><option value="lastUpdated">Dernière modification</option></select></div>
+          <div><label for="offerSortDir">Ordre</label><select id="offerSortDir"><option value="asc">Croissant</option><option value="desc">Décroissant</option></select></div>
           <div style="display:flex;align-items:flex-end;gap:8px"><button class="secondary" id="publishBtn" type="button">Déclencher un rebuild Pages</button></div>
         </div>
+        <div id="offerStats" class="muted" style="margin-bottom:8px"></div>
         <div id="offersGrid" class="grid"></div>
         <div id="publishStatus" class="status hidden" role="status"></div>
       </section>
@@ -90,9 +97,12 @@
           <div><label for="fSlug">Slug</label><input id="fSlug" readonly></div>
           <div><label for="fCategory">Catégorie</label><input id="fCategory"></div>
           <div><label for="fPublicationDate">Date de publication</label><input id="fPublicationDate" placeholder="AAAA-MM-JJ"></div>
+          <div><label for="fOfferStatus">Statut de l'offre</label><select id="fOfferStatus"><option value="active">Active</option><option value="terminated">Terminée</option></select></div>
         </div>
         <label for="fDescription">Description courte</label>
         <textarea id="fDescription"></textarea>
+        <label for="fVerificationNote">Note de vérification (interne / fiche)</label>
+        <textarea id="fVerificationNote" style="min-height:50px"></textarea>
 
         <h3>Récompenses</h3>
         <div class="row">
@@ -114,12 +124,15 @@
         <div class="row">
           <div id="wrapLabel"><label for="fParrainio">Libellé public du reverse (auto / fourchette)</label><input id="fParrainio"></div>
           <div><label for="fLogo">Logo (lecture seule)</label><input id="fLogo" readonly></div>
+          <div style="display:flex;align-items:flex-end"><label class="check"><input id="fLogoVerified" type="checkbox"> Logo vérifié</label></div>
         </div>
+        <div id="fEffective" class="muted" style="margin:6px 0 10px"></div>
 
         <h3>Parrainage</h3>
         <div class="row">
           <div><label for="fCode">Code de parrainage</label><input id="fCode"></div>
           <div><label for="fLink">Lien de parrainage</label><input id="fLink"></div>
+          <div><label for="fCtaLabel">Libellé du bouton (CTA)</label><input id="fCtaLabel"></div>
           <div><label for="fWebsite">Site officiel</label><input id="fWebsite"></div>
           <div><label for="fSource">Source</label><input id="fSource"></div>
           <div><label for="fContactNote">Note de contact (interne / fiche)</label><input id="fContactNote"></div>
@@ -151,6 +164,10 @@
         </div>
         <h3>Sélection des 5 offres</h3>
         <div id="campaignRows"></div>
+        <div class="row" style="margin-top:10px">
+          <div><label for="campAddSelect">Ajouter une offre à la sélection (5 maximum)</label><select id="campAddSelect"></select></div>
+          <div style="display:flex;align-items:flex-end"><button class="secondary" id="campAddBtn" type="button">Ajouter l'offre</button></div>
+        </div>
         <button id="campaignSaveBtn" type="button">Enregistrer la campagne et publier</button>
         <div id="campaignStatus" class="status hidden" role="status"></div>
       </section>
@@ -185,6 +202,7 @@
   $("apiBase").value = localStorage.getItem(apiStorageKey) ?? defaultApi;
 
   let offers = [];
+  let offerStats = null;
   let currentSlug = null;
   let campaign = null;
   let activeTab = "offers";
@@ -276,14 +294,50 @@
   async function loadOffers() {
     const data = await api("/api/admin/offers");
     offers = data.offers || [];
-    $("offerTotal").textContent = String(offers.length);
+    offerStats = data.stats || null;
+    const total = typeof data.total === "number" ? data.total : offers.length;
+    $("offerTotal").textContent = String(total);
+    const categoryFilter = $("offerCategoryFilter");
+    const previousCategory = categoryFilter.value || "all";
+    categoryFilter.innerHTML = "";
+    const allOption = document.createElement("option");
+    allOption.value = "all";
+    allOption.textContent = "Toutes";
+    categoryFilter.appendChild(allOption);
+    for (const category of data.categories || []) {
+      const option = document.createElement("option");
+      option.value = category;
+      option.textContent = category;
+      categoryFilter.appendChild(option);
+    }
+    categoryFilter.value = Array.from(categoryFilter.options).some((option) => option.value === previousCategory) ? previousCategory : "all";
+    if (offerStats) {
+      $("offerStats").textContent = "Complètes : " + offerStats.complete + " · Partielles : " + offerStats.partial + " · À compléter : " + offerStats.incomplete + " · À vérifier : " + offerStats.review + " · Code : " + offerStats.withCode + " · Lien : " + offerStats.withLink + " · Logo : " + offerStats.withLogo;
+    }
     renderOffers();
   }
 
   function renderOffers() {
     const query = ($("offerSearch").value || "").toLowerCase().trim();
-    const filtered = offers.filter((offer) =>
-      !query || offer.slug.includes(query) || (offer.name || "").toLowerCase().includes(query) || (offer.category || "").toLowerCase().includes(query));
+    const statusFilter = $("offerStatusFilter").value || "all";
+    const categoryFilter = $("offerCategoryFilter").value || "all";
+    const sortKey = ($("offerSort") && $("offerSort").value) || "name";
+    const sortDir = ($("offerSortDir") && $("offerSortDir").value) === "desc" ? -1 : 1;
+    const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+    const sortValue = (offer) => {
+      if (sortKey === "category") return offer.category || "";
+      if (sortKey === "partnerReward") return offer.partnerReward || "";
+      if (sortKey === "parrainioReward") return offer.parrainioReward || "";
+      if (sortKey === "status") return offer.completeness?.status || offer.status || "";
+      if (sortKey === "lastUpdated") return offer.lastUpdated || "";
+      return offer.name || offer.slug || "";
+    };
+    const filtered = offers.filter((offer) => {
+      const matchesQuery = !query || offer.slug.includes(query) || (offer.name || "").toLowerCase().includes(query) || (offer.category || "").toLowerCase().includes(query);
+      const matchesStatus = statusFilter === "all" || (offer.completeness && offer.completeness.status) === statusFilter;
+      const matchesCategory = categoryFilter === "all" || offer.category === categoryFilter;
+      return matchesQuery && matchesStatus && matchesCategory;
+    }).sort((a, b) => sortDir * collator.compare(String(sortValue(a)), String(sortValue(b))));
     const grid = $("offersGrid");
     grid.innerHTML = "";
     const info = document.createElement("div");
@@ -293,14 +347,28 @@
     for (const offer of filtered.slice(0, 120)) {
       const item = document.createElement("div");
       item.className = "item";
-      item.innerHTML = "<strong></strong><div class='muted'></div>";
-      item.querySelector("strong").textContent = offer.name || offer.slug;
-      item.querySelector("div").textContent = offer.slug + " · " + (offer.partnerReward || "—") + (offer.parrainioReward ? " · reverse " + offer.parrainioReward : "");
+      const title = document.createElement("strong");
+      title.textContent = offer.name || offer.slug;
+      const line = document.createElement("div");
+      line.className = "muted";
+      line.textContent = offer.slug + " · " + (offer.category || "—") + " · " + (offer.partnerReward || "—") + (offer.parrainioReward ? " · reverse " + offer.parrainioReward : "");
+      const marks = document.createElement("div");
+      marks.className = "muted";
+      const ind = offer.completeness?.indicators || offer.indicators || {};
+      const mark = (ok, label) => label + (ok ? " ✓" : " ✗");
+      marks.textContent = (offer.statusLabel || "") + " — " + [mark(ind.hasCode, "code"), mark(ind.hasLink, "lien"), mark(ind.hasConditions, "conditions"), mark(ind.hasLogo, "logo"), mark(ind.hasPartnerReward, "prime"), mark(ind.hasParrainioReward, "reverse")].join(" · ");
+      item.appendChild(title);
+      item.appendChild(line);
+      item.appendChild(marks);
       item.addEventListener("click", () => editOffer(offer.slug));
       grid.appendChild(item);
     }
   }
   $("offerSearch").addEventListener("input", renderOffers);
+  $("offerStatusFilter").addEventListener("change", renderOffers);
+  $("offerCategoryFilter").addEventListener("change", renderOffers);
+  $("offerSort").addEventListener("change", renderOffers);
+  $("offerSortDir").addEventListener("change", renderOffers);
 
   function updateModeFields() {
     const mode = $("fReversalMode").value;
@@ -332,7 +400,7 @@
     });
   }
 
-  async function editOffer(slug) {
+  async function editOffer(slug, options = {}) {
     try {
       const offer = await api("/api/admin/offers/" + encodeURIComponent(slug));
       currentSlug = slug;
@@ -352,18 +420,35 @@
       $("fRate").value = offer.reversalRate ?? "";
       $("fParrainio").value = offer.parrainioReward || "";
       $("fLogo").value = offer.logo || "";
+      $("fLogoVerified").checked = Boolean(offer.logoVerified);
+      $("fOfferStatus").value = offer.offerStatus === "terminated" ? "terminated" : "active";
+      $("fVerificationNote").value = offer.verificationNote || "";
       $("fCode").value = offer.referralCode || "";
       $("fLink").value = offer.referralLink || "";
+      $("fCtaLabel").value = offer.referralCtaLabel || "";
       $("fWebsite").value = offer.officialWebsiteUrl || "";
       $("fSource").value = offer.sourceUrl || "";
       $("fContactNote").value = offer.contactNote || "";
+      if (offer.effective) {
+        const eff = offer.effective;
+        const rev = eff.reversal;
+        const parts = [];
+        parts.push("Aperçu public : " + (eff.partnerReward || "—"));
+        parts.push("reverse " + (eff.parrainioReward || "aucun"));
+        if (rev) parts.push("type " + rev.kind + (rev.boosted ? " (boosté campagne)" : "") + " · source " + rev.source);
+        $("fEffective").textContent = parts.join(" · ");
+      } else {
+        $("fEffective").textContent = "";
+      }
       $("fConditions").value = (offer.conditions || []).join("\n");
       $("fSteps").value = stepsToLines(offer.steps);
       $("fManualReview").checked = Boolean(offer.manualReview);
       updateModeFields();
-      hideStatus($("editorStatus"));
-      $("editorStatus").textContent = offer.lastUpdated ? "Dernière modification : " + offer.lastUpdated : "Aucune modification admin enregistrée.";
-      $("editorStatus").classList.remove("hidden");
+      if (!options.keepStatus) {
+        hideStatus($("editorStatus"));
+        $("editorStatus").textContent = offer.lastUpdated ? "Dernière modification : " + offer.lastUpdated : "Aucune modification admin enregistrée.";
+        $("editorStatus").classList.remove("hidden");
+      }
       $("editorSection").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) { setStatus($("editorStatus"), String(error.message || error), true); $("editorSection").classList.remove("hidden"); }
   }
@@ -381,6 +466,10 @@
         category: $("fCategory").value,
         description: $("fDescription").value,
         partnerReward: $("fPartner").value,
+        offerStatus: $("fOfferStatus").value,
+        verificationNote: $("fVerificationNote").value,
+        referralCtaLabel: $("fCtaLabel").value,
+        logoVerified: $("fLogoVerified").checked,
         reversalMode: mode,
         reversalFixedAmount: mode === "fixed" ? $("fFixedAmount").value : null,
         reversalMinAmount: mode === "range" ? $("fMinAmount").value : null,
@@ -399,23 +488,29 @@
         rebuild: true,
       };
       const data = await api("/api/admin/offers/" + encodeURIComponent(currentSlug), { method: "PUT", body: payload });
-      $("editorStatus").textContent = data.rebuildConfigured
+      const message = data.rebuildConfigured
         ? (data.rebuildTriggered ? "Enregistré dans Upstash. Rebuild Pages déclenché." : "Enregistré dans Upstash, mais le rebuild a échoué.")
         : "Enregistré dans Upstash. Aucun Deploy Hook configuré (pas de rebuild déclenché).";
       await loadOffers();
-      await editOffer(currentSlug);
-      $("editorStatus").textContent = data.rebuildConfigured && data.rebuildTriggered ? "Enregistré. Rebuild Pages déclenché." : "Enregistré dans Upstash.";
+      await editOffer(currentSlug, { keepStatus: true });
+      setStatus($("editorStatus"), message, data.rebuildConfigured && !data.rebuildTriggered);
     } catch (error) { setStatus($("editorStatus"), "Erreur : " + String(error.message || error), true); }
     finally { $("saveBtn").disabled = false; }
   });
 
   $("publishBtn").addEventListener("click", async () => {
+    const button = $("publishBtn");
+    if (button.disabled) return;
+    button.disabled = true;
     try {
       const data = await api("/api/admin/publish", { method: "POST" });
       setStatus($("publishStatus"), data.rebuildConfigured
         ? (data.rebuildTriggered ? "Rebuild Pages déclenché." : "Le Deploy Hook a échoué.")
         : "Aucun Deploy Hook configuré (PAGES_DEPLOY_HOOK_URL absent).", !data.rebuildTriggered && data.rebuildConfigured);
-    } catch (error) { setStatus($("publishStatus"), String(error.message || error), true); }
+    } catch (error) {
+      const raw = String(error.message || error);
+      setStatus($("publishStatus"), raw === "publication-already-in-progress" ? "Une publication est déjà en cours. Patientez quelques secondes." : raw, true);
+    } finally { button.disabled = false; }
   });
 
   function toLocalInput(value) {
@@ -437,6 +532,77 @@
     return select;
   }
 
+  function appendCampaignRow(slug, reward) {
+    const rows = $("campaignRows");
+    const row = document.createElement("div");
+    row.className = "campaign-row";
+    const select = slugOptions(slug);
+    select.dataset.role = "slug";
+    const partner = document.createElement("input");
+    partner.placeholder = "Prime partenaire affichée";
+    partner.dataset.role = "partner";
+    partner.value = reward?.partnerReward || "";
+    const reverse = document.createElement("input");
+    reverse.placeholder = "Reversement Parrainio affiché";
+    reverse.dataset.role = "reverse";
+    reverse.value = reward?.parrainioReward || "";
+    select.addEventListener("change", () => {
+      partner.value = "";
+      reverse.value = "";
+      refreshCampAddOptions();
+    });
+    const actions = document.createElement("div");
+    actions.className = "campaign-actions";
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "secondary"; up.textContent = "↑"; up.title = "Monter"; up.setAttribute("aria-label", "Monter l'offre");
+    up.addEventListener("click", () => { if (row.previousElementSibling) rows.insertBefore(row, row.previousElementSibling); });
+    const down = document.createElement("button");
+    down.type = "button"; down.className = "secondary"; down.textContent = "↓"; down.title = "Descendre"; down.setAttribute("aria-label", "Descendre l'offre");
+    down.addEventListener("click", () => { if (row.nextElementSibling) rows.insertBefore(row.nextElementSibling, row); });
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "secondary"; remove.textContent = "✕"; remove.title = "Retirer"; remove.setAttribute("aria-label", "Retirer l'offre");
+    remove.addEventListener("click", () => { row.remove(); refreshCampAddOptions(); });
+    actions.appendChild(up); actions.appendChild(down); actions.appendChild(remove);
+    row.appendChild(select); row.appendChild(partner); row.appendChild(reverse); row.appendChild(actions);
+    rows.appendChild(row);
+  }
+
+  function refreshCampAddOptions() {
+    const select = $("campAddSelect");
+    if (!select) return;
+    const used = new Set(Array.from($("campaignRows").querySelectorAll('[data-role="slug"]')).map((input) => input.value));
+    const previous = select.value;
+    select.innerHTML = "";
+    const available = offers.filter((offer) => !used.has(offer.slug));
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = available.length ? "Choisir une offre…" : "Toutes les offres sont sélectionnées";
+    select.appendChild(placeholder);
+    for (const offer of available) {
+      const option = document.createElement("option");
+      option.value = offer.slug;
+      option.textContent = (offer.name || offer.slug) + " (" + (offer.category || "—") + ")";
+      select.appendChild(option);
+    }
+    if (Array.from(select.options).some((option) => option.value === previous)) select.value = previous;
+  }
+
+  $("campAddBtn").addEventListener("click", () => {
+    const rows = $("campaignRows");
+    if (rows.querySelectorAll(".campaign-row").length >= 5) {
+      setStatus($("campaignStatus"), "La sélection est limitée à 5 offres. Retirez-en une avant d'en ajouter une autre.", true);
+      return;
+    }
+    const slug = $("campAddSelect").value;
+    if (!slug) return;
+    const offer = offers.find((candidate) => candidate.slug === slug);
+    appendCampaignRow(slug, {
+      partnerReward: offer?.partnerReward || "",
+      parrainioReward: offer?.parrainioReward || "15 % de la commission Parrainio",
+    });
+    refreshCampAddOptions();
+  });
+
   async function loadCampaign() {
     if (offers.length === 0) {
       try { await loadOffers(); } catch (error) { setStatus($("campaignStatus"), String(error.message || error), true); return; }
@@ -453,27 +619,8 @@
       const rows = $("campaignRows");
       rows.innerHTML = "";
       const slugs = Array.isArray(campaign.offerSlugs) ? campaign.offerSlugs.slice(0, 5) : [];
-      while (slugs.length < 5) slugs.push(offers[slugs.length]?.slug || "");
-      slugs.forEach((slug, index) => {
-        const row = document.createElement("div");
-        row.className = "campaign-row";
-        const select = slugOptions(slug);
-        select.dataset.role = "slug";
-        const partner = document.createElement("input");
-        partner.placeholder = "Prime partenaire affichée";
-        partner.dataset.role = "partner";
-        partner.value = campaign.offers?.[slug]?.partnerReward || "";
-        const reverse = document.createElement("input");
-        reverse.placeholder = "Reversement Parrainio affiché";
-        reverse.dataset.role = "reverse";
-        reverse.value = campaign.offers?.[slug]?.parrainioReward || "";
-        select.addEventListener("change", () => {
-          partner.value = "";
-          reverse.value = "";
-        });
-        row.appendChild(select); row.appendChild(partner); row.appendChild(reverse);
-        rows.appendChild(row);
-      });
+      for (const slug of slugs) appendCampaignRow(slug, campaign.offers?.[slug] || {});
+      refreshCampAddOptions();
       hideStatus($("campaignStatus"));
     } catch (error) { setStatus($("campaignStatus"), "Erreur : " + String(error.message || error), true); }
   }
@@ -532,11 +679,11 @@
       const data = await api("/api/admin/reviews");
       box.innerHTML = "";
       const table = document.createElement("table");
-      table.innerHTML = "<thead><tr><th>Id</th><th>Pseudo</th><th>Note</th><th>Texte</th><th>Statut</th><th>Action</th></tr></thead><tbody></tbody>";
+      table.innerHTML = "<thead><tr><th>Id</th><th>Date</th><th>Offre</th><th>Pseudo</th><th>Note</th><th>Texte</th><th>Statut</th><th>Action</th></tr></thead><tbody></tbody>";
       const body = table.querySelector("tbody");
       for (const review of data.reviews || []) {
         const tr = document.createElement("tr");
-        const cells = [review.id, review.pseudo, String(review.rating), review.text.slice(0, 100) + (review.text.length > 100 ? "…" : ""), review.status];
+        const cells = [review.id, review.date || "—", review.offerSlug || "—", review.pseudo, String(review.rating), review.text.slice(0, 100) + (review.text.length > 100 ? "…" : ""), review.status];
         for (const value of cells) { const td = document.createElement("td"); td.textContent = value; tr.appendChild(td); }
         const actions = document.createElement("td");
         const addButton = (label, className, handler) => {
@@ -549,7 +696,7 @@
         };
         if (review.status !== "approved") addButton("Approuver", "", () => reviewAction(review.id, "status", "approved"));
         if (review.status !== "rejected") addButton("Refuser", "", () => reviewAction(review.id, "status", "rejected"));
-        if (review.status === "pending") addButton("En attente", "", () => reviewAction(review.id, "status", "pending"));
+        if (review.status === "approved") addButton("Repasser en attente", "", () => reviewAction(review.id, "status", "pending"));
         addButton("Supprimer", "danger", () => { if (window.confirm("Supprimer définitivement cet avis ?")) reviewAction(review.id, "delete"); });
         tr.appendChild(actions);
         body.appendChild(tr);

@@ -101,6 +101,21 @@ const resetRateLimit = async (scope) => {
   }
 };
 
+/* Reconstruction initiale : les contrôles statiques portent toujours sur le
+   build de la version Next demandée (POC_NODE_MODULES_DIR), jamais sur un site/ antérieur. */
+const runBuild = () => {
+  const result = spawnSync(process.execPath, [path.join(POC, "scripts/build-static.mjs")], {
+    cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env },
+  });
+  assert(result.status === 0, `build-static échoué : ${(result.stdout + result.stderr).slice(-400)}`);
+  const match = result.stdout.match(/POC_BUILD_RESULT=(\{.*\})/);
+  assert(match, "POC_BUILD_RESULT absent");
+  return JSON.parse(match[1]);
+};
+const initialBuild = runBuild();
+console.log(`[e2e] site initial reconstruit : Next ${initialBuild.nextVersion}, ${initialBuild.totalFiles} fichiers, ${initialBuild.htmlPages} pages, ${(initialBuild.buildMs / 1000).toFixed(1)} s`);
+
 /* ------------------- 1. Vérifications du site statique ------------------- */
 
 await check("site statique : structure Pages complète", async () => {
@@ -290,8 +305,12 @@ try {
     const limited = await fetch(`${BASE}/api/admin/login`, { method: "POST", headers: { ...jsonHeaders, "x-forwarded-for": "203.0.113.99" }, body: JSON.stringify({ password: "mauvais" }) });
     assert(limited.status === 429, `6e tentative → HTTP ${limited.status} au lieu de 429`);
 
+    await resetRateLimit("login");
     const logoutLogin = await fetch(`${BASE}/api/admin/login`, { method: "POST", headers: jsonHeaders, body: JSON.stringify({ password: ADMIN_PASSWORD }) });
+    assert(logoutLogin.status === 200, `login post rate-limit → HTTP ${logoutLogin.status}`);
     const logoutCookie = cookieFrom(logoutLogin);
+    const logoutNoCsrf = await fetch(`${BASE}/api/admin/logout`, { method: "POST", headers: { cookie: logoutCookie } });
+    assert(logoutNoCsrf.status === 403, `logout cookie sans CSRF → HTTP ${logoutNoCsrf.status}`);
     const logout = await fetch(`${BASE}/api/admin/logout`, { method: "POST", headers: { cookie: logoutCookie, "x-parrainio-csrf": "1" } });
     const cleared = logout.headers.getSetCookie?.()[0] ?? logout.headers.get("set-cookie") ?? "";
     assert(logout.status === 200 && /Max-Age=0/.test(cleared), "cookie non effacé au logout");
@@ -303,21 +322,59 @@ try {
     assert(admin.total === 267, `admin total ${admin.total}`);
     const bourso = admin.offers.find((offer) => offer.slug === "boursobank");
     assert(bourso && norm(bourso.parrainioReward) === "24 €", `BoursoBank ${bourso?.parrainioReward}`);
+    assert(bourso.completeness && typeof bourso.completeness.status === "string" && typeof bourso.indicators?.hasCode === "boolean", "indicateurs de complétude admin absents");
+    assert(admin.stats && admin.stats.total === 267 && admin.stats.complete >= 0 && admin.stats.incomplete >= 0, "stats admin absentes");
+    assert(Array.isArray(admin.categories) && admin.categories.length >= 12, "catégories admin absentes");
+    const paged = await (await fetch(`${BASE}/api/admin/offers?limit=5&offset=10`, { headers: auth() })).json();
+    assert(paged.count === 5 && paged.total === 267 && paged.offers.length === 5, "pagination admin invalide");
     const pub = await (await fetch(`${BASE}/api/offers`)).json();
     assert(pub.count === 267, `public count ${pub.count}`);
+    const pubBourso = pub.offers.find((offer) => offer.slug === "boursobank");
+    assert(pubBourso && norm(pubBourso.parrainioReward) === "24 €" && pubBourso.reversal?.kind === "fixed" && pubBourso.reversal.fixedAmount === 24, `reverse structuré BoursoBank : ${JSON.stringify(pubBourso?.reversal)}`);
+    assert(typeof pubBourso.color === "string" && typeof pubBourso.logoLetter === "string" && typeof pubBourso.logoVerified === "boolean" && pubBourso.isCampaignBoosted === false, "champs publics favoris absents");
+    const pubKraken = pub.offers.find((offer) => offer.slug === "kraken");
+    assert(pubKraken && pubKraken.isCampaignBoosted === true && pubKraken.reversal?.boosted === true && pubKraken.reversal.rate === 0.3, `campagne boostée non appliquée à Kraken : ${JSON.stringify(pubKraken?.reversal)}`);
+    const pubSfr = pub.offers.find((offer) => offer.slug === "sfr");
+    assert(pubSfr && pubSfr.parrainioReward === null && pubSfr.reversal?.kind === "none", `offre sans reversement : ${JSON.stringify(pubSfr?.parrainioReward)}`);
     const alias = await (await fetch(`${BASE}/api/public-offers`)).json();
     assert(alias.count === 267, `alias /api/public-offers count ${alias.count}`);
     const wrongMethod = await fetch(`${BASE}/api/offers`, { method: "POST" });
     assert(wrongMethod.status === 405, `POST /api/offers → HTTP ${wrongMethod.status}`);
-    return "267 offres (admin, /api/offers, alias /api/public-offers), override BoursoBank 24 € lu dans Upstash, méthode incorrecte 405";
+    const health = await fetch(`${BASE}/health`);
+    assert(health.headers.get("x-content-type-options") === "nosniff" && health.headers.get("x-frame-options") === "DENY" && health.headers.get("referrer-policy") === "no-referrer", "en-têtes de sécurité Worker absents");
+    const badType = await fetch(`${BASE}/api/reviews`, { method: "POST", headers: { "content-type": "text/plain" }, body: "{}" });
+    assert(badType.status === 415, `mauvais Content-Type → HTTP ${badType.status}`);
+    const huge = await fetch(`${BASE}/api/reviews`, { method: "POST", headers: jsonHeaders, body: JSON.stringify({ text: "x".repeat(70 * 1024) }) });
+    assert(huge.status === 413, `corps > 64 Ko → HTTP ${huge.status}`);
+    const hugeBytes = new TextEncoder().encode(JSON.stringify({ text: "x".repeat(70 * 1024) }));
+    const chunkedStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(hugeBytes.slice(0, 1024));
+        controller.enqueue(hugeBytes.slice(1024));
+        controller.close();
+      },
+    });
+    const chunked = await fetch(`${BASE}/api/reviews`, { method: "POST", headers: jsonHeaders, body: chunkedStream, duplex: "half" });
+    assert(chunked.status === 413, `corps chunked sans Content-Length > 64 Ko → HTTP ${chunked.status}`);
+    const badJson = await fetch(`${BASE}/api/reviews`, { method: "POST", headers: jsonHeaders, body: "{oops" });
+    assert(badJson.status === 400, `JSON invalide → HTTP ${badJson.status}`);
+    return "267 offres (admin + complétude/stats/pagination, /api/offers, alias), reverse structuré + campagne boostée (Kraken 30 %), champs favoris, 405/415/413/400, en-têtes de sécurité";
   });
 
   await check("admin : modes auto, fixed, range, commission, none et validations", async () => {
     const toAuto = await putOffer({ reversalMode: "auto", parrainioReward: "15 % de la commission Parrainio" });
     assert(toAuto.status === 200, `passage en auto → HTTP ${toAuto.status}`);
     let detail = await (await fetch(`${BASE}/api/admin/offers/boursobank`, { headers: auth() })).json();
-    assert(detail.reversalMode === null && detail.reversalFixedAmount === null, `champs structurés restants : mode=${detail.reversalMode}, montant=${detail.reversalFixedAmount}`);
-    assert(detail.parrainioReward === "15 % de la commission Parrainio", `libellé auto : ${detail.parrainioReward}`);
+    assert(detail.reversalMode === "commission" && detail.reversalRate === 15 && detail.reversalFixedAmount === null, `inférence auto → commission 15 : mode=${detail.reversalMode}, taux=${detail.reversalRate}`);
+    assert(norm(detail.parrainioReward) === "15 % de la commission Parrainio", `libellé auto : ${detail.parrainioReward}`);
+    const toAutoEmpty = await putOffer({ reversalMode: "auto", parrainioReward: "" });
+    assert(toAutoEmpty.status === 200, `auto vide → HTTP ${toAutoEmpty.status}`);
+    detail = await (await fetch(`${BASE}/api/admin/offers/boursobank`, { headers: auth() })).json();
+    assert(detail.reversalMode === "none" && detail.parrainioReward === null, `auto vide → none : mode=${detail.reversalMode}, libellé=${detail.parrainioReward}`);
+    const toAutoFixed = await putOffer({ reversalMode: "auto", parrainioReward: "24" });
+    assert(toAutoFixed.status === 200, `auto nombre → HTTP ${toAutoFixed.status}`);
+    detail = await (await fetch(`${BASE}/api/admin/offers/boursobank`, { headers: auth() })).json();
+    assert(detail.reversalMode === "fixed" && detail.reversalFixedAmount === 24, `auto nombre → fixed 24 : mode=${detail.reversalMode}, montant=${detail.reversalFixedAmount}`);
     const autoLabelTooHigh = await putOffer({ reversalMode: "auto", parrainioReward: "45 % de la commission Parrainio" });
     assert(autoLabelTooHigh.status === 400, `libellé > 30 % → HTTP ${autoLabelTooHigh.status}`);
 
@@ -347,7 +404,7 @@ try {
     assert(none.status === 200, `none → HTTP ${none.status}`);
     const pubNone = await (await fetch(`${BASE}/api/offers`)).json();
     const noneOffer = pubNone.offers.find((offer) => offer.slug === "boursobank");
-    assert(noneOffer && noneOffer.parrainioReward === "", `libellé none : ${JSON.stringify(noneOffer?.parrainioReward)}`);
+    assert(noneOffer && noneOffer.parrainioReward === null && noneOffer.reversal?.kind === "none", `libellé none : ${JSON.stringify(noneOffer?.parrainioReward)}`);
 
     const badUrl = await putOffer({ referralLink: "javascript:alert(1)" });
     assert(badUrl.status === 400, `URL javascript: → HTTP ${badUrl.status}`);
@@ -583,16 +640,6 @@ try {
     const saveData = await save.json();
     assert(saveData.rebuildConfigured && saveData.rebuildTriggered, `Deploy Hook non déclenché : ${JSON.stringify(saveData)}`);
     assert(hookCalls.length === before + 1, "hook non appelé");
-    const runBuild = () => {
-      const result = spawnSync(process.execPath, [path.join(POC, "scripts/build-static.mjs")], {
-        cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
-        env: { ...process.env, ALERTS_KV_REST_API_URL: KV, ALERTS_KV_REST_API_TOKEN: "poc-test-kv-token" },
-      });
-      assert(result.status === 0, `build-static échoué : ${(result.stdout + result.stderr).slice(-400)}`);
-      const match = result.stdout.match(/POC_BUILD_RESULT=(\{.*\})/);
-      assert(match, "POC_BUILD_RESULT absent");
-      return JSON.parse(match[1]);
-    };
     const build1 = runBuild();
     const page1 = fs.readFileSync(path.join(SITE, "offres/boursobank.html"), "utf8");
     assert(page1.includes("26,50"), "la page statique ne contient pas le nouveau montant 26,50 €");
@@ -642,6 +689,8 @@ try {
     const bourso = exported.offers.find((offer) => offer.slug === "boursobank");
     assert(bourso && norm(bourso.parrainioReward) === "24 €", "export BoursoBank incohérent");
     assert(typeof bourso.companyName === "string" && Array.isArray(bourso.conditions), "format d'export incomplet");
+    const exportPage = await (await fetch(`${BASE}/api/admin/export?limit=3&offset=2`, { headers: auth() })).json();
+    assert(exportPage.count === 3 && exportPage.total === 267 && exportPage.offers.length === 3, "export paginé invalide");
     const exportAnon = await fetch(`${BASE}/api/admin/export`);
     assert(exportAnon.status === 401, `export sans auth → HTTP ${exportAnon.status}`);
 
@@ -650,6 +699,9 @@ try {
     assert(html.includes("X-Parrainio-CSRF"), "en-tête CSRF absent de la console");
     assert(!html.includes("sessionStorage") && !html.includes("localStorage.setItem(\"parrainio_admin_token\""), "jeton encore stocké dans le navigateur");
     assert(html.includes("/api/admin/campaign") && html.includes("/api/admin/export") && html.includes("reversalMode"), "fonctions admin incomplètes");
+    assert(html.includes("offerStatusFilter") && html.includes("offerStats") && html.includes("offerSort") && html.includes("offerSortDir") && html.includes("keepStatus") && html.includes("Date</th>"), "console admin : filtres/tri/statuts/date avis absents");
+    assert(html.includes("Repasser en attente") && !html.includes('review.status === "pending") addButton'), "console admin : action avis approuvé → en attente absente ou bouton pending sans effet");
+    assert(html.includes("campAddSelect") && html.includes("campAddBtn") && html.includes("refreshCampAddOptions") && html.includes("campaign-actions"), "console admin : ajout/retrait/réordonnancement campagne absents");
     assert(html.includes('method: "DELETE"') && html.includes("Confirmer mon désabonnement") === false, "actions admin incohérentes");
     assert(!html.includes(ADMIN_PASSWORD), "mot de passe présent dans la console");
     return "export 267 offres, 401 sans auth, console : cookie HttpOnly + CSRF, campagne, export, modération, aucun secret";
@@ -667,6 +719,7 @@ const stats = {
   smtpMessages: stack.smtp.messages.length,
   hookCalls: hookCalls.length,
   baseline: baselineStats ?? null,
+  initialBuild,
 };
 const resultFile = artifactPath("poc-e2e.json");
 fs.writeFileSync(resultFile, JSON.stringify({ checkedAt: new Date().toISOString(), stats, checks }, null, 2));

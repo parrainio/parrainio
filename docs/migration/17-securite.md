@@ -8,7 +8,12 @@ Cloudflare. Les points marqués « non vérifié » restent à contrôler après
 | Sujet | Avant / risque | Correction |
 | --- | --- | --- |
 | Session admin | Jeton en `sessionStorage` (lisible par XSS) | Cookie `HttpOnly`, `SameSite=Lax`/`None`, `Secure` derrière HTTPS ; Bearer conservé pour API |
-| CSRF | Mutations par cookie sans protection dédiée | En-tête `X-Parrainio-CSRF` obligatoire pour toute mutation cookie + contrôle d'origine |
+| CSRF / origine | Mutations par cookie sans protection dédiée | En-tête `X-Parrainio-CSRF` obligatoire pour toute mutation cookie + contrôle d'origine (logout cookie sans CSRF → 403) |
+| Corps de requête | JSON illimité / types mélangés / limite contournable en chunked | `readJsonChecked` : `application/json` obligatoire (415), ≤ 64 Ko (413) ; formulaires confirm/unsubscribe ≤ 16 Ko (`urlencoded`/`multipart`/JSON), HTML échappé ; `readBytesLimited` compte les octets du flux, y compris sans `Content-Length` (testé JSON chunked, multipart 20 Ko, urlencoded chunked 17 Ko → 413) |
+| En-têtes Worker | En-têtes de base absents sur les réponses API | `nosniff`, `no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy`, `Cache-Control: no-store` sur toutes les réponses |
+| Double clic publication | Deux appels au Deploy Hook possibles | Verrou `admin:lock:publish` TTL 10 s (2e appel → 409) ; hook en échec → 502 `deploy-hook-failed` ; verrous de carte 30 s (6 tentatives × 40 ms) |
+| Confirm / unsubscribe sans KV ou secret | Erreur serveur générique | `503` HTML explicite sans fuite de détail ; jetons mal formés refusés |
+| Échec SMTP partiel | Signature globale modifiée, risque de perte/doublon | `pendingNotify` par offre (hashes en échec uniquement) ; échec total restaure la signature ; erreurs classifiées sans détail SMTP |
 | CORS | Origine large possible | Origine exacte `ADMIN_ORIGIN`, credentials uniquement pour cette origine |
 | Rate limit | Compteur mémoire seulement | Upstash `INCR`+`EXPIRE` distribué (login, avis, alertes, demandes) + repli mémoire |
 | Concurrence | Écrasements possibles de cartes JSON | Verrous `SET NX EX` + libération compare-and-delete `EVAL` |
@@ -37,9 +42,10 @@ Cloudflare. Les points marqués « non vérifié » restent à contrôler après
 4. **Pas de CSP** sur le site statique ni sur la console : Next utilise des scripts
    inline et la console un script inline. Une CSP stricte casserait le site sans travail
    supplémentaire. À planifier séparément.
-5. **Verrous à TTL** : 10 s pour les cartes admin, 600 s pour un lot. Un traitement plus
-   long que le TTL peut autoriser un chevauchement. Les e-mails ont un timeout de 15 s,
-   mais un lot avec beaucoup d'abonnés peut dépasser 600 s.
+5. **Verrous à TTL** : 30 s pour les cartes admin, 10 s pour la publication, 600 s pour
+   un lot, 900 s par offre. Un traitement plus long que le TTL peut autoriser un
+   chevauchement. Les e-mails ont un timeout de 15 s, mais un lot avec beaucoup
+   d'abonnés peut dépasser 600 s.
 6. **Données personnelles** : les e-mails d'abonnement et avis sont stockés en clair
    dans Redis, sans TTL. Prévoir rétention, droit à l'effacement et information RGPD.
    Les demandes de parrainage/reversement ne sont pas stockées, seulement envoyées par e-mail.
@@ -56,6 +62,12 @@ Cloudflare. Les points marqués « non vérifié » restent à contrôler après
     mot de passe long, unique, et limiter l'accès au `/admin/` si possible.
 14. **Sauvegarde Redis** : aucune sauvegarde automatique n'est configurée dans le code.
     Exporter les trois clés JSON avant migration et périodiquement.
+15. **Upload de logo / IndexNow** : non portés (pas de stockage fichier ni d'appel
+    IndexNow) ; sans impact direct sur la sécurité, mais à décider avant production.
+16. **Tests de sécurité** : pas de test d'intrusion, pas de WAF, pas de MFA, pas de CSP
+    stricte ; le rate limit par IP dépend de `CF-Connecting-IP` fourni par Cloudflare.
+17. **Aucune donnée réelle testée** : les tests utilisent le mock KV, le mock SMTP et des
+    destinataires `@example.test` ; aucune écriture Upstash/QStash distante n'a eu lieu.
 
 ## Points à vérifier après déploiement
 

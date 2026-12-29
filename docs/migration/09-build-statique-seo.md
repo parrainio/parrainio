@@ -30,15 +30,15 @@ uniquement si `ALERTS_KV_REST_API_*` (ou `POC_BUILD_USE_REMOTE_KV=1`) est explic
 | Mesure | Valeur |
 | --- | --- |
 | Pages HTML | **444** (identiques avec Next 16.3.3 et 16.5.3) |
-| Fichiers totaux (Next 16.5.3) | **2 133** |
+| Fichiers totaux (Next 16.5.3) | **2 133** (71,4 Mo) |
 | Taille totale (Next 16.5.3) | **74 884 336 octets = 71,42 MiB** |
 | Fichiers totaux (Next 16.3.3, lockfile) | **2 575** (1 770 `.txt` contre 1 328) |
-| Taille totale (Next 16.3.3, lockfile) | **94 030 934 octets = 89,67 MiB** |
+| Taille totale (Next 16.3.3, lockfile) | **≈ 89,7 Mo** |
 | Plus gros fichier | 1 953 KiB |
 | Fichiers images | 267 |
 | Chunks JS | 16.5.3 : 60 fichiers, 1 581 KiB brut, 482 KiB gzip cumulé ; 16.3.3 : 60 fichiers, 1 548 KiB brut, 469 KiB gzip |
 | CSS | 413 KiB brut |
-| Durée build | 38,7 s (build seul 16.5.3) ; rebuilds E2E 55,0 s et 45,6 s ; 41,9–72,5 s (16.3.3) ; 127 s observé sur VM chargée |
+| Durée build | 39,5 s (16.3.3) et 50,2 s (16.5.3) en build autonome ; reconstructions/rebuilds E2E 73–98 s sur VM chargée |
 | Durée build Pages max | 20 min (limite Free) |
 
 Répartition des 444 pages :
@@ -117,7 +117,8 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
   442 fichiers `.txt` RSC en plus (+18,25 MiB), sans effet sur les pages générées.
 - Aucun avertissement ni erreur lié à `revalidate` dans les logs des deux builds.
   Les 10 fichiers qui déclarent `revalidate` n'ont pas été modifiés.
-- Les 19 tests E2E complets n'ont pas été rejoués avec 16.3.3 ; ils l'ont été avec 16.5.3.
+- Phase 3 : les 19 tests E2E et les 10 tests d'intégration ont été rejoués avec succès
+  avec 16.3.3 et 16.5.3 (site statique + Worker local).
 
 ## Limites SEO du statique
 

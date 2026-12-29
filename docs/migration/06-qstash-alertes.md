@@ -6,13 +6,18 @@ Statut : **préparé et simulé localement**. Aucun schedule QStash créé. Aucu
 
 - 267 offres réparties en **18 lots** déterministes : `offer.index % 18 === index`.
 - Chaque lot contient 14 ou 15 offres. Aucun doublon, aucune offre oubliée.
+- Bornes : `ALERT_BATCH_MIN = 15` (`ceil(267/18)`), `ALERT_BATCH_MAX = 18` ; `count`
+  hors [15, 18] → 400. Le dernier lot peut être incomplet (14/15 offres) ; chaque appel
+  traite au plus 18 offres pour rester fractionné.
 - Un lot effectue au maximum :
   1. `GET admin:offer-overrides` ;
   2. un pipeline `GET alertsig:<slug>` pour ses offres ;
   3. un pipeline d'écritures des signatures ;
   4. pour les offres changées : scan des abonnés actifs, lecture, envois SMTP, libération.
-- Mesure locale : **588 commandes KV** pour la référence complète des 267 offres
-  (32,7 commandes par lot, 4 allers-retours par lot).
+- Mesure locale (phase 3) : **1 140 commandes KV** pour la référence complète des
+  267 offres (63,3 commandes par lot, 19–20 allers-retours par lot), 271 clés après
+  référence. Mesure CPU locale d'un lot : médiane 52,67 ms (min 29,79 / max 83,42),
+  non représentative de Cloudflare ; voir le rapport final.
 
 ## Schedule QStash conseillé
 
@@ -29,8 +34,10 @@ La fenêtre est bornée à 06:00–08:59 UTC. Hors fenêtre, la route répond
 `400 outside-window` sans traiter de lot. Un retry QStash qui arrive après 08:59 UTC
 est donc perdu pour la journée : il n'y a pas de rattrapage automatique.
 
-Le script `scripts/qstash-schedule.mjs` prépare la création du schedule. Il nécessite
-`QSTASH_TOKEN` et `API_PUBLIC_URL`. Il n'a pas été exécuté vers le service réel.
+Le script `scripts/qstash-schedule.mjs` prépare la création du schedule alertes et, avec
+`--blog`, du schedule blog (`0 6 * * *` → `/api/cron/publish-scheduled`). Il nécessite
+`QSTASH_TOKEN` et `API_PUBLIC_URL` en mode réel ; `--dry-run` affiche la requête sans
+réseau (testé). Il n'a pas été exécuté vers le service réel ; aucun schedule créé.
 
 ## Signature QStash
 
@@ -49,13 +56,20 @@ Le script `scripts/qstash-schedule.mjs` prépare la création du schedule. Il n�
 - Une offre inconnue de `alertsig:` est enregistrée en `first-reference` sans e-mail.
 - Si la signature courante ou `lastNotifiedSignature` correspond : `no-change`, aucun e-mail.
 - Avant envoi, la nouvelle signature est écrite avec `lastNotifiedSignature`.
-  Si aucun e-mail ne part, l'ancienne signature est restaurée pour réessayer plus tard.
-- Un rejeu du même lot après succès ne renvoie rien.
-- Verrou `alert:batch-lock:<index>/<count>` : 600 s. Deux appels simultanés donnent
-  `200` et `409 busy` ; un seul e-mail est envoyé.
+  Si aucun e-mail ne part (`sent === 0`) ou si l'envoi total échoue, l'ancienne signature
+  est restaurée pour réessayer plus tard.
+- Échec partiel (`reject-domain:@blocked.test`) : `pendingNotify` dans `alertsig:<slug>`
+  mémorise `{signature,beforeSignature,hashes,attempts}` ; la reprise ciblée ne renvoie
+  qu'aux hashes en échec, sans doublon (`attempts` passe à 2).
+- Un rejeu du même lot après succès ne renvoie rien (`noChange`, 0 e-mail).
+- Verrou `alert:batch-lock:<index>/<count>` : 600 s ; verrou par offre
+  `alert:notify-lock:<slug>` : 900 s. Deux appels simultanés donnent `200` et `409 busy` ;
+  un seul e-mail est envoyé.
 - Un ciblage administrateur `POST /api/alerts/check` accepte un `slug` ou un lot
-  (`batch`, `count` ≤ 18), avec `dryRun`. Sans `batch`, la route répond
-  `400 batch-required` pour ne pas dépasser le CPU Free en un seul appel.
+  (`batch` dans [0, count−1], `count` dans [15, 18]), avec `dryRun`. Sans `batch`, la
+  route répond `400 batch-required` pour ne pas dépasser le CPU Free en un seul appel.
+- Tests : 10/10 (`scripts/test-alerts.mjs`) — 18 lots disjoints, signatures, rejeu,
+  verrous, échec total/partiel, panne KV, formats de clés/TTL, rate limit 5×400 puis 429.
 
 ## Publication programmée du blog
 
@@ -71,14 +85,13 @@ Le script `scripts/qstash-schedule.mjs` prépare la création du schedule. Il n�
   le manifeste de validation, et la visibilité est calculée à la date du build.
 - Limite : le rebuild quotidien consomme 30 builds Pages par mois (sur 500).
 
-## Limites QStash Free (vérifiées le 28/12/2026)
+## Limites QStash Free (vérifiées le 29/12/2026)
 
-- 1 000 messages par jour.
-- 10 schedules maximum.
-- Messages jusqu'à 1 Mo.
-- 50 Go de bande passante.
-- Logs et DLQ conservés 3 jours.
-- Les retries sont comptés comme des messages.
+- 1 000 messages par jour, 10 schedules maximum, 1 Mo par message, 50 Go de bande passante.
+- 1 groupe d'URL / 100 endpoints ; délai maximum 7 jours ; réponse HTTP maximum 15 min.
+- Rétention DLQ et logs : 3 jours ; 10 queues, parallélisme 2 (maximum 10).
+- Les retries sont comptés comme des messages ; limites journalières/bande passante
+  souples (429 si abus prolongé).
 - Les conditions exactes peuvent évoluer : revérifier la console avant activation.
 
 Besoin actuel : 18 messages/jour pour les alertes + 1 message/jour pour le blog = 19/jour,

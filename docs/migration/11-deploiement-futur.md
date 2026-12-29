@@ -7,14 +7,18 @@ Cette liste est ordonnée. Ne passer à l'étape suivante qu'après le contrôle
 
 - [ ] `git status` propre sur la branche validée.
 - [ ] `npm ci` et vérifier la version Next installée (`npm ls next`) : le lockfile
-      verrouille 16.3.3, les `node_modules` locaux sont en 16.5.3. Le build et l'audit
-      ont été validés avec les deux versions, mais pas les 19 tests E2E avec 16.3.3.
-      Relancer build, audit et E2E après `npm ci`. Attendre 444 pages et 2 575 fichiers
+      verrouille 16.3.3 ; les `node_modules` locaux de la VM sont en 16.5.3. Les builds,
+      audits, 15 unitaires, 19 E2E et 10 tests d'intégration passent avec les deux
+      versions. Après `npm ci`, attendre Next 16.3.3, 444 pages et 2 575 fichiers
       (ou 2 133 si Next 16.5.3 est installé).
 - [ ] Relancer les tests locaux :
       `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs`
-      puis `node poc/architecture-a/scripts/test-e2e.mjs`.
-- [ ] `npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp/parrainio-dry-run`.
+      puis `node poc/architecture-a/scripts/test-e2e.mjs`, `node poc/architecture-a/scripts/test-integration.mjs`
+      et `node poc/architecture-a/scripts/test-alerts.mjs` (attendre 15/15, 19/19, 10/10, 10/10).
+- [ ] `npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp/parrainio-dry-run`
+      (attendre 597,48 KiB brut / 88,55 KiB gzip).
+- [ ] Préparer les fichiers de secrets **hors dépôt** et lancer
+      `node poc/architecture-a/scripts/preflight-deploy.mjs --worker-env /chemin/worker.env --build-env /chemin/pages-build.env --print-commands`.
 - [ ] Vérifier qu'aucun secret n'est suivi : `git ls-files | grep -E '\.dev\.vars$|\.env'`.
 
 ## Étape 1 — Upstash Redis (console Upstash)
@@ -125,8 +129,14 @@ Où : OVH Manager → Emails → boîte `parrainage@parrainio.fr` → Informatio
 ## Commandes utilitaires futures (ne pas exécuter aujourd'hui)
 
 ```bash
-# Schedule QStash (nécessite QSTASH_TOKEN + API_PUBLIC_URL)
+# Préflight (noms de secrets/formats, aucune valeur affichée)
+node poc/architecture-a/scripts/preflight-deploy.mjs --worker-env /chemin/worker.env --build-env /chemin/pages-build.env --print-commands
+
+# Schedule QStash alertes puis blog (nécessite QSTASH_TOKEN + API_PUBLIC_URL)
 QSTASH_TOKEN=... API_PUBLIC_URL=https://<worker> node poc/architecture-a/scripts/qstash-schedule.mjs
+QSTASH_TOKEN=... API_PUBLIC_URL=https://<worker> node poc/architecture-a/scripts/qstash-schedule.mjs --blog
+# Contrôle sans réseau :
+API_PUBLIC_URL=https://<worker> node poc/architecture-a/scripts/qstash-schedule.mjs --dry-run
 
 # Déploiement Worker futur
 npx wrangler deploy -c poc/architecture-a/wrangler.jsonc

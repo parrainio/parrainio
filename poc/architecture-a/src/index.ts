@@ -25,15 +25,37 @@
  */
 import type { Env } from "./env";
 import {
+  ALERT_BATCH_MIN,
   FIELD_LABELS,
   QSTASH_BATCH_COUNT,
   SEED_OFFERS,
   effectiveOffer,
   partitionOffers,
+  resolveEffectiveOffer,
   runAlertBatch,
   slotIndexForNow,
-  type SeedOffer,
 } from "./alerts";
+import {
+  assertReversalLabelWithinPolicy,
+  buildEuroRangeLabel,
+  buildReversalLabel,
+  canRequestReverse,
+  formatEuro,
+  getOfferCompleteness,
+  inferAutoReversal,
+  isCampaignActive,
+  parseEuroRange,
+  parseNumericInput,
+  resolveEffectiveReversal,
+  resolveOffer,
+  statusLabel,
+  type CampaignConfig,
+  type CorrectionsMap,
+  type HelloBankPromotion,
+  type OfferOverride,
+  type ResolvedOffer,
+  type SeedOffer,
+} from "./offersLogic";
 import {
   kv,
   kvConfigured,
@@ -57,8 +79,6 @@ import {
 import seed from "../data/seed.json";
 import campaignSeed from "../data/boosted-campaign.json";
 
-const SEED_REVIEWS = (seed as { reviews: { reviews: Review[] } }).reviews;
-
 type Review = {
   id: string;
   pseudo: string;
@@ -69,26 +89,32 @@ type Review = {
   status: "pending" | "approved" | "rejected";
 };
 
-type OfferOverride = Record<string, unknown>;
-type CampaignOffer = { parrainioReward: string; partnerReward?: string };
-type RegularReward = { parrainioReward: string | null; partnerReward: string };
-type CampaignConfig = {
-  active: boolean;
-  startAt: string;
-  endAt: string | null;
-  title: string;
-  headline: string;
-  durationLabel: string;
-  offerSlugs: string[];
-  offers: Record<string, CampaignOffer>;
-  regularRewards?: Record<string, RegularReward>;
+type SeedFile = {
+  offers: SeedOffer[];
+  reviews: { reviews: Review[] };
+  corrections?: CorrectionsMap;
+  helloBank?: HelloBankPromotion;
 };
 
-const CAMPAIGN_SEED = campaignSeed as CampaignConfig;
+const SEED_FILE = seed as unknown as SeedFile;
+const SEED_REVIEWS = SEED_FILE.reviews;
+const CORRECTIONS = SEED_FILE.corrections;
+const HELLO_BANK = SEED_FILE.helloBank;
+const CAMPAIGN_SEED = campaignSeed as unknown as CampaignConfig;
 const ADMIN_COOKIE = "parrainio_admin";
 const ADMIN_TTL_SECONDS = 8 * 3600;
+const LOCK_TTL_SECONDS = 30;
 const CAMPAIGN_OFFER_COUNT = 5;
+const MAX_JSON_BYTES = 64 * 1024;
+const MAX_FORM_BYTES = 16 * 1024;
 const OFFER_BY_SLUG = new Map(SEED_OFFERS.map((offer) => [offer.slug, offer]));
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "x-frame-options": "DENY",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+};
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (value: unknown, max: number) =>
@@ -107,8 +133,17 @@ const cleanText = (value: unknown, max: number) =>
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...SECURITY_HEADERS,
+      ...extra,
+    },
   });
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 }
 
 function cookieHeader(request: Request, env: Env, token: string, maxAge: number): string {
@@ -137,13 +172,19 @@ function parseCookie(header: string | null, name: string): string {
   return "";
 }
 
-function htmlPage(env: Env, title: string, message: string, form = ""): Response {
-  const esc = (value: string) =>
-    value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
+function htmlPage(env: Env, title: string, message: string, form = "", status = 200): Response {
   const site = (env.SITE_URL || "/").replace(/\/+$/, "") || "/";
   return new Response(
-    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} | Parrainio</title><style>body{font-family:system-ui,Arial,sans-serif;background:#f8f7f1;color:#173d35;margin:0;padding:32px 16px}main{max-width:560px;margin:0 auto;background:#fffdfa;border:1px solid #e4e0d5;border-radius:14px;padding:24px}button{background:#075846;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}a{color:#075846}</style></head><body><main><h1>${esc(title)}</h1><p>${esc(message)}</p>${form}<p><a href="${esc(site)}">Retour sur Parrainio</a></p></main></body></html>`,
-    { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } },
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)} | Parrainio</title><style>body{font-family:system-ui,Arial,sans-serif;background:#f8f7f1;color:#173d35;margin:0;padding:32px 16px}main{max-width:560px;margin:0 auto;background:#fffdfa;border:1px solid #e4e0d5;border-radius:14px;padding:24px}button{background:#075846;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}a{color:#075846}</style></head><body><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${form}<p><a href="${escapeHtml(site)}">Retour sur Parrainio</a></p></main></body></html>`,
+    {
+      status,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-robots-tag": "noindex, nofollow",
+        ...SECURITY_HEADERS,
+      },
+    },
   );
 }
 
@@ -166,14 +207,106 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
   return base;
 }
 
-async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+type JsonRead = { ok: true; body: Record<string, unknown> } | { ok: false; response: Response };
+type BodyRead = { ok: true; bytes: Uint8Array } | { ok: false; tooLarge: boolean };
+
+/**
+ * Lit le flux de la requête avec un compteur d'octets : la limite s'applique
+ * aussi aux corps chunked sans Content-Length (JSON, urlencoded, multipart).
+ */
+async function readBytesLimited(request: Request, maxBytes: number): Promise<BodyRead> {
+  const stream = request.body;
+  if (!stream) return { ok: true, bytes: new Uint8Array(0) };
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
   try {
-    const parsed: unknown = await request.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    return parsed as Record<string, unknown>;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch { /* flux déjà fermé */ }
+        return { ok: false, tooLarge: true };
+      }
+      chunks.push(value);
+    }
   } catch {
-    return null;
+    return { ok: false, tooLarge: false };
   }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, bytes: merged };
+}
+
+/** Lecture JSON stricte : Content-Type application/json et corps ≤ 64 Ko. */
+async function readJsonChecked(request: Request): Promise<JsonRead> {
+  const contentType = (request.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.includes("application/json")) {
+    return { ok: false, response: json({ error: "Type de contenu non pris en charge (application/json attendu)." }, 415) };
+  }
+  const declared = Number(request.headers.get("content-length") || "");
+  if (Number.isFinite(declared) && declared > MAX_JSON_BYTES) {
+    return { ok: false, response: json({ error: "Requête trop volumineuse." }, 413) };
+  }
+  const read = await readBytesLimited(request, MAX_JSON_BYTES);
+  if (!read.ok) {
+    return read.tooLarge
+      ? { ok: false, response: json({ error: "Requête trop volumineuse." }, 413) }
+      : { ok: false, response: json({ error: "Requête invalide." }, 400) };
+  }
+  const text = new TextDecoder().decode(read.bytes);
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, response: json({ error: "Requête invalide." }, 400) };
+    }
+    return { ok: true, body: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, response: json({ error: "Requête invalide." }, 400) };
+  }
+}
+
+type FormTokenRead = { ok: true; token: string } | { ok: false; status: number; message: string };
+
+/** Jeton d'un POST de formulaire HTML (urlencoded/multipart) ou JSON. */
+async function readTokenFromRequest(request: Request): Promise<FormTokenRead> {
+  const contentType = (request.headers.get("content-type") || "").toLowerCase();
+  if (contentType.includes("application/json")) {
+    const read = await readJsonChecked(request);
+    if (!read.ok) {
+      return { ok: false, status: read.response.status, message: "Requête invalide." };
+    }
+    return { ok: true, token: clean(read.body.t, 4000) };
+  }
+  if (contentType.includes("application/x-www-form-urlencoded") || contentType.includes("multipart/form-data")) {
+    const declared = Number(request.headers.get("content-length") || "");
+    if (Number.isFinite(declared) && declared > MAX_FORM_BYTES) {
+      return { ok: false, status: 413, message: "Requête trop volumineuse." };
+    }
+    const read = await readBytesLimited(request, MAX_FORM_BYTES);
+    if (!read.ok) {
+      return read.tooLarge
+        ? { ok: false, status: 413, message: "Requête trop volumineuse." }
+        : { ok: false, status: 400, message: "Requête invalide." };
+    }
+    try {
+      if (contentType.includes("multipart/form-data")) {
+        const form = await new Response(read.bytes, { headers: { "content-type": request.headers.get("content-type") || contentType } }).formData();
+        return { ok: true, token: clean(form.get("t"), 4000) };
+      }
+      const text = new TextDecoder().decode(read.bytes);
+      return { ok: true, token: clean(new URLSearchParams(text).get("t"), 4000) };
+    } catch {
+      return { ok: false, status: 400, message: "Requête invalide." };
+    }
+  }
+  return { ok: false, status: 415, message: "Type de contenu non pris en charge." };
 }
 
 function sanitizeHttpUrl(raw: unknown): string | null {
@@ -186,59 +319,6 @@ function sanitizeHttpUrl(raw: unknown): string | null {
     return parsed.toString();
   } catch {
     return null;
-  }
-}
-
-function parseNumericInput(raw: unknown): number | null {
-  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
-  if (typeof raw !== "string") return null;
-  const cleaned = raw.replace(/[\u00a0\u202f\s]/g, "").replace(/€|%/g, "").replace(",", ".");
-  if (!cleaned) return null;
-  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return null;
-  const value = Number(cleaned);
-  return Number.isFinite(value) ? value : null;
-}
-
-/** Même libellé que lib/reversalPolicy.ts formatEuro. */
-function formatEuroLabel(amount: number): string {
-  const rounded = Math.round(amount * 100) / 100;
-  const isInteger = Math.abs(rounded - Math.round(rounded)) < 0.005;
-  const [integerPart, fractionPart] = rounded.toFixed(2).split(".");
-  const grouped = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
-  return `${isInteger ? grouped : `${grouped},${fractionPart}`}\u00a0€`;
-}
-
-function formatRateLabel(percent: number): string {
-  const rounded = Math.round(percent * 100) / 100;
-  const text = Number.isInteger(rounded)
-    ? String(rounded)
-    : rounded.toFixed(2).replace(/0+$/, "").replace(".", ",");
-  return `${text}\u00a0%`;
-}
-
-function buildEuroRangeLabel(min: number, max: number, template?: string | null): string {
-  const base = `Entre ${formatEuroLabel(min)} et ${formatEuroLabel(max)}`;
-  const text = typeof template === "string"
-    ? template.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim()
-    : "";
-  if (!text) return base;
-  const match = text.match(/^entre\s+.+?\s+et\s+.+?€\s*(.*)$/i);
-  if (match) {
-    const suffix = match[1].trim();
-    return suffix ? `${base} ${suffix}` : base;
-  }
-  return text;
-}
-
-function assertReversalLabelWithinPolicy(label: string): void {
-  const neutralized = label.replace(/de la commission de 60\s?%/g, "");
-  const percentPattern = /(\d+(?:[.,]\d+)?)\s?%/g;
-  let match: RegExpExecArray | null;
-  while ((match = percentPattern.exec(neutralized))) {
-    const percent = Number(match[1].replace(",", "."));
-    if (!Number.isFinite(percent) || percent < 0 || percent > 30 + 1e-9) {
-      throw new Error("Libellé de reversement refusé : le plafond est de 30\u00a0% de la commission.");
-    }
   }
 }
 
@@ -292,8 +372,7 @@ function memoryRateLimited(key: string, max: number, windowMs: number): boolean 
 }
 
 function clientIp(request: Request): string {
-  // Cloudflare fournit l'IP réelle du client dans CF-Connecting-IP (non falsifiable
-  // par le client) ; X-Forwarded-For n'est utilisé qu'en secours (tests locaux).
+  // Cloudflare fournit l'IP réelle du client dans CF-Connecting-IP.
   return (
     request.headers.get("cf-connecting-ip") ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -320,10 +399,11 @@ type LockOutcome<T> =
   | { ok: true; value: T }
   | { ok: false; status: 409 | 503; error: string };
 
-async function withLock<T>(env: Env, key: string, fn: () => Promise<T>): Promise<LockOutcome<T>> {
+/** Verrou SET NX EX avec quelques tentatives ; TTL 30 s (SMTP ≤ 15 s). */
+async function withLock<T>(env: Env, key: string, fn: () => Promise<T>, ttlSeconds = LOCK_TTL_SECONDS): Promise<LockOutcome<T>> {
   const runId = crypto.randomUUID();
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const lock = await kvLock(env, key, runId, 10);
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const lock = await kvLock(env, key, runId, ttlSeconds);
     if (!lock.ok) return { ok: false, status: 503, error: "storage-unavailable" };
     if (lock.result === "OK") {
       try {
@@ -332,7 +412,7 @@ async function withLock<T>(env: Env, key: string, fn: () => Promise<T>): Promise
         await kvUnlock(env, key, runId);
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 40));
   }
   return { ok: false, status: 409, error: "conflict" };
 }
@@ -375,6 +455,17 @@ function loadCampaignFresh(env: Env): Promise<{ ok: true; configured: boolean; c
     }
     return { ok: true as const, configured: false, config: JSON.parse(JSON.stringify(CAMPAIGN_SEED)) as CampaignConfig };
   });
+}
+
+/** Campagne active pour la résolution publique (repli fichier si KV en erreur). */
+async function loadCampaignForResolution(env: Env, now: number): Promise<CampaignConfig | null> {
+  const result = await kv(env, ["GET", "admin:boosted-campaign"]);
+  const stored = result.ok ? parseKvJson<CampaignConfig>(result) : null;
+  const config =
+    stored && Array.isArray(stored.offerSlugs) && stored.offers
+      ? stored
+      : (JSON.parse(JSON.stringify(CAMPAIGN_SEED)) as CampaignConfig);
+  return isCampaignActive(config, now) ? config : null;
 }
 
 function validateCampaign(config: CampaignConfig): string | null {
@@ -445,7 +536,7 @@ async function saveCampaignUpdate(
         return { status: 400, body: { error: "Liste d'offres invalide." } };
       }
       next.offerSlugs = (body.offerSlugs as string[]).map((slug) => slug.trim());
-      const offers: Record<string, CampaignOffer> = {};
+      const offers: Record<string, { parrainioReward: string; partnerReward?: string }> = {};
       for (const slug of next.offerSlugs) {
         const seedOffer = OFFER_BY_SLUG.get(slug);
         if (!seedOffer) return { status: 400, body: { error: `Offre inconnue : ${slug}.` } };
@@ -504,19 +595,48 @@ async function saveCampaignUpdate(
     }
 
     // Normalise le dictionnaire d'offres sur la sélection courante.
-    const normalizedOffers: Record<string, CampaignOffer> = {};
+    const normalizedOffers: Record<string, { parrainioReward: string; partnerReward?: string }> = {};
     for (const slug of next.offerSlugs) {
       const boost = next.offers?.[slug];
       if (boost) normalizedOffers[slug] = boost;
     }
     next.offers = normalizedOffers;
 
+    // Aligne les libellés des offres réellement en pourcentage sur la politique
+    // (plafond 30 %), comme saveBoostedCampaignConfig côté production.
+    const selectedSeeds = next.offerSlugs
+      .map((slug) => OFFER_BY_SLUG.get(slug))
+      .filter((offer): offer is SeedOffer => Boolean(offer));
+    if (selectedSeeds.length > 0) {
+      const overrides = (await loadOverrides(env)) ?? {};
+      for (const seedOffer of selectedSeeds) {
+        if (seedOffer.reversalConfig?.mode !== "commission") continue;
+        const managed = resolveOffer(seedOffer, overrides[seedOffer.slug], {
+          corrections: CORRECTIONS,
+          campaign: null,
+          ignoreCampaign: true,
+        });
+        if (managed.reversalPresentation.kind !== "percentage") continue;
+        try {
+          const policyLabel = buildReversalLabel(seedOffer.reversalConfig, { boosted: true });
+          if (policyLabel) {
+            next.offers[seedOffer.slug] = {
+              ...next.offers[seedOffer.slug],
+              parrainioReward: policyLabel,
+            };
+          }
+        } catch { /* libellé politique indisponible : on garde la valeur validée */ }
+      }
+    }
+
     // Instantané des reversements habituels, requis par le build statique pour
     // qu'une campagne active soit publiée. On le capture à l'activation.
     if (next.active) {
       const overrides = await loadOverrides(env);
       if (overrides === null) return { status: 503, body: { error: "storage-unavailable" } };
-      const regularRewards: Record<string, RegularReward> = { ...(current.regularRewards ?? {}) };
+      const regularRewards: Record<string, { parrainioReward: string | null; partnerReward: string }> = {
+        ...(current.regularRewards ?? {}),
+      };
       for (const slug of next.offerSlugs) {
         if (regularRewards[slug]) continue;
         const seedOffer = OFFER_BY_SLUG.get(slug)!;
@@ -580,20 +700,90 @@ async function getAdminAuth(request: Request, env: Env): Promise<AdminAuthInfo> 
   return null;
 }
 
+function hasValidCsrfHeader(request: Request): boolean {
+  return (
+    request.headers.get("x-parrainio-csrf") === "1" ||
+    request.headers.get("x-requested-with") === "parrainio-admin"
+  );
+}
+
+function originAllowed(request: Request, env: Env): boolean {
+  const configured = (env.ADMIN_ORIGIN || "").trim().replace(/\/+$/, "");
+  const origin = (request.headers.get("origin") || "").trim().replace(/\/+$/, "");
+  return !(configured && configured !== "*" && origin && origin !== configured);
+}
+
 async function requireAdmin(request: Request, env: Env): Promise<{ ok: true; auth: AdminAuthInfo } | { ok: false; response: Response }> {
   const auth = await getAdminAuth(request, env);
   if (!auth) return { ok: false, response: json({ error: "Accès administrateur requis." }, 401) };
   const method = request.method.toUpperCase();
   if (auth.method === "cookie" && method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
-    const csrf = request.headers.get("x-parrainio-csrf") === "1" || request.headers.get("x-requested-with") === "parrainio-admin";
-    if (!csrf) return { ok: false, response: json({ error: "Jeton CSRF requis pour une session cookie." }, 403) };
+    if (!hasValidCsrfHeader(request)) return { ok: false, response: json({ error: "Jeton CSRF requis pour une session cookie." }, 403) };
   }
-  const configured = (env.ADMIN_ORIGIN || "").trim().replace(/\/+$/, "");
-  const origin = (request.headers.get("origin") || "").trim().replace(/\/+$/, "");
-  if (configured && configured !== "*" && origin && origin !== configured) {
+  if (!originAllowed(request, env)) {
     return { ok: false, response: json({ error: "Origine non autorisée." }, 403) };
   }
   return { ok: true, auth };
+}
+
+function publicReversal(resolved: ResolvedOffer): Record<string, unknown> | null {
+  const p = resolved.reversalPresentation;
+  if (!p) return null;
+  return {
+    kind: p.kind,
+    mode: p.mode,
+    source: p.source,
+    rate: p.rate,
+    fixedAmount: p.fixedAmount,
+    minAmount: p.minAmount,
+    maxAmount: p.maxAmount,
+    boosted: p.boosted,
+  };
+}
+
+function publicOfferPayload(resolved: ResolvedOffer) {
+  return {
+    slug: resolved.slug,
+    name: resolved.name,
+    category: resolved.category,
+    categoryGroup: resolved.categoryGroup,
+    description: resolved.description,
+    partnerReward: resolved.partnerReward,
+    parrainioReward: resolved.parrainioReward,
+    reversal: publicReversal(resolved),
+    logo: resolved.logo,
+    logoVerified: resolved.logoVerified,
+    color: resolved.color,
+    logoLetter: resolved.logoLetter,
+    isCampaignBoosted: resolved.isCampaignBoosted,
+    offerStatus: resolved.offerStatus,
+  };
+}
+
+function adminOfferSummary(seedOffer: SeedOffer, override: OfferOverride, resolved: ResolvedOffer) {
+  return {
+    slug: resolved.slug,
+    name: resolved.name,
+    category: resolved.category,
+    categoryGroup: resolved.categoryGroup,
+    partnerReward: resolved.partnerReward,
+    parrainioReward: resolved.parrainioReward,
+    referralCode: resolved.referralCode,
+    referralLink: resolved.referralLink,
+    conditions: resolved.conditions,
+    lastUpdated: resolved.lastUpdated,
+    updatedAt: resolved.lastUpdated,
+    logo: resolved.logo,
+    logoVerified: resolved.logoVerified,
+    color: resolved.color,
+    logoLetter: resolved.logoLetter,
+    offerStatus: resolved.offerStatus,
+    status: resolved.completeness.status,
+    statusLabel: statusLabel(resolved.completeness.status),
+    indicators: resolved.completeness.indicators,
+    completeness: resolved.completeness,
+    manualReview: resolved.manualReview,
+  };
 }
 
 async function handleAdmin(request: Request, env: Env, pathname: string): Promise<Response> {
@@ -604,11 +794,13 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     if (!env.PARRAINIO_ADMIN_PASSWORD || !env.PARRAINIO_ADMIN_SESSION_SECRET) {
       return json({ error: "Administration non configurée." }, 503);
     }
+    if (!originAllowed(request, env)) return json({ error: "Origine non autorisée." }, 403);
     if (await rateLimited(request, env, "login", 5, 15 * 60)) {
       return json({ error: "Trop de tentatives. Réessayez dans quelques minutes." }, 429);
     }
-    const body = await readJson(request);
-    const password = typeof body?.password === "string" ? body.password : "";
+    const read = await readJsonChecked(request);
+    if (!read.ok) return read.response;
+    const password = typeof read.body.password === "string" ? read.body.password : "";
     if (!safeEqual(password, env.PARRAINIO_ADMIN_PASSWORD)) return json({ error: "Mot de passe incorrect." }, 401);
     const loginKey = await rateLimitKey("login", request);
     await kvRateLimitClear(env, loginKey);
@@ -623,6 +815,13 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 
   if (pathname === "/api/admin/logout") {
     if (method !== "POST") return json({ error: "method-not-allowed" }, 405, { allow: "POST" });
+    if (!originAllowed(request, env)) return json({ error: "Origine non autorisée." }, 403);
+    const cookiePresent = Boolean(parseCookie(request.headers.get("cookie"), ADMIN_COOKIE));
+    const auth = await getAdminAuth(request, env);
+    // Session cookie : le logout exige le même jeton CSRF que les autres mutations.
+    if (cookiePresent && auth?.method !== "bearer" && !hasValidCsrfHeader(request)) {
+      return json({ error: "Jeton CSRF requis pour une session cookie." }, 403);
+    }
     return json({ ok: true }, 200, { "set-cookie": cookieHeader(request, env, "", 0) });
   }
 
@@ -638,24 +837,71 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 
   if (pathname === "/api/admin/offers") {
     if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
+    const url = new URL(request.url);
     const overrides = await loadOverrides(env);
     if (overrides === null) return json({ error: "storage-unavailable" }, 503);
-    const offers = SEED_OFFERS.map((offer) => {
-      const override = (overrides[offer.slug] ?? {}) as Record<string, unknown>;
-      const effective = effectiveOffer(offer, override);
-      return {
-        slug: offer.slug,
-        name: effective.name,
-        category: (override.category as string | undefined) ?? offer.category ?? "",
-        categoryGroup: offer.categoryGroup ?? "",
-        partnerReward: effective.partnerReward,
-        parrainioReward: effective.parrainioReward,
-        referralCode: effective.referralCode,
-        referralLink: effective.referralLink,
-        updatedAt: typeof override.lastUpdated === "string" ? override.lastUpdated : null,
-      };
+    const allOffers = SEED_OFFERS.map((seedOffer) => {
+      const override = (overrides[seedOffer.slug] ?? {}) as OfferOverride;
+      // Liste admin : politique et corrections appliquées, sans campagne ni promo.
+      const resolved = resolveOffer(seedOffer, override, {
+        corrections: CORRECTIONS,
+        campaign: null,
+        ignoreCampaign: true,
+      });
+      return adminOfferSummary(seedOffer, override, resolved);
     });
-    return json({ total: offers.length, offers });
+    const stats = {
+      total: allOffers.length,
+      complete: 0,
+      partial: 0,
+      incomplete: 0,
+      review: 0,
+      withCode: 0,
+      withLink: 0,
+      withBoth: 0,
+      withNeither: 0,
+      withConditions: 0,
+      withLogo: 0,
+    };
+    for (const offer of allOffers) {
+      const { status, indicators } = offer.completeness;
+      stats[status] += 1;
+      if (indicators.hasCode) stats.withCode += 1;
+      if (indicators.hasLink) stats.withLink += 1;
+      if (indicators.hasCode && indicators.hasLink) stats.withBoth += 1;
+      if (!indicators.hasCode && !indicators.hasLink) stats.withNeither += 1;
+      if (indicators.hasConditions) stats.withConditions += 1;
+      if (indicators.hasLogo) stats.withLogo += 1;
+    }
+    const categories = Array.from(new Set(allOffers.map((offer) => offer.category))).sort((a, b) =>
+      a.localeCompare(b, "fr"),
+    );
+    const limitRaw = url.searchParams.get("limit");
+    const offsetRaw = url.searchParams.get("offset");
+    let offset = 0;
+    let limit = allOffers.length;
+    if (offsetRaw !== null) {
+      const parsed = Number(offsetRaw);
+      if (!Number.isInteger(parsed) || parsed < 0) return json({ error: "offset invalide." }, 400);
+      offset = parsed;
+    }
+    if (limitRaw !== null) {
+      const parsed = Number(limitRaw);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > allOffers.length) {
+        return json({ error: "limit invalide." }, 400);
+      }
+      limit = parsed;
+    }
+    const offers = allOffers.slice(offset, offset + limit);
+    return json({
+      total: allOffers.length,
+      count: offers.length,
+      offset,
+      limit,
+      stats,
+      categories,
+      offers,
+    });
   }
 
   const offerMatch = pathname.match(/^\/api\/admin\/offers\/([a-z0-9-]+)$/);
@@ -668,55 +914,104 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     if (method === "GET") {
       const overrides = await loadOverrides(env);
       if (overrides === null) return json({ error: "storage-unavailable" }, 503);
-      const override = (overrides[slug] ?? {}) as Record<string, unknown>;
-      const effective = effectiveOffer(seedOffer, override);
+      const override = (overrides[slug] ?? {}) as OfferOverride;
+      const raw = resolveOffer(seedOffer, override, { corrections: CORRECTIONS, raw: true });
+      const now = Date.now();
+      const campaign = await loadCampaignForResolution(env, now);
+      const effective = resolveOffer(seedOffer, override, {
+        corrections: CORRECTIONS,
+        helloBank: HELLO_BANK,
+        campaign,
+        now,
+      });
       const has = (field: string) => Object.prototype.hasOwnProperty.call(override, field);
+      const rawLabel = (raw.parrainioReward ?? "").trim();
+      const simpleEuro = rawLabel.match(/^(\d+(?:[.,]\d+)?)\s*€$/);
+      const simplePercent = rawLabel.match(/^(\d+(?:[.,]\d+)?)\s*%$/);
+      const rangeBounds =
+        effective.reversalPresentation.kind === "range"
+          ? { min: effective.reversalPresentation.minAmount, max: effective.reversalPresentation.maxAmount }
+          : parseEuroRange(rawLabel);
+      const rawSteps = Array.isArray(override.steps) ? override.steps : raw.steps;
+      const steps = (Array.isArray(rawSteps) ? rawSteps : []).map((step) => {
+        if (typeof step === "string") return { title: step, description: "" };
+        const value = (step ?? {}) as { title?: unknown; description?: unknown };
+        return { title: String(value.title ?? ""), description: String(value.description ?? "") };
+      });
       return json({
         slug,
-        name: effective.name,
-        category: typeof override.category === "string" ? override.category : seedOffer.category ?? "",
-        description: typeof override.description === "string" ? override.description : seedOffer.description ?? "",
-        partnerReward: effective.partnerReward,
-        parrainioReward: effective.parrainioReward,
+        name: raw.name,
+        category: raw.category,
+        description: raw.description,
+        partnerReward: raw.partnerReward,
+        parrainioReward: raw.parrainioReward,
         reversalMode: typeof override.reversalMode === "string" ? override.reversalMode : null,
-        reversalFixedAmount: typeof override.reversalFixedAmount === "number" ? override.reversalFixedAmount : null,
-        reversalMinAmount: typeof override.reversalMinAmount === "number" ? override.reversalMinAmount : null,
-        reversalMaxAmount: typeof override.reversalMaxAmount === "number" ? override.reversalMaxAmount : null,
-        reversalRate: typeof override.reversalRate === "number" ? override.reversalRate : null,
-        referralCode: effective.referralCode,
-        referralLink: effective.referralLink,
-        officialWebsiteUrl:
-          has("officialWebsiteUrl")
-            ? (override.officialWebsiteUrl as string | null)
-            : seedOffer.officialWebsiteUrl ?? null,
-        conditions: effective.conditions ? effective.conditions.split("\n") : [],
-        steps: Array.isArray(override.steps) ? override.steps : [],
-        publicationDate: typeof override.publicationDate === "string" ? override.publicationDate : "",
-        sourceUrl: typeof override.sourceUrl === "string" ? override.sourceUrl : "",
-        manualReview: Boolean(override.manualReview),
-        contactNote: typeof override.contactNote === "string" ? override.contactNote : "",
-        logo: typeof override.logo === "string" ? override.logo : seedOffer.logo ?? null,
-        lastUpdated: typeof override.lastUpdated === "string" ? override.lastUpdated : null,
+        reversalFixedAmount: has("reversalFixedAmount") && typeof override.reversalFixedAmount === "number"
+          ? override.reversalFixedAmount
+          : simpleEuro
+            ? Number(simpleEuro[1].replace(",", "."))
+            : null,
+        reversalMinAmount: has("reversalMinAmount") && typeof override.reversalMinAmount === "number"
+          ? override.reversalMinAmount
+          : rangeBounds?.min ?? null,
+        reversalMaxAmount: has("reversalMaxAmount") && typeof override.reversalMaxAmount === "number"
+          ? override.reversalMaxAmount
+          : rangeBounds?.max ?? null,
+        reversalRate: has("reversalRate") && typeof override.reversalRate === "number"
+          ? override.reversalRate
+          : simplePercent
+            ? Number(simplePercent[1].replace(",", "."))
+            : null,
+        referralCode: raw.referralCode ?? "",
+        referralLink: raw.referralLink ?? "",
+        referralCtaLabel: raw.referralCtaLabel ?? "",
+        officialWebsiteUrl: raw.officialWebsiteUrl ?? "",
+        offerStatus: raw.offerStatus,
+        verificationNote: raw.verificationNote ?? "",
+        conditions: raw.conditions,
+        steps,
+        publicationDate: raw.publicationDate ?? "",
+        sourceUrl: raw.sourceUrl,
+        manualReview: raw.manualReview,
+        contactNote: raw.contactNote ?? "",
+        logo: raw.logo,
+        logoVerified: raw.logoVerified,
+        color: raw.color,
+        logoLetter: raw.logoLetter,
+        lastUpdated: raw.lastUpdated,
+        completeness: raw.completeness,
+        status: raw.completeness.status,
+        statusLabel: statusLabel(raw.completeness.status),
+        indicators: raw.completeness.indicators,
+        effective: {
+          parrainioReward: effective.parrainioReward,
+          partnerReward: effective.partnerReward,
+          reversal: publicReversal(effective),
+          isCampaignBoosted: effective.isCampaignBoosted,
+        },
       });
     }
 
-    // PUT : mise à jour complète (verrouillée pour ne pas perdre deux saves concurrents).
-    const body = await readJson(request);
-    if (!body) return json({ error: "Requête invalide." }, 400);
+    // PUT : mise à jour complète (verrouillée pour les saves concurrents).
+    const read = await readJsonChecked(request);
+    if (!read.ok) return read.response;
+    const body = read.body;
     const locked = await withLock(env, "admin:lock:offers", async (): Promise<{ status: number; body: Record<string, unknown> }> => {
       const currentResult = await kv(env, ["GET", "admin:offer-overrides"]);
       if (!currentResult.ok) return { status: 503, body: { error: "storage-unavailable" } };
       const map = parseKvJson<Record<string, OfferOverride>>(currentResult) ?? {};
-      const previous = (map[slug] ?? {}) as Record<string, unknown>;
+      const previous = (map[slug] ?? {}) as OfferOverride;
+      const existingRaw = resolveOffer(seedOffer, previous, { corrections: CORRECTIONS, raw: true });
       const updates: OfferOverride = { lastUpdated: new Date().toISOString() };
 
       for (const [field, max] of [["name", 200], ["category", 120], ["description", 5000], ["partnerReward", 500]] as const) {
         if (body[field] === undefined) continue;
         if (typeof body[field] !== "string") return { status: 400, body: { error: `Champ invalide : ${field}` } };
         const value = field === "description" ? cleanText(body[field], max) : clean(body[field], max);
-        if (field === "name" && !value) return { status: 400, body: { error: "Le nom de l'offre est requis." } };
-        if (field === "partnerReward" && !value) return { status: 400, body: { error: "La prime partenaire est requise." } };
-        updates[field] = value;
+        if (field === "name") updates.name = value || existingRaw.name;
+        else if (field === "category") updates.category = value || existingRaw.category;
+        else if (field === "partnerReward") updates.partnerReward = value || existingRaw.partnerReward;
+        else updates[field] = value;
       }
       if (body.referralCode !== undefined) {
         if (typeof body.referralCode !== "string" || body.referralCode.length > 200) {
@@ -731,7 +1026,8 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
         }
         const raw = typeof body[field] === "string" ? body[field] : "";
         if (!raw.trim()) {
-          updates[field] = null;
+          if (field === "sourceUrl") updates.sourceUrl = "";
+          else updates[field] = null;
           continue;
         }
         const sanitized = sanitizeHttpUrl(raw);
@@ -744,7 +1040,7 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
         if (typeof body.publicationDate !== "string" || body.publicationDate.length > 40) {
           return { status: 400, body: { error: "Champ invalide : publicationDate" } };
         }
-        updates.publicationDate = clean(body.publicationDate, 40);
+        updates.publicationDate = clean(body.publicationDate, 40) || null;
       }
       if (body.manualReview !== undefined) {
         if (typeof body.manualReview !== "boolean") return { status: 400, body: { error: "Champ invalide : manualReview" } };
@@ -755,6 +1051,28 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
           return { status: 400, body: { error: "Champ invalide : contactNote" } };
         }
         updates.contactNote = cleanText(body.contactNote, 1000) || null;
+      }
+      if (body.verificationNote !== undefined) {
+        if (body.verificationNote !== null && typeof body.verificationNote !== "string") {
+          return { status: 400, body: { error: "Champ invalide : verificationNote" } };
+        }
+        updates.verificationNote = cleanText(body.verificationNote, 2000) || null;
+      }
+      if (body.referralCtaLabel !== undefined) {
+        if (body.referralCtaLabel !== null && typeof body.referralCtaLabel !== "string") {
+          return { status: 400, body: { error: "Champ invalide : referralCtaLabel" } };
+        }
+        updates.referralCtaLabel = cleanText(body.referralCtaLabel, 200) || null;
+      }
+      if (body.offerStatus !== undefined) {
+        if (body.offerStatus !== "active" && body.offerStatus !== "terminated") {
+          return { status: 400, body: { error: "Champ invalide : offerStatus" } };
+        }
+        updates.offerStatus = body.offerStatus;
+      }
+      if (body.logoVerified !== undefined) {
+        if (typeof body.logoVerified !== "boolean") return { status: 400, body: { error: "Champ invalide : logoVerified" } };
+        updates.logoVerified = body.logoVerified;
       }
       if (body.logo !== undefined) {
         if (body.logo !== null && (typeof body.logo !== "string" || !/^\/logos\/[A-Za-z0-9._-]+$/.test(body.logo))) {
@@ -786,7 +1104,7 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
           updates.reversalMinAmount = null;
           updates.reversalMaxAmount = null;
           updates.reversalRate = null;
-          updates.parrainioReward = formatEuroLabel(rounded);
+          updates.parrainioReward = formatEuro(rounded);
         } else if (mode === "none") {
           updates.reversalMode = "none";
           updates.reversalFixedAmount = null;
@@ -830,7 +1148,7 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
           updates.reversalRate = null;
           updates.parrainioReward = label;
         } else if (mode === "commission") {
-          let rate = 15;
+          let rate: number | null = null;
           if (body.reversalRate !== undefined && body.reversalRate !== null && body.reversalRate !== "") {
             const parsedRate = parseNumericInput(body.reversalRate);
             if (parsedRate === null || parsedRate < 0 || parsedRate > 30) {
@@ -838,33 +1156,72 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
             }
             rate = Math.round(parsedRate * 100) / 100;
           }
+          const resolved = resolveEffectiveReversal(slug, {
+            config: seedOffer.reversalConfig,
+            adminOverride: { reversalMode: "commission", reversalRate: rate },
+            boosted: false,
+          });
           updates.reversalMode = "commission";
           updates.reversalFixedAmount = null;
           updates.reversalMinAmount = null;
           updates.reversalMaxAmount = null;
           updates.reversalRate = rate;
-          updates.parrainioReward = `${formatRateLabel(rate)} de la commission Parrainio`;
+          updates.parrainioReward = resolved.label;
         } else if (mode === "auto") {
           const label = typeof body.parrainioReward === "string" ? cleanText(body.parrainioReward, 300) : "";
-          try {
-            assertReversalLabelWithinPolicy(label);
-          } catch (error) {
-            return { status: 400, body: { error: error instanceof Error ? error.message : "Libellé invalide." } };
-          }
-          updates.reversalMode = null;
-          updates.reversalFixedAmount = null;
-          updates.reversalMinAmount = null;
-          updates.reversalMaxAmount = null;
-          updates.reversalRate = null;
-          updates.parrainioReward = label || null;
+          const inferred = inferAutoReversal(seedOffer, label);
+          if (!inferred.ok) return { status: 400, body: { error: inferred.error } };
+          Object.assign(updates, inferred.fields);
+          if (inferred.fields.reversalMode === undefined) delete updates.reversalMode;
         } else {
           return { status: 400, body: { error: "Mode de reversement non pris en charge (fixed, none, range, commission, auto)." } };
         }
       }
-      void previous;
+
       map[slug] = { ...(map[slug] ?? {}), ...updates };
       const saved = await kv(env, ["SET", "admin:offer-overrides", JSON.stringify(map)]);
       if (!saved.ok) return { status: 503, body: { error: "storage-unavailable" } };
+
+      // Cohérence offre → campagne boostée : une offre en pourcentage sélectionnée
+      // dans la campagne voit son libellé boosté aligné (plafond 30 %).
+      try {
+        const savedResolved = resolveOffer(seedOffer, map[slug], {
+          corrections: CORRECTIONS,
+          campaign: null,
+          ignoreCampaign: true,
+        });
+        if (seedOffer.reversalConfig?.mode === "commission" && savedResolved.reversalPresentation.kind === "percentage") {
+          const boostedLabel = buildReversalLabel(seedOffer.reversalConfig, { boosted: true });
+          if (boostedLabel) {
+            await withLock(env, "admin:lock:campaign", async () => {
+              const loaded = await loadCampaignFresh(env);
+              if (!loaded.ok) return;
+              const campaign = loaded.config;
+              if (!campaign.offerSlugs.includes(slug) || !campaign.offers?.[slug]) return;
+              const previousBoost = campaign.offers[slug];
+              const partnerReward = savedResolved.partnerReward?.trim();
+              const nextCampaign: CampaignConfig = {
+                ...campaign,
+                offers: {
+                  ...campaign.offers,
+                  [slug]: {
+                    ...previousBoost,
+                    parrainioReward: boostedLabel,
+                    ...(partnerReward ? { partnerReward } : {}),
+                  },
+                },
+              };
+              await kv(env, ["SET", "admin:boosted-campaign", JSON.stringify(nextCampaign)]);
+            });
+          }
+        }
+      } catch (error) {
+        console.warn(
+          "[campagne] synchronisation du reversement boosté ignorée :",
+          error instanceof Error ? error.message : error,
+        );
+      }
+
       return { status: 200, body: { ok: true, slug, lastUpdated: updates.lastUpdated } };
     });
     if (!locked.ok) return json({ error: locked.error }, locked.status);
@@ -883,6 +1240,15 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
   if (reviewMatch) {
     if (method !== "POST" && method !== "DELETE") return json({ error: "method-not-allowed" }, 405, { allow: "POST, DELETE" });
     const id = reviewMatch[1];
+    let requestedStatus: unknown = null;
+    if (method === "POST") {
+      const read = await readJsonChecked(request);
+      if (!read.ok) return read.response;
+      requestedStatus = read.body.status;
+      if (requestedStatus !== "pending" && requestedStatus !== "approved" && requestedStatus !== "rejected") {
+        return json({ error: "Statut invalide." }, 400);
+      }
+    }
     const locked = await withLock(env, "admin:lock:reviews", async (): Promise<{ status: number; body: Record<string, unknown> }> => {
       const reviews = await loadReviews(env);
       if (!reviews) return { status: 503, body: { error: "storage-unavailable" } };
@@ -894,13 +1260,10 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
         nextReviews = reviews.filter((_, position) => position !== index);
         nextStatus = "deleted";
       } else {
-        const body = await readJson(request);
-        const status = body?.status;
-        if (status !== "pending" && status !== "approved" && status !== "rejected") {
-          return { status: 400, body: { error: "Statut invalide." } };
-        }
-        nextReviews = reviews.map((review, position) => (position === index ? { ...review, status } : review));
-        nextStatus = status;
+        nextReviews = reviews.map((review, position) =>
+          position === index ? { ...review, status: requestedStatus as Review["status"] } : review,
+        );
+        nextStatus = String(requestedStatus);
       }
       const saved = await kv(env, ["SET", "admin:reviews", JSON.stringify({ reviews: nextReviews, editorialSeeded: true })]);
       if (!saved.ok) return { status: 503, body: { error: "storage-unavailable" } };
@@ -919,9 +1282,9 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
       return json({ ok: true, configured: loaded.configured, campaign: loaded.config });
     }
     if (method === "PUT") {
-      const body = await readJson(request);
-      if (!body) return json({ error: "Requête invalide." }, 400);
-      const result = await saveCampaignUpdate(env, body);
+      const read = await readJsonChecked(request);
+      if (!read.ok) return read.response;
+      const result = await saveCampaignUpdate(env, read.body);
       return json(result.body, result.status);
     }
     return json({ error: "method-not-allowed" }, 405, { allow: "GET, PUT" });
@@ -934,15 +1297,15 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
       return json({ ok: true, featuredOfferSlugs: loaded.config.offerSlugs });
     }
     if (method === "PUT") {
-      const body = await readJson(request);
-      if (!body) return json({ error: "Requête invalide." }, 400);
-      if (!Array.isArray(body.featuredOfferSlugs)) {
+      const read = await readJsonChecked(request);
+      if (!read.ok) return read.response;
+      if (!Array.isArray(read.body.featuredOfferSlugs)) {
         return json({ error: "featuredOfferSlugs doit être une liste de 5 slugs." }, 400);
       }
       const result = await saveCampaignUpdate(env, {
-        offerSlugs: body.featuredOfferSlugs,
-        rewards: body.rewards,
-        rebuild: body.rebuild,
+        offerSlugs: read.body.featuredOfferSlugs,
+        rewards: read.body.rewards,
+        rebuild: read.body.rebuild,
       });
       return json(result.body, result.status);
     }
@@ -951,40 +1314,77 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 
   if (pathname === "/api/admin/export") {
     if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
+    const url = new URL(request.url);
     const overrides = await loadOverrides(env);
     if (overrides === null) return json({ error: "storage-unavailable" }, 503);
-    const records = SEED_OFFERS.map((offer) => {
-      const override = (overrides[offer.slug] ?? {}) as Record<string, unknown>;
-      const effective = effectiveOffer(offer, override);
+    const allRecords = SEED_OFFERS.map((seedOffer) => {
+      const override = (overrides[seedOffer.slug] ?? {}) as OfferOverride;
+      const resolved = resolveOffer(seedOffer, override, {
+        corrections: CORRECTIONS,
+        campaign: null,
+        ignoreCampaign: true,
+      });
       return {
-        companyName: effective.name,
-        slug: offer.slug,
-        category: typeof override.category === "string" ? override.category : offer.category ?? "",
-        partnerReward: effective.partnerReward,
-        parrainioReward: effective.parrainioReward || null,
-        referralCode: effective.referralCode || null,
-        referralLink: effective.referralLink || null,
-        officialWebsiteUrl:
-          typeof override.officialWebsiteUrl === "string"
-            ? override.officialWebsiteUrl
-            : offer.officialWebsiteUrl ?? null,
-        conditions: effective.conditions ? effective.conditions.split("\n") : [],
-        steps: Array.isArray(override.steps) ? override.steps : [],
-        description: typeof override.description === "string" ? override.description : offer.description ?? "",
-        logo: typeof override.logo === "string" ? override.logo : offer.logo ?? null,
-        sourceUrl: typeof override.sourceUrl === "string" ? override.sourceUrl : "",
-        publicationDate: typeof override.publicationDate === "string" ? override.publicationDate : null,
-        lastUpdated: typeof override.lastUpdated === "string" ? override.lastUpdated : null,
+        companyName: resolved.name,
+        slug: resolved.slug,
+        category: resolved.category,
+        partnerReward: resolved.partnerReward,
+        parrainioReward: resolved.parrainioReward,
+        referralCode: resolved.referralCode,
+        referralLink: resolved.referralLink,
+        officialWebsiteUrl: resolved.officialWebsiteUrl,
+        conditions: resolved.conditions,
+        steps: resolved.steps,
+        description: resolved.description,
+        logo: resolved.logo,
+        sourceUrl: resolved.sourceUrl,
+        publicationDate: resolved.publicationDate,
+        lastUpdated: resolved.lastUpdated,
       };
     });
-    return json({ exportedAt: new Date().toISOString(), count: records.length, offers: records });
+    let offset = 0;
+    let limit = allRecords.length;
+    const offsetRaw = url.searchParams.get("offset");
+    const limitRaw = url.searchParams.get("limit");
+    if (offsetRaw !== null) {
+      const parsed = Number(offsetRaw);
+      if (!Number.isInteger(parsed) || parsed < 0) return json({ error: "offset invalide." }, 400);
+      offset = parsed;
+    }
+    if (limitRaw !== null) {
+      const parsed = Number(limitRaw);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > allRecords.length) {
+        return json({ error: "limit invalide." }, 400);
+      }
+      limit = parsed;
+    }
+    const offers = allRecords.slice(offset, offset + limit);
+    return json({
+      exportedAt: new Date().toISOString(),
+      total: allRecords.length,
+      count: offers.length,
+      offset,
+      limit,
+      offers,
+    });
   }
 
   if (pathname === "/api/admin/publish") {
     if (method !== "POST") return json({ error: "method-not-allowed" }, 405, { allow: "POST" });
     if (!env.PAGES_DEPLOY_HOOK_URL) return json({ ok: true, rebuildConfigured: false, rebuildTriggered: false });
-    const rebuild = await triggerRebuild(env);
-    return json({ ok: rebuild.rebuildTriggered, ...rebuild }, rebuild.rebuildTriggered ? 200 : 502);
+    // Double clic : un seul appel au Deploy Hook pendant 10 s ; le second reçoit 409.
+    const locked = await withLock(env, "admin:lock:publish", () => triggerRebuild(env), 10);
+    if (!locked.ok) {
+      return json(
+        { ok: false, error: locked.status === 409 ? "publication-already-in-progress" : "storage-unavailable" },
+        locked.status,
+      );
+    }
+    const rebuild = locked.value;
+    return json(
+      { ok: rebuild.rebuildTriggered, ...rebuild, ...(rebuild.rebuildTriggered ? {} : { error: "deploy-hook-failed" }) },
+      rebuild.rebuildTriggered ? 200 : 502,
+    );
   }
 
   return json({ error: "not-found" }, 404);
@@ -993,31 +1393,23 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 /* ------------------------------- Public API ------------------------------ */
 
 async function listPublicOffers(env: Env): Promise<Response> {
-  const overrides = await loadOverrides(env);
+  const now = Date.now();
+  const [overrides, campaign] = await Promise.all([
+    loadOverrides(env),
+    loadCampaignForResolution(env, now),
+  ]);
   if (overrides === null) return json({ error: "storage-unavailable" }, 503);
-  const offers = SEED_OFFERS.map((offer) => {
-    const override = (overrides[offer.slug] ?? {}) as Record<string, unknown>;
-    const effective = effectiveOffer(offer, override);
-    return {
-      slug: effective.slug,
-      name: effective.name,
-      category: typeof override.category === "string" ? override.category : offer.category ?? "",
-      categoryGroup: offer.categoryGroup ?? "",
-      description: typeof override.description === "string" ? override.description : offer.description ?? "",
-      partnerReward: effective.partnerReward,
-      parrainioReward: effective.parrainioReward,
-      referralCode: effective.referralCode,
-      referralLink: effective.referralLink,
-      logo: typeof override.logo === "string" ? override.logo : offer.logo ?? null,
-      offerStatus: typeof override.offerStatus === "string" ? override.offerStatus : offer.offerStatus ?? "active",
-    };
-  });
+  const offers = SEED_OFFERS.map((seedOffer) =>
+    publicOfferPayload(resolveEffectiveOffer(seedOffer, overrides[seedOffer.slug], { campaign, now })),
+  );
   return json({ count: offers.length, offers });
 }
 
 async function submitReview(request: Request, env: Env): Promise<Response> {
-  const body = await readJson(request);
-  if (!body) return json({ error: "Requête invalide." }, 400);
+  const read = await readJsonChecked(request);
+  if (!read.ok) return read.response;
+  const body = read.body;
+
   if (clean(body.website, 100)) return json({ error: "Requête invalide." }, 400);
   if (await rateLimited(request, env, "reviews", 3)) {
     return json({ error: "Vous avez déjà envoyé plusieurs avis récemment. Merci de réessayer plus tard." }, 429);
@@ -1057,9 +1449,20 @@ async function submitReview(request: Request, env: Env): Promise<Response> {
   return locked.value;
 }
 
+function mailErrorCode(reason: string): string {
+  switch (reason) {
+    case "smtp-auth-failed": return "MAIL_AUTH_FAILED";
+    case "smtp-recipient-rejected": return "MAIL_RECIPIENT_REJECTED";
+    case "smtp-connection-failed": return "MAIL_CONNECTION_FAILED";
+    case "smtp-not-configured": return "MAIL_NOT_CONFIGURED";
+    default: return "MAIL_SEND_FAILED";
+  }
+}
+
 async function subscribeAlert(request: Request, env: Env): Promise<Response> {
-  const body = await readJson(request);
-  if (!body) return json({ error: "Requête invalide." }, 400);
+  const read = await readJsonChecked(request);
+  if (!read.ok) return read.response;
+  const body = read.body;
   if (clean(body.website, 200)) return json({ error: "Requête invalide." }, 400);
   if (await rateLimited(request, env, "alerts", 5)) {
     return json({ error: "Trop de demandes depuis cette connexion. Veuillez réessayer plus tard." }, 429);
@@ -1079,6 +1482,9 @@ async function subscribeAlert(request: Request, env: Env): Promise<Response> {
   const locked = await withLock(env, `alert:lock:subscribe:${emailHash}:${slug}`, async (): Promise<Response> => {
     const existing = parseKvJson<{ status?: string; createdAt?: string }>(await kv(env, ["GET", key]));
     if (existing?.status === "active") return json({ status: "already-subscribed" });
+    // Double clic / double soumission : une demande déjà en attente ne renvoie
+    // pas un second e-mail de confirmation (idempotence).
+    if (existing?.status === "pending") return json({ status: "confirmation-required", pending: true });
     const now = new Date().toISOString();
     const subscription = {
       email,
@@ -1123,28 +1529,23 @@ async function subscribeAlert(request: Request, env: Env): Promise<Response> {
 
 async function confirmAlert(request: Request, env: Env): Promise<Response> {
   const secret = env.ALERTS_SIGNING_SECRET ?? "";
+  if (!secret || !kvConfigured(env)) {
+    return htmlPage(env, "Service indisponible", "Le service d'alertes est momentanément indisponible.", "", 503);
+  }
   if (request.method === "GET") {
     const token = new URL(request.url).searchParams.get("t") ?? "";
     const payload = await verifyAlertToken(secret, token);
     if (!payload) return htmlPage(env, "Lien invalide", "Ce lien de confirmation est invalide ou incomplet.");
     const offer = OFFER_BY_SLUG.get(payload.s);
     if (!offer) return htmlPage(env, "Offre introuvable", "L'offre associée à cette alerte n'existe plus.");
-    const form = `<form method="post"><input type="hidden" name="t" value="${token}"><button type="submit">Confirmer mon adresse</button></form>`;
+    const form = `<form method="post" action="/api/alerts/confirm"><input type="hidden" name="t" value="${escapeHtml(token)}"><button type="submit">Confirmer mon adresse</button></form>`;
     return htmlPage(env, "Confirmer votre alerte", `Confirmez votre adresse pour recevoir les évolutions de l'offre ${offer.name}.`, form);
   }
-  let token = "";
-  try {
-    const contentType = request.headers.get("content-type") ?? "";
-    if (contentType.includes("application/json")) {
-      const body = await readJson(request);
-      token = clean(body?.t, 4000);
-    } else {
-      const form = await request.formData();
-      token = clean(form.get("t"), 4000);
-    }
-  } catch {
-    return htmlPage(env, "Lien invalide", "Ce lien de confirmation est invalide ou incomplet.");
+  const tokenRead = await readTokenFromRequest(request);
+  if (!tokenRead.ok) {
+    return htmlPage(env, "Lien invalide", tokenRead.message, "", tokenRead.status);
   }
+  const token = tokenRead.token;
   const payload = await verifyAlertToken(secret, token);
   if (!payload) return htmlPage(env, "Lien invalide", "Ce lien de confirmation est invalide ou incomplet.");
   const offer = OFFER_BY_SLUG.get(payload.s);
@@ -1161,7 +1562,7 @@ async function confirmAlert(request: Request, env: Env): Promise<Response> {
       key,
       JSON.stringify({ ...current, status: "active", activatedAt: new Date().toISOString(), unsubscribedAt: null }),
     ]);
-    if (!saved.ok) return htmlPage(env, "Service indisponible", "Votre adresse n'a pas pu être confirmée. Veuillez réessayer plus tard.");
+    if (!saved.ok) return htmlPage(env, "Service indisponible", "Votre adresse n'a pas pu être confirmée. Veuillez réessayer plus tard.", "", 503);
   }
   return htmlPage(env, "Alerte confirmée", `Votre adresse est confirmée. Vous recevrez les évolutions de l'offre ${offer.name}.`);
 }
@@ -1172,23 +1573,20 @@ async function confirmAlert(request: Request, env: Env): Promise<Response> {
  * La mutation a lieu sur POST (formulaire ou JSON).
  */
 async function unsubscribeAlert(request: Request, env: Env): Promise<Response> {
+  const secret = env.ALERTS_SIGNING_SECRET ?? "";
+  if (!secret || !kvConfigured(env)) {
+    return htmlPage(env, "Service indisponible", "Le service d'alertes est momentanément indisponible.", "", 503);
+  }
   const isPost = request.method === "POST";
   let token = new URL(request.url).searchParams.get("t") ?? "";
   if (isPost) {
-    try {
-      const contentType = request.headers.get("content-type") ?? "";
-      if (contentType.includes("application/json")) {
-        const body = await readJson(request);
-        token = clean(body?.t, 4000);
-      } else {
-        const form = await request.formData();
-        token = clean(form.get("t"), 4000);
-      }
-    } catch {
-      return htmlPage(env, "Lien invalide", "Ce lien de désabonnement est invalide ou incomplet.");
+    const tokenRead = await readTokenFromRequest(request);
+    if (!tokenRead.ok) {
+      return htmlPage(env, "Lien invalide", tokenRead.message, "", tokenRead.status);
     }
+    token = tokenRead.token;
   }
-  const payload = await verifyAlertToken(env.ALERTS_SIGNING_SECRET ?? "", token);
+  const payload = await verifyAlertToken(secret, token);
   if (!payload) return htmlPage(env, "Lien invalide", "Ce lien de désabonnement est invalide ou incomplet.");
   const offer = OFFER_BY_SLUG.get(payload.s);
   if (!offer) return htmlPage(env, "Offre introuvable", "L'offre associée à cette alerte n'existe plus.");
@@ -1196,7 +1594,7 @@ async function unsubscribeAlert(request: Request, env: Env): Promise<Response> {
   const current = parseKvJson<Record<string, unknown>>(await kv(env, ["GET", key]));
   if (!current) return htmlPage(env, "Alerte introuvable", "Aucune alerte active n'a été trouvée pour ce lien.");
   if (!isPost) {
-    const form = `<form method="post" action="/api/alerts/unsubscribe"><input type="hidden" name="t" value="${token}"><button type="submit">Confirmer mon désabonnement</button></form>`;
+    const form = `<form method="post" action="/api/alerts/unsubscribe"><input type="hidden" name="t" value="${escapeHtml(token)}"><button type="submit">Confirmer mon désabonnement</button></form>`;
     return htmlPage(env, "Se désabonner de l'alerte", `Confirmez le désabonnement des alertes pour l'offre ${offer.name}.`, form);
   }
   if (current.status !== "unsubscribed") {
@@ -1205,14 +1603,15 @@ async function unsubscribeAlert(request: Request, env: Env): Promise<Response> {
       key,
       JSON.stringify({ ...current, status: "unsubscribed", unsubscribedAt: new Date().toISOString() }),
     ]);
-    if (!saved.ok) return htmlPage(env, "Service indisponible", "Le service d'alertes est momentanément indisponible.");
+    if (!saved.ok) return htmlPage(env, "Service indisponible", "Le service d'alertes est momentanément indisponible.", "", 503);
   }
   return htmlPage(env, "✓ Désabonnement confirmé", `Vous ne recevrez plus d'alerte pour l'offre ${offer.name}.`);
 }
 
 async function sendContactRequest(request: Request, env: Env, kind: "referral" | "reverse"): Promise<Response> {
-  const body = await readJson(request);
-  if (!body) return json({ error: "Requête invalide." }, 400);
+  const read = await readJsonChecked(request);
+  if (!read.ok) return read.response;
+  const body = read.body;
   if (clean(body.website, 200)) return json({ error: "Requête invalide." }, 400);
   if (await rateLimited(request, env, kind, 5)) {
     return json({ error: "Trop de demandes depuis cette connexion. Veuillez réessayer plus tard." }, 429);
@@ -1224,9 +1623,25 @@ async function sendContactRequest(request: Request, env: Env, kind: "referral" |
   if (!firstName || !lastName || !emailPattern.test(email) || !slug) {
     return json({ error: "Veuillez renseigner un prénom, un nom et une adresse e-mail valide." }, 400);
   }
-  const offer = OFFER_BY_SLUG.get(slug);
-  if (!offer) return json({ error: "Offre introuvable." }, 400);
-  if (!smtpConfigured(env)) return json({ error: "L’envoi des demandes est temporairement indisponible." }, 503);
+  const seedOffer = OFFER_BY_SLUG.get(slug);
+  if (!seedOffer) return json({ error: "Offre introuvable." }, 400);
+  const now = Date.now();
+  const overrides = (await loadOverrides(env)) ?? {};
+  const campaign = kind === "reverse" ? await loadCampaignForResolution(env, now) : null;
+  const offer = resolveEffectiveOffer(seedOffer, overrides[seedOffer.slug], { campaign, now });
+
+  if (kind === "reverse") {
+    if (!canRequestReverse(offer)) {
+      return json({ error: "Aucun reversement Parrainio n’est prévu pour cette offre." }, 400);
+    }
+  }
+  if (!smtpConfigured(env)) {
+    return json(
+      { error: "L’envoi des demandes est temporairement indisponible.", code: "MAIL_NOT_CONFIGURED" },
+      503,
+    );
+  }
+
   if (kind === "referral") {
     const privateContract = slug === "direct-assurance";
     const lines = [
@@ -1247,9 +1662,13 @@ async function sendContactRequest(request: Request, env: Env, kind: "referral" |
       subject: privateContract ? `Demande de numéro de contrat — ${offer.name}` : `Demande de lien de parrainage — ${offer.name}`,
       text: lines.join("\n"),
     });
-    if (!mail.ok) return json({ error: "Impossible d’envoyer votre demande pour le moment." }, 500);
+    if (!mail.ok) {
+      console.error(`[referral-request] Échec SMTP (${mailErrorCode(mail.reason)}).`);
+      return json({ error: "Impossible d’envoyer votre demande pour le moment.", code: mailErrorCode(mail.reason) }, 500);
+    }
     return json({ ok: true });
   }
+
   const reference = clean(body.reference, 200);
   const paymentMethod = clean(body.paymentMethod, 30);
   const paymentCoordinate = clean(body.paymentCoordinate, 500);
@@ -1282,7 +1701,14 @@ async function sendContactRequest(request: Request, env: Env, kind: "referral" |
     subject: `Nouvelle demande de reverse Parrainio — ${offer.name}`,
     text,
   });
-  if (!mail.ok) return json({ error: "Impossible d’envoyer votre demande pour le moment." }, 502);
+  if (!mail.ok) {
+    const code = mailErrorCode(mail.reason);
+    console.error(`[reverse-request] Échec SMTP (${code}).`);
+    return json(
+      { error: "Impossible d’envoyer votre demande pour le moment. Veuillez réessayer dans quelques instants.", code },
+      502,
+    );
+  }
   return json({ ok: true });
 }
 
@@ -1310,8 +1736,9 @@ async function cronAuthorized(request: Request, env: Env, url: URL): Promise<boo
 
 /** Contrôle manuel admin : un slug, ou un lot borné (≤ 18 offres) pour rester sous le CPU Free. */
 async function handleAlertsCheck(request: Request, env: Env): Promise<Response> {
-  const body = await readJson(request);
-  if (!body) return json({ error: "Requête invalide." }, 400);
+  const read = await readJsonChecked(request);
+  if (!read.ok) return read.response;
+  const body = read.body;
   const dryRun = body.dryRun === true;
   const slug = typeof body.slug === "string" && body.slug.trim() ? clean(body.slug, 120) : undefined;
   if (slug) {
@@ -1327,11 +1754,11 @@ async function handleAlertsCheck(request: Request, env: Env): Promise<Response> 
     return json({
       ok: false,
       error: "batch-required",
-      message: "En Workers Free, indiquez batch (0–17) et count (≤ 18), ou un slug. Utilisez /api/cron/alerts pour les 18 lots.",
+      message: `En Workers Free, indiquez batch (0–${QSTASH_BATCH_COUNT - 1}) et count (${ALERT_BATCH_MIN}–${QSTASH_BATCH_COUNT}), ou un slug. Utilisez /api/cron/alerts pour les 18 lots.`,
     }, 400);
   }
   if (!partitionOffers(count, batchIndex)) {
-    return json({ ok: false, error: "invalid-batch", message: `batch ∈ [0, count[, count ∈ [1, ${QSTASH_BATCH_COUNT}].` }, 400);
+    return json({ ok: false, error: "invalid-batch", message: `batch ∈ [0, count[, count ∈ [${ALERT_BATCH_MIN}, ${QSTASH_BATCH_COUNT}] (chaque lot ≤ 18 offres).` }, 400);
   }
   const result = await runAlertBatch(env, { batchIndex, count, dryRun });
   if (result.busy) return json({ ok: false, busy: true, batch: result.batch }, 409);
@@ -1386,11 +1813,12 @@ async function handleCron(request: Request, env: Env): Promise<Response> {
     } else {
       count = params.has("count") ? Number(params.get("count")) : QSTASH_BATCH_COUNT;
       batchIndex = params.has("batch") ? Number(params.get("batch")) : 0;
-      if (!partitionOffers(count, batchIndex)) {
-        return json({ ok: false, error: "invalid-batch", message: `batch ∈ [0, count[, count ∈ [1, ${QSTASH_BATCH_COUNT}].` }, 400);
+      if (!partitionOffers(count!, batchIndex!)) {
+        return json({ ok: false, error: "invalid-batch", message: `batch ∈ [0, count[, count ∈ [${ALERT_BATCH_MIN}, ${QSTASH_BATCH_COUNT}] (chaque lot ≤ 18 offres).` }, 400);
       }
     }
   }
+  if (slug && !OFFER_BY_SLUG.has(slug)) return json({ ok: false, error: "not-found", message: "Offre introuvable." }, 404);
   const result = await runAlertBatch(env, { batchIndex, count, slug, dryRun });
   if (result.busy) return json({ ok: false, busy: true, batch: result.batch }, 409);
   if (!result.ok) return json({ ok: false, error: "alerts-batch-failed", batch: result.batch, summary: result.summary }, 503);
@@ -1419,6 +1847,15 @@ const KNOWN_PATHS: Record<string, string[]> = {
   "/api/cron/alerts": ["GET", "POST"],
   "/api/cron/publish-scheduled": ["GET", "POST"],
   "/api/alerts/check": ["POST"],
+  "/api/admin/login": ["POST"],
+  "/api/admin/logout": ["POST"],
+  "/api/admin/session": ["GET"],
+  "/api/admin/offers": ["GET"],
+  "/api/admin/reviews": ["GET"],
+  "/api/admin/campaign": ["GET", "PUT"],
+  "/api/admin/featured": ["GET", "PUT"],
+  "/api/admin/export": ["GET"],
+  "/api/admin/publish": ["POST"],
 };
 
 export default {
@@ -1427,7 +1864,7 @@ export default {
     const pathname = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
     const cors = corsHeaders(request, env);
-    if (method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, ...SECURITY_HEADERS } });
 
     let response: Response;
     try {
@@ -1475,9 +1912,10 @@ export default {
     }
     const headers = new Headers(response.headers);
     for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) if (!headers.has(key)) headers.set(key, value);
     return new Response(response.body, { status: response.status, headers });
   },
 };
 
-// Ré-export pour les tests/outils (partition déterministe, libellés).
-export { FIELD_LABELS };
+// Ré-export pour les tests/outils (partition déterministe, libellés, complétude).
+export { FIELD_LABELS, effectiveOffer, getOfferCompleteness, statusLabel };

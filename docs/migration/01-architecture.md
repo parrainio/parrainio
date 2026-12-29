@@ -43,7 +43,9 @@ Cloudflare Pages (fichiers statiques, sans CPU Worker)
 - Les pages `/favoris` et `/mes-favoris` sont des coquilles HTML ; les favoris restent
   dans `localStorage` du navigateur.
 - Les formulaires appellent des chemins relatifs `/api/...`. Pages les proxifie vers le
-  Worker via `_redirects` quand `POC_API_PROXY_ORIGIN` est défini au build.
+  Worker via `_redirects` quand `POC_API_PROXY_ORIGIN` est défini au build. En local,
+  `static-server.mjs --api-origin http://127.0.0.1:8789` (ou `harness.mjs` avec
+  `pagesProxy: true`) reproduit ce proxy same-origin sans toucher à la production.
 
 ## Worker API
 

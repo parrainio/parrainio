@@ -23,9 +23,11 @@ ou service payant. Le nom `parrainio-api-poc` et l'adresse `workers.dev` sont pr
 
 - Aucun package npm au runtime. Le Worker n'utilise que Web Crypto, `fetch`,
   `cloudflare:sockets` et les API standard Workers.
-- `wrangler deploy --dry-run` : **292,57 KiB brut, 59,07 KiB gzip** (`index.js` :
-  299 592 octets brut, 60 009 octets gzip -9).
+- `wrangler deploy --dry-run` (phase 3) : **597,48 KiB brut, 88,55 KiB gzip** ;
+  aucun autre binding que les variables non sensibles `PARRAINIO_CONTACT_EMAIL` et `SITE_URL`.
 - `tsc -p poc/architecture-a/tsconfig.json --noEmit` : OK.
+- Le préflight local `node poc/architecture-a/scripts/preflight-deploy.mjs` vérifie les
+  noms/formats de configuration sans afficher les valeurs (voir 08-secrets.md).
 
 ## Variables et secrets
 
@@ -42,7 +44,7 @@ Les noms `ALERTS_*` ont priorité.
 | Formulaires | `POST /api/reviews`, `POST /api/referral-request`, `POST /api/reverse-request` |
 | Alertes | `POST /api/alerts/subscribe`, `GET/POST /api/alerts/confirm`, `GET/POST /api/alerts/unsubscribe` |
 | Cron / différé | `GET/POST /api/cron/alerts`, `GET/POST /api/cron/publish-scheduled`, `POST /api/alerts/check` |
-| Admin | login, logout, session, offres, avis, campagne, featured, export, publish |
+| Admin | `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session`, `GET /api/admin/offers`, `GET/PUT /api/admin/offers/:slug`, `GET /api/admin/reviews`, `POST/DELETE /api/admin/reviews/:id`, `GET/PUT /api/admin/campaign`, `GET/PUT /api/admin/featured`, `GET /api/admin/export`, `POST /api/admin/publish` |
 | Technique | `OPTIONS` CORS, `405 method-not-allowed`, `404 not-found`, `500 internal-error` |
 
 Le détail des corps et réponses est dans [16-endpoints-api.md](16-endpoints-api.md).
@@ -50,12 +52,21 @@ Le détail des corps et réponses est dans [16-endpoints-api.md](16-endpoints-ap
 ## Sécurité HTTP
 
 - `cache-control: no-store` sur les réponses JSON et pages HTML du Worker.
+- En-têtes ajoutés sur toutes les réponses : `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy`.
+- Corps JSON : `Content-Type: application/json` obligatoire (415 sinon) et taille
+  ≤ 64 Ko (413 sinon) via `readJsonChecked` ; formulaires confirm/unsubscribe ≤ 16 Ko,
+  `urlencoded`/`multipart`/JSON acceptés, HTML échappé.
 - CORS : origine exacte `ADMIN_ORIGIN` avec `Access-Control-Allow-Credentials: true`.
   Sans `ADMIN_ORIGIN`, ou avec `*`, aucune credential cross-origin n'est autorisée.
 - En-têtes CORS autorisés : `Authorization`, `Content-Type`, `Upstash-Signature`,
   `X-Parrainio-CSRF`, `X-Requested-With`.
 - Cookie admin : `HttpOnly`, `SameSite=Lax` (ou `None` cross-site), `Secure` derrière HTTPS.
-- Toute mutation avec cookie exige `X-Parrainio-CSRF: 1` ou `X-Requested-With: parrainio-admin`.
+- Toute mutation avec cookie exige `X-Parrainio-CSRF: 1` ou `X-Requested-With: parrainio-admin`
+  ainsi qu'un contrôle d'origine exact (logout compris).
+- `POST /api/admin/publish` est protégé par le verrou `admin:lock:publish` (TTL 10 s) :
+  un double clic reçoit `409 publication-already-in-progress` ; un hook en échec renvoie
+  `502` avec `error: "deploy-hook-failed"`.
 - `Authorization: Bearer` reste accepté pour les scripts et tests.
 
 ## Rate limiting
@@ -77,9 +88,12 @@ npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp
 Quand la décision humaine sera prise :
 
 ```bash
+# 1. Préflight (fichiers de secrets hors dépôt, jamais commités)
+node poc/architecture-a/scripts/preflight-deploy.mjs --worker-env /chemin/worker.env --build-env /chemin/pages-build.env --print-commands
+# 2. Déploiement futur (interdit dans cette phase)
 npx wrangler deploy -c poc/architecture-a/wrangler.jsonc
 npx wrangler secret put PARRAINIO_ADMIN_PASSWORD -c poc/architecture-a/wrangler.jsonc
-# … autres secrets : voir 08-secrets.md
+# … autres secrets : voir 08-secrets.md et --print-commands
 ```
 
 Ne pas lancer ces commandes sans validation explicite. Aucun secret n'est stocké dans le dépôt.

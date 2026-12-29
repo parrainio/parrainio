@@ -154,7 +154,13 @@ export async function sendMail(env: Env, input: MailInput): Promise<MailResult> 
     return { ok: true, accepted: true };
   } catch (error) {
     const code = (error as { code?: string } | null)?.code;
-    return { ok: false, reason: typeof code === "string" ? code : (error instanceof Error ? error.message : "smtp-send-failed") };
+    const raw = typeof code === "string" ? code : (error instanceof Error ? error.message : "smtp-send-failed");
+    const lower = raw.toLowerCase();
+    let reason = "smtp-send-failed";
+    if (lower.includes("timeout") || lower.includes("closed") || lower.includes("connect") || lower.includes("network") || lower.includes("greeting") || lower.includes("421")) reason = "smtp-connection-failed";
+    else if (lower.includes("auth")) reason = "smtp-auth-failed";
+    else if (lower.includes("rcpt")) reason = "smtp-recipient-rejected";
+    return { ok: false, reason };
   } finally {
     if (timer !== undefined) clearTimeout(timer);
     if (session) await session.abort();

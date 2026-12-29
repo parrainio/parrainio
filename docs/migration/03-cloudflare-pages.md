@@ -41,7 +41,7 @@ Le build fait uniquement des lectures Redis (`GET`). Il ne fait aucune écriture
 
 ## Sortie produite
 
-- 444 pages HTML, identiques avec Next 16.5.3 (2 133 fichiers, 71,42 MiB) et Next 16.3.3 du lockfile (2 575 fichiers, 89,67 MiB).
+- 444 pages HTML, identiques avec Next 16.5.3 (2 133 fichiers, 71,4 Mo) et Next 16.3.3 du lockfile (2 575 fichiers, 89,7 Mo).
 - `_redirects` : 3 redirections permanentes 301 + `/api/* <POC_API_PROXY_ORIGIN>/api/:splat 200`
   si le proxy est configuré.
 - `_headers` : en-têtes de sécurité de base (`X-Content-Type-Options: nosniff`,
@@ -73,7 +73,7 @@ Aucun vrai Deploy Hook n'a été appelé pendant cette mission. Le test E2E util
 Le build Next 16.5.3 utilise 2 133 fichiers ; le build Next 16.3.3 (lockfile) utilise
 2 575 fichiers (442 fichiers `.txt` RSC en plus). Les deux restent sous 20 000 fichiers
 et le plus gros fichier mesure 1 953 KiB.
-Un build local dure environ 36–73 s selon la version et la charge de la VM (127 s observé sur VM fortement chargée).
+Un build local autonome dure 39,5 s (16.3.3) à 50,2 s (16.5.3) ; les reconstructions et rebuilds E2E observés durent 73–98 s sur VM chargée.
 Une sauvegarde admin = un rebuild : au-delà d'environ 16 sauvegardes par jour, le quota
 mensuel de 500 builds peut être atteint. Aucun regroupement automatique n'est implémenté.
 

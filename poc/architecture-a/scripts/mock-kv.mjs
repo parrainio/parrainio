@@ -5,10 +5,14 @@
  *   admin:reviews          ← data/reviews.json
  *   admin:boosted-campaign ← data/boosted-campaign.json
  *
- * Commandes : GET, SET (NX/EX), EXISTS, DEL, SCAN (MATCH/COUNT), EVAL (script
- * de libération de verrou utilisé par kvUnlock), POST /pipeline.
- * GET /dump → { keys, commandCount, values? } ; GET /dump?key=… → valeur brute.
+ * Commandes : GET, SET (NX/EX), EXISTS, DEL, INCR, EXPIRE, TTL, SCAN
+ * (MATCH/COUNT), EVAL (libération de verrou compare-and-delete + compteur
+ * atomique INCR/EXPIRE), POST /pipeline.
+ * GET /dump → { keys, count, commandCount, ttls, values? } ;
+ * GET /dump?key=… → valeur brute.
  * POST /reset → réinitialise depuis les seeds.
+ * POST /control { mode: "ok" | "http500" | "drop", latencyMs } → panne simulée
+ *   (utilisée par les tests pour vérifier les réponses 503 et les reprises).
  */
 import http from "node:http";
 import fs from "node:fs";
@@ -41,6 +45,7 @@ function seedStore() {
 let store = seedStore();
 const counters = {};
 const expiresAt = new Map();
+let control = { mode: "ok", latencyMs: 0 };
 
 function globToRegExp(pattern) {
   const escaped = String(pattern).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
@@ -83,9 +88,6 @@ function execute(command) {
     if (!Number.isFinite(current)) throw new Error("ERR value is not an integer");
     const next = current + 1;
     store.set(key, String(next));
-    if (!expiresAt.has(key)) {
-      // Sans TTL explicite, le compteur reste borné par la clé EXPIRE posée par le client.
-    }
     return next;
   }
   if (name === "EXPIRE") {
@@ -95,12 +97,33 @@ function execute(command) {
     expiresAt.set(key, Date.now() + Math.max(0, seconds) * 1000);
     return 1;
   }
+  if (name === "TTL") {
+    const key = args[0];
+    if (!store.has(key)) return -2;
+    if (!expiresAt.has(key)) return -1;
+    return Math.max(0, Math.ceil((expiresAt.get(key) - Date.now()) / 1000));
+  }
   if (name === "EVAL") {
-    // Seul script utilisé : libération compare-and-delete du verrou.
-    const [, numKeys, key, expected] = args;
-    if (Number(numKeys) === 1 && store.get(key) === expected) {
-      store.delete(key);
-      expiresAt.delete(key);
+    const script = String(args[0] ?? "");
+    const numKeys = Number(args[1] ?? 0);
+    const keys = args.slice(2, 2 + numKeys);
+    const argv = args.slice(2 + numKeys);
+    // Compteur atomique : INCR + EXPIRE au premier incrément.
+    if (/INCR/i.test(script)) {
+      const key = keys[0];
+      const windowSeconds = Number(argv[0] ?? 0);
+      const current = Number.parseInt(store.get(key) ?? "0", 10);
+      if (!Number.isFinite(current)) throw new Error("ERR value is not an integer");
+      const next = current + 1;
+      store.set(key, String(next));
+      if (next === 1) expiresAt.set(key, Date.now() + Math.max(0, windowSeconds) * 1000);
+      else if (!expiresAt.has(key)) expiresAt.set(key, Date.now() + Math.max(0, windowSeconds) * 1000);
+      return next;
+    }
+    // Libération compare-and-delete du verrou.
+    if (numKeys === 1 && store.get(keys[0]) === argv[0]) {
+      store.delete(keys[0]);
+      expiresAt.delete(keys[0]);
       return 1;
     }
     return 0;
@@ -126,10 +149,24 @@ function countCommand(name) {
   counters[upper] = (counters[upper] ?? 0) + 1;
 }
 
-const server = http.createServer((request, response) => {
+function runCommands(commands) {
+  return commands.map((command) => {
+    countCommand(Array.isArray(command) ? command[0] : "?");
+    return { result: execute(command) };
+  });
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const server = http.createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://127.0.0.1:${port}`);
-  if (request.method === "GET" && url.pathname === "/dump") {
+  if (request.method === "GET" && (url.pathname === "/dump" || url.pathname === "/control")) {
     response.setHeader("Content-Type", "application/json");
+    if (url.pathname === "/control") {
+      response.end(JSON.stringify({ ok: true, ...control }));
+      return;
+    }
+    purgeExpired();
     const key = url.searchParams.get("key");
     if (key) {
       response.end(JSON.stringify(store.get(key) ?? null));
@@ -138,19 +175,42 @@ const server = http.createServer((request, response) => {
     const includeValues = url.searchParams.get("values") === "1";
     const values = {};
     if (includeValues) for (const [k, v] of store) values[k] = v;
+    const ttls = {};
+    for (const [k, exp] of expiresAt) ttls[k] = Math.max(0, Math.round((exp - Date.now()) / 1000));
     response.end(
       JSON.stringify({
         keys: [...store.keys()].sort(),
         count: store.size,
         commandCount: counters,
+        ttls,
         ...(includeValues ? { values } : {}),
       }),
     );
     return;
   }
+  if (request.method === "POST" && url.pathname === "/control") {
+    let body = "";
+    request.on("data", (chunk) => { body += chunk; });
+    request.on("end", () => {
+      try {
+        const parsed = JSON.parse(body || "{}");
+        control = {
+          mode: typeof parsed.mode === "string" ? parsed.mode : "ok",
+          latencyMs: Number.isFinite(Number(parsed.latencyMs)) ? Number(parsed.latencyMs) : 0,
+        };
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify({ ok: true, ...control }));
+      } catch {
+        response.statusCode = 400;
+        response.end("bad control");
+      }
+    });
+    return;
+  }
   if (request.method === "POST" && url.pathname === "/reset") {
     store = seedStore();
     expiresAt.clear();
+    control = { mode: "ok", latencyMs: 0 };
     for (const key of Object.keys(counters)) delete counters[key];
     response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify({ ok: true, count: store.size }));
@@ -159,6 +219,17 @@ const server = http.createServer((request, response) => {
   if (request.method !== "POST" || (url.pathname !== "/" && url.pathname !== "/pipeline")) {
     response.statusCode = 404;
     response.end("not found");
+    return;
+  }
+  if (control.latencyMs > 0) await sleep(control.latencyMs);
+  if (control.mode === "drop") {
+    request.socket.destroy();
+    return;
+  }
+  if (control.mode === "http500") {
+    response.statusCode = 500;
+    response.setHeader("Content-Type", "application/json");
+    response.end(JSON.stringify({ error: "mock-kv-failure" }));
     return;
   }
   let body = "";
@@ -170,20 +241,13 @@ const server = http.createServer((request, response) => {
       const parsed = JSON.parse(body || "null");
       response.setHeader("Content-Type", "application/json");
       if (url.pathname === "/pipeline") {
-        const results = (Array.isArray(parsed) ? parsed : []).map((command) => {
-          countCommand(Array.isArray(command) ? command[0] : "?");
-          return { result: execute(command) };
-        });
+        const results = runCommands(Array.isArray(parsed) ? parsed : []);
         response.end(JSON.stringify(results));
         return;
       }
       const isPipeline = Array.isArray(parsed) && Array.isArray(parsed[0]);
       if (isPipeline) {
-        const results = parsed.map((command) => {
-          countCommand(command[0]);
-          return { result: execute(command) };
-        });
-        response.end(JSON.stringify(results));
+        response.end(JSON.stringify(runCommands(parsed)));
         return;
       }
       countCommand(parsed?.[0]);

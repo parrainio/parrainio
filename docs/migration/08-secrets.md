@@ -48,6 +48,23 @@ Voir `poc/architecture-a/build.env.example`.
 | `QSTASH_TOKEN` | Local uniquement / script | Créer les schedules via `scripts/qstash-schedule.mjs` ; ne pas mettre dans le Worker |
 | Signing keys | Console QStash → Signing keys | Copier `current`/`next` dans les secrets Worker |
 
+## Préflight local (sans afficher les valeurs)
+
+```bash
+# Modèles locaux factices
+node poc/architecture-a/scripts/preflight-deploy.mjs \
+  --worker-env poc/architecture-a/.dev.vars \
+  --build-env /tmp/pages-build.env --allow-local --print-commands
+# Avant déploiement réel (fichiers hors dépôt)
+node poc/architecture-a/scripts/preflight-deploy.mjs \
+  --worker-env /chemin/worker.env --build-env /chemin/pages-build.env
+```
+
+Le script contrôle la présence des noms, les longueurs minimales des secrets, les URL
+https, `SMTP_HOST=ssl0.ovh.net`, `SMTP_PORT=465`, l'absence de placeholders/domaines
+d'exemple, `ADMIN_ORIGIN` distinct de l'API, et n'imprime jamais les valeurs. Il échoue
+sur les modèles non configurés (8 erreurs attendues sur `build.env.example` + `.dev.vars.example`).
+
 ## Valeurs de test locales
 
 `.dev.vars.example` et `.dev.vars` contiennent uniquement des valeurs factices :

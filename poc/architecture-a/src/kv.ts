@@ -119,9 +119,16 @@ export async function kvRateLimit(
 ): Promise<boolean | null> {
   if (!kvConfigured(env)) return null;
   const fullKey = `ratelimit:${key}`;
-  const hit = await kv(env, ["INCR", fullKey]);
-  if (!hit.ok || typeof hit.result !== "number") return null;
-  if (hit.result === 1) await kv(env, ["EXPIRE", fullKey, windowSeconds]);
+  // Script Lua atomique : INCR + EXPIRE dans la même commande (pas de fenêtre
+  // sans TTL si le Worker s'arrête entre les deux, pas de course concurrente).
+  const hit = await kv(env, [
+    "EVAL",
+    "local c = redis.call('INCR', KEYS[1]) if c == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end return c",
+    1,
+    fullKey,
+    windowSeconds,
+  ]);
+  if (!hit.ok || typeof hit.result !== "number" || !Number.isFinite(hit.result)) return null;
   return hit.result > max;
 }
 

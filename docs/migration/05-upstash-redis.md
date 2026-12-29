@@ -32,22 +32,34 @@ Le build local utilise toujours le mock, sauf demande explicite de KV distant.
 | `admin:reviews` | `{ reviews: Review[], editorialSeeded: true }` | Aucun | Si absente, lecture des 11 avis embarqués ; première écriture recrée la clé |
 | `admin:boosted-campaign` | Configuration campagne (5 offres, dates, libellés, `regularRewards`) | Aucun | Repli local sur `data/boosted-campaign.json` si absente |
 | `admin:featured-config` | `{ featuredOfferSlugs: string[] }` | Aucun | Écrit en pipeline avec la campagne |
-| `alertsig:<slug>` | `{ signature, lastNotifiedSignature?, checkedAt, changedFields }` | Aucun | 267 clés après référence ; base de l'idempotence |
+| `alertsig:<slug>` | `{ signature, lastNotifiedSignature?, checkedAt, changedFields, pendingNotify? }` | Aucun | 267 clés après référence ; base de l'idempotence ; `pendingNotify` = `{signature,beforeSignature,hashes,attempts}` pour la reprise partielle |
 | `alert:<sha256(email)>:<slug>` | `{ email, slug, consent, status, createdAt, activatedAt, unsubscribedAt }` | Aucun | `status` : `pending`, `active`, `unsubscribed` |
 | `alert:batch-lock:<index>/<count>` | `runId` | 600 s (SET NX EX) | Un verrou par lot non ciblé ; libération compare-and-delete `EVAL` |
-| `alert:lock:subscribe:<hash>:<slug>` | `runId` | 10 s | Empêche deux inscriptions simultanées |
-| `admin:lock:offers`, `admin:lock:reviews`, `admin:lock:campaign` | `runId` | 10 s | Sérialise les lectures-écritures admin |
+| `alert:notify-lock:<slug>` | `runId` | 900 s | Empêche deux notifications simultanées de la même offre |
+| `alert:lock:subscribe:<hash>:<slug>` | `runId` | 30 s | Empêche deux inscriptions simultanées |
+| `admin:lock:offers`, `admin:lock:reviews`, `admin:lock:campaign` | `runId` | 30 s | Sérialise les lectures-écritures admin (6 tentatives × 40 ms) |
+| `admin:lock:publish` | `runId` | 10 s | Anti double clic de publication (2e appel → `409 publication-already-in-progress`) |
 | `ratelimit:<scope>:<sha256(ip)>` | Compteur entier | 600 s ou 900 s | `INCR` puis `EXPIRE` à la première frappe |
 
 ## Accès concurrents et reprise
 
 - Toutes les écritures de cartes JSON (overrides, avis, campagne) passent par un verrou
   `SET NX EX` puis libération `EVAL` compare-and-delete.
-- Les verrous admin durent 10 s. Un traitement plus long que 10 s peut expirer.
-- Le verrou de lot dure 600 s ; chaque e-mail a un délai global de 15 s.
-- Un lot concurrent reçoit `409 busy`.
-- Une notification échouée restaure la signature précédente pour réessayer au prochain passage.
-- L'inscription crée d'abord `pending`, envoie l'e-mail, puis supprime la clé si l'envoi échoue.
+- Les verrous admin durent 30 s (10 s pour la publication). Un traitement plus long que
+  le TTL peut expirer : risque documenté.
+- Le verrou de lot dure 600 s, le verrou par offre 900 s ; chaque e-mail a un délai global
+  de 15 s.
+- Un lot concurrent reçoit `409 busy` (`locked`).
+- Échec SMTP total (ou `sent === 0`) : l'ancienne signature est restaurée pour réessayer.
+- Échec partiel : `pendingNotify` conserve la signature cible, l'ancienne signature et
+  les hashes des seuls abonnés en échec ; la reprise suivante ne renvoie qu'à eux
+  (`attempts` incrémenté), sans doublon.
+- L'inscription crée d'abord `pending`, envoie l'e-mail, puis supprime la clé si l'envoi
+  échoue (un `pending` existant répond 200 sans renvoyer d'e-mail).
+- Les clés SCAN sont dédupliquées et les e-mails aussi avant envoi.
+- Panne/erreur réseau KV : lecture `null` → `503 storage-unavailable`, aucune écriture
+  partielle ; la reprise testée après retour du mock aboutit.
+- Tests : 10/10 (`scripts/test-alerts.mjs`), mock uniquement, 0 écriture distante (dont limites 16 Ko JSON/multipart/chunked).
 
 ## Risques et limites
 

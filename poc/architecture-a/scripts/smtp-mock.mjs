@@ -1,12 +1,17 @@
 import net from "node:net";
 
 /**
- * Copie PoC de tests/helpers/smtp-mock-server.mjs, avec setNoDelay(true) pour
- * mesurer le CPU JS sans le délai TCP (algorithme de Nagle ~40 ms) du mock.
- * Serveur SMTP simulé, local uniquement (127.0.0.1), sans aucun e-mail réel. Modes :
- *   - accept       : accepte AUTH, MAIL FROM, RCPT TO et DATA ;
- *   - reject-rcpt  : refuse le destinataire (550) ;
- *   - reject-auth  : refuse l'authentification (535).
+ * Serveur SMTP simulé, local uniquement (127.0.0.1), sans aucun e-mail réel.
+ * Modes :
+ *   - accept          : accepte AUTH, MAIL FROM, RCPT TO et DATA ;
+ *   - reject-rcpt     : refuse tous les destinataires (550) ;
+ *   - reject-domain:<suffixe> : refuse les destinataires contenant <suffixe> ;
+ *   - reject-auth     : refuse l'authentification (535) ;
+ *   - plain-only      : EHLO annonce uniquement AUTH PLAIN ;
+ *   - login-only      : EHLO annonce uniquement AUTH LOGIN ;
+ *   - no-auth         : EHLO n'annonce aucune méthode AUTH ;
+ *   - reject-greeting : répond 421 puis ferme la connexion ;
+ *   - drop            : ferme immédiatement la connexion sans réponse.
  * La connexion est fermée après chaque message ou refus pour forcer une
  * reconnexion (et donc tester chaque scénario avec une session neuve).
  */
@@ -18,18 +23,34 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
 
   const server = net.createServer((socket) => {
     sockets.add(socket);
-    socket.setNoDelay(true); // copie PoC : évite le délai TCP ~40 ms du mock d'origine
+    socket.setNoDelay(true);
     socket.setEncoding("utf8");
+    if (currentMode === "drop") {
+      socket.destroy();
+      return;
+    }
+    if (currentMode === "reject-greeting") {
+      socket.end("421 4.7.0 Service unavailable (mock)\r\n");
+      return;
+    }
     socket.write("220 localhost ESMTP mock Parrainio\r\n");
     let buffer = "";
     let dataMode = false;
     let dataBuffer = "";
     let authStep = null;
     let envelope = { from: "", to: [] };
-    let lastCommand = "";
 
     const send = (line) => { if (!socket.destroyed) socket.write(`${line}\r\n`); };
     const closeAfter = (line) => { send(line); socket.end(); };
+
+    const rejectRecipient = (recipient) => {
+      if (currentMode === "reject-rcpt") return true;
+      if (currentMode.startsWith("reject-domain:")) {
+        const needle = currentMode.slice("reject-domain:".length).toLowerCase();
+        return recipient.toLowerCase().includes(needle);
+      }
+      return false;
+    };
 
     socket.on("data", (chunk) => {
       buffer += chunk;
@@ -37,7 +58,6 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
         if (dataMode) {
           const endIndex = buffer.indexOf("\r\n.\r\n");
           if (endIndex === -1) {
-            // Garder les 5 derniers octets au cas où la fin de DATA est coupée.
             if (buffer.length > 5) {
               dataBuffer += buffer.slice(0, -5);
               buffer = buffer.slice(-5);
@@ -71,7 +91,7 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
             events.push({ type: "auth-rejected" });
             closeAfter("535 5.7.8 Authentication credentials invalid");
           } else if (pass === password) {
-            events.push({ type: "auth-ok" });
+            events.push({ type: "auth-ok", mechanism: "LOGIN" });
             send("235 2.7.0 Authentication successful");
           } else {
             closeAfter("535 5.7.8 Authentication credentials invalid");
@@ -80,11 +100,13 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
         }
 
         const upper = line.toUpperCase();
-        lastCommand = upper;
         if (upper.startsWith("EHLO") || upper.startsWith("HELO")) {
           if (upper.startsWith("EHLO")) {
             send("250-localhost");
-            send("250-AUTH PLAIN LOGIN");
+            if (currentMode === "plain-only") send("250-AUTH PLAIN");
+            else if (currentMode === "login-only") send("250-AUTH LOGIN");
+            else if (currentMode === "no-auth") { /* aucune capacité AUTH */ }
+            else send("250-AUTH PLAIN LOGIN");
             send("250 SIZE 10485760");
           } else {
             send("250 localhost");
@@ -102,7 +124,7 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
               const decoded = Buffer.from(payload, "base64").toString("utf8").split("\u0000");
               ok = decoded[decoded.length - 1] === password && decoded[decoded.length - 2] === user;
             } catch { ok = false; }
-            if (ok) { events.push({ type: "auth-ok" }); send("235 2.7.0 Authentication successful"); }
+            if (ok) { events.push({ type: "auth-ok", mechanism: "PLAIN" }); send("235 2.7.0 Authentication successful"); }
             else closeAfter("535 5.7.8 Authentication credentials invalid");
           } else {
             send("334 ");
@@ -120,14 +142,14 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
           const decoded = Buffer.from(line, "base64").toString("utf8").split("\u0000");
           const ok = decoded[decoded.length - 1] === password && decoded[decoded.length - 2] === user;
           authStep = null;
-          if (ok) { events.push({ type: "auth-ok" }); send("235 2.7.0 Authentication successful"); }
+          if (ok) { events.push({ type: "auth-ok", mechanism: "PLAIN" }); send("235 2.7.0 Authentication successful"); }
           else closeAfter("535 5.7.8 Authentication credentials invalid");
         } else if (upper.startsWith("MAIL FROM")) {
           envelope.from = line.slice(line.indexOf(":") + 1).trim();
           send("250 2.1.0 OK");
         } else if (upper.startsWith("RCPT TO")) {
           const recipient = line.slice(line.indexOf(":") + 1).trim().replace(/^<|>$/g, "");
-          if (currentMode === "reject-rcpt") {
+          if (rejectRecipient(recipient)) {
             events.push({ type: "rcpt-rejected", recipient });
             closeAfter("550 5.1.1 Mailbox unavailable (mock)");
             continue;
@@ -143,7 +165,7 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
         } else if (upper === "RSET" || upper === "NOOP") {
           send("250 2.0.0 OK");
         } else {
-          events.push({ type: "unknown", line: line.slice(0, 80), lastCommand });
+          events.push({ type: "unknown", line: line.slice(0, 80) });
           send("502 5.5.2 Command not recognized (mock)");
         }
       }
@@ -162,6 +184,7 @@ export function startSmtpMock({ port = 0, host = "127.0.0.1", mode = "accept", u
         messages,
         events,
         setMode(nextMode) { currentMode = nextMode; },
+        getMode() { return currentMode; },
         close() {
           for (const socket of sockets) socket.destroy();
           return new Promise((done) => server.close(() => done()));

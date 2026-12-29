@@ -33,10 +33,17 @@ La connexion réelle à `ssl0.ovh.net:465` n'a pas été testée.
 4. Sinon, si `PLAIN` est annoncé : `AUTH PLAIN <base64(\0user\0password)>`.
 5. Sinon : échec `smtp-auth-unsupported`, aucun identifiant envoyé.
 
-Le mock annonce `250-AUTH PLAIN LOGIN` et valide le mot de passe de test.
-Les tests E2E exercent donc le chemin `AUTH LOGIN`. Le parseur EHLO `PLAIN` est couvert
-par les tests unitaires ; le chemin `AUTH PLAIN` complet n'a pas été exécuté avec OVH.
-OVH doit annoncer `AUTH LOGIN` sur le port 465 ; à vérifier lors du premier test réel.
+Le mock annonce `250-AUTH PLAIN LOGIN` et valide le mot de passe de test. Les tests
+d'intégration exercent les chemins complets `AUTH LOGIN` et `AUTH PLAIN` (`plain-only`),
+ainsi que les pannes `no-auth`, `reject-auth`, `reject-rcpt`, `reject-domain:<suffixe>`,
+`reject-greeting` et `drop`. OVH doit annoncer `AUTH LOGIN` sur le port 465 ; le chemin
+réel reste à vérifier lors du premier test vers une boîte contrôlée.
+
+Classement des erreurs dans `src/mail.ts` : `smtp-connection-failed` (timeout, fermeture,
+connexion, réseau, greeting, 421), `smtp-auth-failed` (auth, y compris auth non
+supportée), `smtp-recipient-rejected` (RCPT), sinon `smtp-send-failed`. Les routes
+renvoient un code générique et classifié (`MAIL_AUTH_FAILED`, `MAIL_RECIPIENT_REJECTED`,
+`MAIL_CONNECTION_FAILED`, `MAIL_SEND_FAILED`) sans détail SMTP brut.
 
 ## Format des messages
 
@@ -67,7 +74,10 @@ la mutation a lieu sur `POST`.
 
 ## Erreurs et anti-abus
 
-- Envoi échoué → réponse générique (`500`/`502`), aucun détail SMTP interne renvoyé au client.
+- Envoi échoué → réponse générique (`500` pour parrainage/avis, `502` pour reverse),
+  code d'erreur classifié, aucun détail SMTP interne renvoyé au client.
+- SMTP non configuré : `503 MAIL_NOT_CONFIGURED` (parrainage/reverse) ; confirmation et
+  désinscription d'alerte renvoient `503` HTML si KV ou secret absent.
 - Demande de parrainage/reversement : honeypot `website`, rate limit 5/10 min.
 - Abonnement alerte : honeypot, consentement obligatoire, rate limit 5/10 min, verrou anti-doublon.
 - Tester d'abord avec une adresse de test. Ne jamais lancer les tests avec les vrais

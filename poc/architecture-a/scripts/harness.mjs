@@ -77,7 +77,7 @@ export async function stop(proc, group = true) {
 }
 
 export async function startStack(options = {}) {
-  const { withSmtp = true, workerExtraArgs = [], pagesDev = false, resetKv = true } = options;
+  const { withSmtp = true, workerExtraArgs = [], pagesDev = false, pagesProxy = false, resetKv = true } = options;
   const children = [];
   const logs = {};
   const spawnLogged = (label, command, args, opts = {}) => {
@@ -122,6 +122,7 @@ export async function startStack(options = {}) {
     // le serveur statique local qui applique _redirects/_headers/404.
     pagesProc = spawnLogged("pages", process.execPath, [
       path.join(here, "static-server.mjs"), "--port", String(PAGES_PORT), "--root", path.join(POC, "site"),
+      ...(pagesProxy ? ["--api-origin", options.pagesApiOrigin || BASE] : []),
     ]);
     await waitFor("Pages dev", async () => (await fetchT(`${PAGES_BASE}/`)).ok, 15000);
   }

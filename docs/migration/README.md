@@ -1,6 +1,6 @@
 # Migration Parrainio.fr — Architecture 100 % gratuite
 
-Documentation de passation préparée localement le 28 décembre 2026.
+Documentation de passation préparée localement les 28–29 décembre 2026 (phase 2 puis phase 3).
 **Rien n'a été déployé.** Aucun DNS, Vercel, Worker, Pages, Upstash ou QStash distant
 n'a été modifié. Aucun e-mail réel n'a été envoyé.
 
@@ -38,13 +38,16 @@ Rapport de passation complet : [../rapport-final-migration-parrainio.md](../rapp
 
 | Élément | Résultat | Statut |
 | --- | --- | --- |
-| Build statique | 444 pages HTML, 2 133 fichiers, 71,42 MiB | Testé localement |
+| Build statique | 444 pages HTML ; 2 575 fichiers / 89,7 Mo (Next 16.3.3) ; 2 133 fichiers / 71,4 Mo (16.5.3) | Testé localement |
 | SEO statique | 338 pages indexables = 338 URLs sitemap, 0 doublon indexable, 0 lien cassé | Testé localement |
-| Tests unitaires | 12/12 | Testé localement |
-| Tests E2E | 19/19 | Testé localement |
+| Tests unitaires | 15/15 | Testé localement (16.3.3 et 16.5.3) |
+| Tests E2E | 19/19 | Testé localement (16.3.3 et 16.5.3) |
+| Tests d'intégration | 10/10 (proxy local Pages→Worker, rebuilds) | Testé localement (16.3.3 et 16.5.3) |
+| Tests alertes / QStash | 10/10 (mocks, aucune écriture distante) | Testé localement |
 | Audit statique | 0 échec critique | Testé localement |
-| Worker bundle | 292,57 KiB brut, 59,07 KiB gzip (`--dry-run`) | Testé localement |
-| CPU Worker | Médianes locales 10–41 ms sur VM chargée | **Non démontré sur Cloudflare** |
+| Worker bundle | 597,48 KiB brut, 88,55 KiB gzip (`--dry-run`) | Testé localement |
+| Préflight déploiement | OK avec valeurs factices ; placeholders refusés | Testé localement |
+| CPU Worker | Médianes locales 0,16–52,67 ms (lots) sur VM chargée | **Non démontré sur Cloudflare** |
 | Upstash distant | `PING` = PONG, `DBSIZE` = 0, aucune écriture | Contrôle lecture seule |
 | Emails | Mock SMTP local uniquement | Testé localement ; OVH réel non testé |
 | Déploiement | Aucun | Interdit pendant cette mission |
@@ -57,6 +60,9 @@ node --experimental-strip-types --no-warnings \
 node poc/architecture-a/scripts/build-static.mjs
 node poc/architecture-a/scripts/audit-static.mjs
 node poc/architecture-a/scripts/test-e2e.mjs
+node poc/architecture-a/scripts/test-integration.mjs
+node poc/architecture-a/scripts/test-alerts.mjs
+node poc/architecture-a/scripts/preflight-deploy.mjs --worker-env poc/architecture-a/.dev.vars --build-env /tmp/pages-build.env --allow-local
 npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp/parrainio-dry-run
 ```
 

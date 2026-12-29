@@ -1,6 +1,10 @@
 # Valeurs de TEST uniquement (mocks locaux, aucun secret réel).
+# Upstash : noms historiques prioritaires (ALERTS_KV_REST_API_*) ; les noms
+# UPSTASH_REDIS_REST_* sont acceptés en repli (mêmes valeurs, jamais de vrai secret ici).
 ALERTS_KV_REST_API_URL=http://127.0.0.1:4011
 ALERTS_KV_REST_API_TOKEN=poc-test-kv-token
+# UPSTASH_REDIS_REST_URL=http://127.0.0.1:4011
+# UPSTASH_REDIS_REST_TOKEN=poc-test-kv-token
 PARRAINIO_ADMIN_PASSWORD=PocAdmin2026!
 PARRAINIO_ADMIN_SESSION_SECRET=poc-local-admin-session-secret-0123456789abcdef
 ALERTS_SIGNING_SECRET=poc-local-signing-secret-0123456789abcdef
@@ -14,3 +18,5 @@ SMTP_PASSWORD=poc-test-password
 API_PUBLIC_URL=http://127.0.0.1:8789
 ADMIN_ORIGIN=http://127.0.0.1:8790
 PAGES_DEPLOY_HOOK_URL=http://127.0.0.1:8791/hook
+# Numéro de contrat factice pour tester la demande Direct Assurance (jamais un vrai numéro).
+DIRECT_ASSURANCE_CONTRACT_NUMBER=CONTRAT-TEST-0000

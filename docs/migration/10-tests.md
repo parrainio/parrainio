@@ -1,25 +1,46 @@
 # 10 — Tests et non-régression
 
-Statut : **tests locaux exécutés et réussis** le 28/12/2026.
-Aucun test réel Cloudflare, QStash, Upstash distant ou OVH.
+Statut : **tests locaux exécutés et réussis** (phase 2 : 28/12/2026 ; phase 3 : 29/12/2026).
+Aucun test réel Cloudflare, QStash, Upstash distant ou OVH. Détail complet dans
+`docs/rapport-final-migration-parrainio.md`.
 
 ## Résultats finaux
 
-| Suite | Commande | Résultat |
-| --- | --- | --- |
-| Typecheck Worker | `./node_modules/.bin/tsc -p poc/architecture-a/tsconfig.json --noEmit` | OK |
-| Unitaires | `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs` | **12/12** |
-| End-to-end | `node poc/architecture-a/scripts/test-e2e.mjs` | **19/19** |
-| Audit statique | `node poc/architecture-a/scripts/audit-static.mjs` | 0 échec critique |
-| Build + audit avec Next 16.3.3 (lockfile, isolé) | `POC_NODE_MODULES_DIR=/tmp/parrainio-next1633/node_modules node poc/architecture-a/scripts/build-static.mjs` puis audit | OK (444 pages, 2 575 fichiers, 0 échec) |
-| Test de fumée navigateur | Playwright, Chromium 158.0.8127.88, `static-server.mjs` local | OK (hydratation, filtres, URL, navigation, favoris, parcours) |
-| Bundle | `wrangler deploy --dry-run` | OK, 292,57 KiB brut / 59,07 KiB gzip |
+| Suite | Commande | Next 16.3.3 (lockfile, isolé) | Next 16.5.3 (hors lock) |
+| --- | --- | --- | --- |
+| Typecheck Worker | `./node_modules/.bin/tsc -p poc/architecture-a/tsconfig.json --noEmit` | OK | OK |
+| Unitaires (15) | `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs` | **15/15** | **15/15** |
+| End-to-end (19) | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/test-e2e.mjs` | **19/19**, 0 FAIL | **19/19**, 0 FAIL |
+| Intégration (10) | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/test-integration.mjs` | **10/10** | **10/10** |
+| Alertes (10) | `node poc/architecture-a/scripts/test-alerts.mjs` | **10/10** | **10/10** (mêmes tests, sans build Next) |
+| Audit statique | `node poc/architecture-a/scripts/audit-static.mjs` | 0 échec critique, 0 problème | 0 échec critique, 0 problème |
+| Build statique | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/build-static.mjs` | 444 pages, 2 575 fichiers, 89,7 Mo (39,5 s autonome) | 444 pages, 2 133 fichiers, 71,4 Mo (50,2 s autonome) |
+| Bundle | `wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc` | 597,48 KiB brut / 88,55 KiB gzip | — |
+| Navigateur (phase 2) | Playwright Chromium 158, `static-server.mjs` seul | OK (hydratation, filtres, favoris) | — |
 
-Sorties : `os.tmpdir()/parrainio-poc-tests-<uid>/` (`poc-e2e.json`, `poc-cpu.json`,
-`audit-static.json`). Ce répertoire évite l'ancien conflit de permissions
-`/tmp/poc-e2e.json` entre sessions.
+Le contrôle 16.3.3 utilise un dossier isolé créé depuis `package.json` et
+`package-lock.json` (sans modifier le dépôt) :
 
-## Tests unitaires (12)
+```bash
+rm -rf /tmp/parrainio-next1633 && mkdir -p /tmp/parrainio-next1633
+cp package.json package-lock.json /tmp/parrainio-next1633/
+(cd /tmp/parrainio-next1633 && npm ci --no-audit --no-fund)
+POC_NODE_MODULES_DIR=/tmp/parrainio-next1633/node_modules node poc/architecture-a/scripts/build-static.mjs
+POC_NODE_MODULES_DIR=/tmp/parrainio-next1633/node_modules node poc/architecture-a/scripts/test-e2e.mjs
+POC_NODE_MODULES_DIR=/tmp/parrainio-next1633/node_modules node poc/architecture-a/scripts/test-integration.mjs
+```
+
+Sorties : `os.tmpdir()/parrainio-poc-tests-<uid>/` (`poc-e2e.json`, `poc-integration.json`,
+`poc-alerts.json`, `audit-static.json`, `poc-cpu.json`).
+
+Les scripts E2E et intégration **reconstruisent `site/` au démarrage** avec la version Next
+demandée (`POC_NODE_MODULES_DIR`), puis rebuildent lors du cycle admin → public : les
+contrôles statiques portent donc toujours sur le bon build. Derniers runs :
+16.3.3 = build initial 73,1 s + rebuilds 82,8 s et 79,5 s (E2E 19/19) et 80,8 + 83,5 +
+82,1 s (intégration 10/10) ; 16.5.3 = 84,1 + 84,4 + 76,2 s (E2E 19/19, 2 133 fichiers
+scannés) et 97,9 + 83,0 + 75,7 s (intégration 10/10).
+
+## Tests unitaires (15)
 
 - Jetons : `hashEmail`, jeton d'alerte valide/falsifié/mauvais secret/champs invalides,
   jeton admin expiration, `safeEqual`.
@@ -30,113 +51,122 @@ Sorties : `os.tmpdir()/parrainio-poc-tests-<uid>/` (`poc-e2e.json`, `poc-cpu.jso
 - EHLO : `AUTH LOGIN PLAIN`, `AUTH=PLAIN LOGIN`, absence d'AUTH.
 - Redis via mock : détection `UPSTASH_*`/`ALERTS_*`, GET/SET, pipeline, erreur HTTP,
   verrou NX EX et libération compare-and-delete, rate limit INCR+EXPIRE et remise à zéro.
+- Phase 3 : comparaison de `offersLogic.ts` avec `lib/reversalPolicy` et
+  `lib/effectiveReversal` (202 libellés, ≥ 100 résolutions), corrections, complétude des
+  267 offres, inférence automatique, `canRequestReverse`, campagne +30 %.
 
 ## Tests E2E (19)
 
-1. Structure Pages : index, offres, 404, admin, favoris, 3 redirections 301, en-têtes.
+1. Structure Pages : index, offres, 404, admin, 3 redirections 301, en-têtes de sécurité.
 2. 267 fiches, 12 catégories, 32 articles blog, 101 pages reverse.
 3. SEO : canonical, title, H1, JSON-LD, sitemap 338 URLs, robots.
-4. 444 pages HTML, métadonnées 442/442, 2 592 images avec alt, 623 liens, 0 cassé.
-5. Aucun secret de test dans les 2 133 fichiers publiés (16.5.3).
+4. 444 pages HTML, métadonnées 442/442, images avec alt, liens internes, 0 cassé.
+5. Aucun secret de test dans les fichiers publiés (2 575 en 16.3.3 ; 2 133 en 16.5.3).
 6. Admin : login, Bearer, cookie `HttpOnly`/`SameSite=Lax`/`Secure` derrière HTTPS,
-   CSRF 403→200, origine refusée 403, CORS exact, rate limit 429, logout.
-7. Offres : 267 admin/public/alias, override BoursoBank 24 €, méthode incorrecte 405.
+   CSRF 403→200, origine refusée 403, CORS exact, rate limit 429, logout (et logout
+   cookie sans CSRF → 403).
+7. Offres : 267 admin/public/alias, complétude/stats/pagination, champs favoris, Kraken
+   boosté 30 %, 405/415/413/400, en-têtes de sécurité.
 8. Modes : auto → fixed → range (libellé + suffixe) → commission 20 % → none → fixed 24 €,
    entrées invalides 400.
 9. Avis : consentement, honeypot, rate limit, UUID, modération, suppression, 404 au rejeu.
+   JSON chunked sans `Content-Length` > 64 Ko → 413.
 10. Alertes : consentement obligatoire, GET confirm sans mutation, POST confirme,
     e-mail mock, `already-subscribed`.
 11. Désabonnement : GET = formulaire sans mutation, POST = mutation, jeton falsifié refusé,
     réabonnement confirmé.
-12. 18 lots : 267 offres disjointes (14–15/lot), 267 signatures, 588 commandes KV, 0 e-mail.
+12. 18 lots : 267 offres disjointes (14–15/lot), 267 signatures, 1 140 commandes KV, 0 e-mail.
 13. Changement d'offre : concurrence 200/409, 1 seul e-mail, rejeu `noChange=15`.
 14. QStash : clé courante et suivante 200, `alg none`/falsifié/rejoué ailleurs 401,
     hors créneau 400.
 15. Routes de parité : `/api/alerts/check` (401 sans auth, 400 sans batch, dryRun lot/slug,
     GET 405) et `/api/cron/publish-scheduled` (401, inspect, rebuild via hook mock).
-16. E-mails : demande de lien, demande de reverse, validations, `Reply-To`, mock uniquement.
-17. Admin → public : sauvegarde 26,50 €, hook mock, rebuild 55,0 s, page à jour ;
-    restauration 24 €, rebuild 45,6 s, page à jour ; API cohérente (rebuilds précédents : 37,9–67,5 s).
-18. Campagne boostée : réordonnancement, featured synchronisé, doublons et libellé > 30 %
-    refusés, restauration.
-19. Export 267 offres, 401 sans auth, console statique : cookie + CSRF, campagne, export,
-    modération, aucun secret.
+16. E-mails : demande de lien et demande de reverse, validations, `Reply-To`, mock uniquement.
+17. Admin → public : sauvegarde, hook mock, rebuild complet, page statique à jour
+    (26,50 €), restauration 24 € ; dernier run : 73,1 + 82,8 + 79,5 s en 16.3.3,
+    84,1 + 84,4 + 76,2 s en 16.5.3 (VM chargée).
+18. Campagne boostée : sélection 5 offres réordonnée, featured synchronisé, doublons et
+    libellé > 30 % refusés, restauration.
+19. Export 267 offres, 401 sans auth, console statique : cookie + CSRF, campagne
+    (présence des contrôles ajout/retrait/réordonnancement, non cliqués par navigateur),
+    tri des offres, bouton « Repasser en attente », export, modération, aucun secret.
 
-## Mesure CPU locale (28/12/2026 21:04 UTC)
+## Tests d'intégration (10, phase 3)
 
-Environnement : `wrangler dev` (workerd), profileur V8 100 µs, VM partagée
-(load average ~1,45 au moment de la mesure). Les chiffres sont **locaux** et gonflés
-par la charge de la VM ; ils ne prouvent pas la compatibilité Cloudflare.
+`test-integration.mjs` lance le Worker, les mocks KV/SMTP/hook, le site statique avec
+`--api-origin` et exécute via HTTP (même origine Pages → Worker) :
+
+1. Proxy same-origin `/api/*` et chargement des chunks frontend.
+2. Alerte : abonnement → confirmation (formulaire `urlencoded`) → désabonnement.
+3. Double soumission et requêtes concurrentes (alertes, verrou 409).
+4. Avis + modération avec cookie/CSRF : approbation → en attente → approbation → suppression.
+5. Parrainage `direct-assurance` avec `DIRECT_ASSURANCE_CONTRACT_NUMBER=CONTRAT-TEST-0000`.
+6. Reverse : éligibilité, validation, e-mail mock.
+7. SMTP : AUTH LOGIN, AUTH PLAIN (`plain-only`), pannes classifiées.
+8. Admin : CSRF, logout, Bearer, hook 500, hook lent coupé (~8,1 s), double clic publish
+   200/409.
+9. Cycle save → hook → rebuild → page proxy 27,90 € → restauration 24 €.
+10. Panne KV 503 puis reprise ; Worker arrêté → 502 `api-unavailable`.
+
+## Tests alertes / QStash (10, phase 3)
+
+1. 18 lots, 267 offres disjointes, bornes et lots incomplets.
+2. Signatures QStash : corps, clés courante/suivante, falsification, rejeu, `exp`/`nbf`,
+   `alg=none`.
+3. Verrou de lot : 200 puis 409, rejeu sans doublon.
+4. Ciblage `kraken` concurrent : un seul e-mail, rejeu 0 doublon.
+5. Échec SMTP total : signature précédente restaurée, `dryRun`, reprise.
+6. Échec partiel `reject-domain:@blocked.test` : `pendingNotify` 1 hash, reprise ciblée
+   sans doublon, `attempts=2`.
+7. Panne KV : 503 puis reprise.
+8. Formats des clés, TTL, rate limit 5×400 puis 429.
+9. Formulaires confirm : multipart valide → 200 « Lien invalide » ; multipart 20 Ko → 413 ;
+   urlencoded chunked 17 Ko sans `Content-Length` → 413 (`readBytesLimited`).
+10. Aucun e-mail réel, aucun accès distant.
+
+## Mesure CPU locale (29/12/2026 09:04 UTC)
+
+Environnement : `wrangler dev` (workerd), profileur V8 100 µs, VM partagée. Les chiffres
+sont **locaux** et ne prouvent pas la compatibilité Cloudflare (10 ms CPU).
 
 | Route | CPU min / médiane / max (ms) |
 | --- | --- |
-| `POST /api/admin/login` | 14,41 / 26,06 / 54,91 |
-| `GET /api/admin/offers` (267) | 8,13 / 12,37 / 18,82 |
-| `GET /api/offers` (267, public) | 5,97 / 14,95 / 26,06 |
-| `GET /api/admin/offers/boursobank` | 12,14 / 25,65 / 32,58 |
-| `GET /api/admin/reviews` (11) | 0,00 / 15,58 / 21,72 |
-| `GET /api/admin/campaign` | 0,00 / 19,27 / 25,57 |
-| `GET /api/admin/export` (267) | 5,65 / 32,00 / 43,87 |
-| `GET /api/cron/publish-scheduled?inspect=1` | 0,00 / 14,54 / 90,32 |
-| `PUT /api/admin/offers/:slug` | 19,57 / 22,37 / 33,58 |
-| `POST /api/reviews` | 11,66 / 16,09 / 28,46 |
-| `GET /api/cron/alerts?dryRun=1` | 21,63 / 22,17 / 36,49 |
-| `POST /api/alerts/check` dryRun | 11,82 / 21,09 / 27,10 |
-| `GET /api/cron/alerts` référence (18 lots) | 6,08 / 21,52 / 60,20 |
-| `POST /api/alerts/subscribe` | 26,00 / 26,03 / 33,01 |
-| `POST /api/alerts/confirm` | 4,81 / 10,69 / 15,60 |
-| `GET /api/cron/alerts` changement + e-mail (×3) | 15,36 / 40,70 / 58,72 |
-| `GET /api/cron/alerts` rejeu | 14,33 / 15,84 / 27,60 |
-| `POST /api/referral-request` | 12,23 / 17,21 / 29,28 |
-| `POST /api/reverse-request` | 10,81 / 12,86 / 36,82 |
+| `POST /api/admin/login` | 7,16 / 13,07 / 14,18 |
+| `GET /api/admin/offers` (267) | 15,44 / 20,75 / 26,21 |
+| `GET /api/offers` (267, public) | 13,70 / 15,92 / 19,63 |
+| `GET /api/admin/offers/boursobank` | 7,28 / 7,88 / 20,83 |
+| `GET /api/admin/reviews` | 0,00 / 5,92 / 8,65 |
+| `GET /api/admin/campaign` | 0,17 / 9,33 / 15,34 |
+| `GET /api/admin/export` (267) | 9,49 / 16,36 / 51,42 |
+| `GET /api/cron/publish-scheduled?inspect=1` | 0,00 / 0,16 / 5,41 |
+| `PUT /api/admin/offers/:slug` | 13,14 / 16,46 / 49,43 |
+| `POST /api/reviews` | 6,45 / 8,31 / 12,46 |
+| `GET /api/cron/alerts` lot dryRun | 8,90 / 18,34 / 18,95 |
+| `POST /api/alerts/check` dryRun | 6,70 / 15,01 / 17,96 |
+| `GET /api/cron/alerts` référence (18 lots) | 29,79 / 52,67 / 83,42 |
+| `POST /api/alerts/subscribe` | 8,49 / 10,29 / 21,00 |
+| `POST /api/alerts/confirm` | 0,00 / 5,70 / 6,14 |
+| `GET /api/cron/alerts` changement + e-mail (×3) | 34,42 / 41,46 / 52,12 |
+| `GET /api/cron/alerts` rejeu no-change (×3) | 27,24 / 32,68 / 63,82 |
+| `POST /api/referral-request` | 5,62 / 9,68 / 10,68 |
+| `POST /api/reverse-request` | 9,47 / 9,88 / 12,64 |
 
-La mesure antérieure du rapport de phase 4 donnait des médianes de 5–9 ms mais déjà
-des queues > 10 ms (référence max 18,54 ms, notify max 26,81 ms). Conclusion commune :
-**le respect des 10 ms CPU sur Workers Free n'est pas démontré**.
+Référence 18 lots : 1 140 commandes KV (271 clés après référence), 19–20 allers-retours
+par lot. Livraison statique locale (aucun CPU Worker) : `/` 3,75 ms, `/offres` 3,41 ms,
+`/offres/boursobank` 1,68 ms, `/sitemap.xml` 0,76 ms, `/admin/` 0,90 ms (wall médian).
 
-Livraison statique locale (aucun CPU Worker) : `/` 5,5 ms, `/offres` 4,7 ms,
-`/offres/boursobank` 1,3 ms, `/sitemap.xml` 1,3 ms, `/admin/` 1,1 ms (wall médian).
+## Inventaire et builds
 
-## Contrôle du lockfile Next 16.3.3 et inventaire
-
-Pour reproduire le contrôle isolé sans toucher au dépôt :
-
-```bash
-rm -rf /tmp/parrainio-next1633 && mkdir -p /tmp/parrainio-next1633
-cp package.json package-lock.json /tmp/parrainio-next1633/
-(cd /tmp/parrainio-next1633 && npm ci --no-audit --no-fund)
-POC_NODE_MODULES_DIR=/tmp/parrainio-next1633/node_modules node poc/architecture-a/scripts/build-static.mjs
-node poc/architecture-a/scripts/audit-static.mjs
-```
-
-- `npm ci` exécuté dans `/tmp/parrainio-next1633` avec `package.json` et
-  `package-lock.json` copiés : 407 paquets, Next 16.3.3, React/React DOM 19.2.8,
-  TypeScript 5.9.3. Avertissement d'installation `unrs-resolver@1.12.2` (script postinstall
-  non couvert par `allowScripts`), sans effet sur le build. Le dépôt n'a pas été modifié.
-- Build 16.3.3 : exit 0, 444 pages, 2 575 fichiers, 89,67 MiB ; log sans avertissement
-  ni erreur ; audit 0 échec. Les listes des 444 pages HTML et des 338 URLs du sitemap
-  sont identiques à celles du build 16.5.3.
 - Inventaire exact (16.3.3 et 16.5.3) : 267/267 offres attendues, 0 inattendue,
-  101/101 pages reverse avec formulaire et `noindex`, 12 catégories attendues (slugs
-  dérivés de `lib/categoryHubs.ts`), 32 articles blog, 6 comparatifs attendus (dossiers
-  de `app/comparatif/`), 25 pages racine, 1 admin, 18/18 pages obligatoires, 338 URLs
-  du sitemap = 338 pages indexables. Compteurs par groupe comparés exactement
-  (`expectedGroups`) ; 0 écart.
-- Test de fumée navigateur (Playwright, Chromium 158.0.8127.88, `static-server.mjs`
-  local, sans Worker ni API réelle) : `/offres` hydraté, 24 cartes initiales puis 48
-  après « Afficher plus » ; recherche `BoursoBank` → URL `?q=BoursoBank`, 1 carte ;
-  réinitialisation → `/offres`, 24 cartes ; catégorie Cashback → `?category=cashback`,
-  9 cartes ; rechargement direct de l'URL filtrée → 9 cartes et filtre restauré ;
-  navigation client vers `/offres/boursobank` (marqueur de page conservé) puis retour
-  → `/offres` ; ajout d'un favori → `localStorage["parrainio:favorites"]` =
-  `["boursobank"]`, offert affiché sur `/mes-favoris` et `/favoris` ; `/parcours-a`
-  et `/parcours-b` avec leurs H1 et liens d'offres ; 0 erreur de page (pageerror).
-  Seul 404 réseau : `GET /api/public-offers`, normal sans proxy API local. Le 301
-  `/comment-ca-marche` → `/pourquoi-parrainio` et le 404 d'une URL inconnue sont conformes.
-- Versions : Node v24.22.1, npm 11.19.1, Linux 7.0.0-38-generic ; dépôt Next 16.5.3,
-  React/React DOM 19.3.1, TypeScript 5.9.3, wrangler 4.177.0.
-- `revalidate` : aucun des 10 fichiers concernés n'a été modifié. Next 16.3.3 et 16.5.3
-  n'ont signalé aucune incompatibilité à l'export.
+  101/101 pages reverse avec formulaire et `noindex`, 12 catégories, 32 articles blog,
+  6 comparatifs, 25 pages racine, 1 admin, 18/18 pages obligatoires, 338 URLs du sitemap
+  = 338 pages indexables. Compteurs par groupe comparés exactement (`expectedGroups`) ;
+  0 écart. Listes HTML et sitemap identiques entre les deux versions.
+- 16.3.3 : 2 575 fichiers / 89,7 Mo (442 fichiers `.txt` RSC en plus que 16.5.3) ;
+  16.5.3 : 2 133 fichiers / 71,4 Mo. Plus gros fichier 1 953 KiB.
+- Le test de fumée navigateur de phase 2 (site statique seul, sans Worker) a observé un
+  404 sur `/api/public-offers`, attendu sans proxy. Le proxy local est couvert par les
+  10 tests d'intégration HTTP ; il n'a pas été rejoué dans un navigateur en phase 3.
 
 ## Tests non exécutés
 
@@ -144,8 +174,4 @@ node poc/architecture-a/scripts/audit-static.mjs
 - QStash réel : création de schedule, signature avec les vraies clés, retries, DLQ.
 - Upstash distant en écriture (interdit) et restauration après panne réseau réelle.
 - SMTP OVH réel, TLS 465, SPF/DKIM/DMARC, boîte de réception réelle.
-- Responsive mobile/ordinateur, tactile, autres navigateurs et formulaires avec Worker
-  réel derrière le proxy Pages. Le test de fumée navigateur est limité à Chromium sur
-  ordinateur et au site statique seul (sans API).
-- Les 19 tests E2E complets n'ont pas été rejoués avec Next 16.3.3 : seuls le build,
-  l'audit et l'inventaire ont été exécutés avec la version du lockfile.
+- Navigateur avec proxy API, responsive mobile, autres navigateurs, test de charge.

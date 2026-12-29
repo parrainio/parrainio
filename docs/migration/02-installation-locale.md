@@ -14,10 +14,11 @@ npm ci
 
 > Écart de version connu : `package-lock.json` verrouille Next.js 16.3.3, alors que les
 > `node_modules` de cet environnement contiennent Next.js 16.5.3 installé hors lock.
-> Le build statique et l'audit ont été validés avec les deux versions : 16.3.3 dans un
-> dossier isolé (`npm ci` depuis le lockfile, sans modifier le dépôt) et 16.5.3 dans le
-> dépôt. Les 19 tests E2E ont été exécutés avec 16.5.3. Sur Pages, `npm ci` installera
-> 16.3.3 : relancer build, audit et E2E après l'installation (voir le rapport final).
+> Le build, l'audit, les 15 tests unitaires, les 19 tests E2E et les 10 tests
+> d'intégration ont été validés avec les deux versions : 16.3.3 dans un dossier isolé
+> (`npm ci` depuis le lockfile, sans modifier le dépôt) et 16.5.3 dans le dépôt. Sur
+> Pages, `npm ci` installera 16.3.3 : relancer build, audit et tests après l'installation
+> (voir le rapport final).
 
 ## Variables locales de test
 
@@ -49,7 +50,7 @@ Tout écoute sur `127.0.0.1`. Aucun service n'est exposé à l'extérieur.
 ## Commandes
 
 ```bash
-# Tests unitaires (12 tests)
+# Tests unitaires (15 tests)
 node --experimental-strip-types --no-warnings \
   --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs
 
@@ -65,14 +66,23 @@ node poc/architecture-a/scripts/measure-cpu.mjs
 # Suite E2E complète (19 contrôles, 2 rebuilds, ~2–3 min)
 node poc/architecture-a/scripts/test-e2e.mjs
 
+# Intégration frontend + Worker via proxy local (10 contrôles, 2 rebuilds, ~2–3 min)
+node poc/architecture-a/scripts/test-integration.mjs
+
+# Alertes / QStash / pannes (9 contrôles, mocks uniquement, ~30 s)
+node poc/architecture-a/scripts/test-alerts.mjs
+
+# Serveur statique relié à l'API Worker locale (proxy /api/*)
+node poc/architecture-a/scripts/static-server.mjs --port 8790 --api-origin http://127.0.0.1:8789
+
 # Contrôle du bundle sans déployer
 npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp/parrainio-dry-run
 ```
 
 ## Fichiers et répertoires temporaires
 
-- Résultats : `os.tmpdir()/parrainio-poc-tests-<uid>/` (`poc-e2e.json`, `poc-cpu.json`,
-  `audit-static.json`). Cela évite le conflit `/tmp/poc-e2e.json` d'une autre session.
+- Résultats : `os.tmpdir()/parrainio-poc-tests-<uid>/` (`poc-e2e.json`, `poc-integration.json`,
+  `poc-alerts.json`, `poc-cpu.json`, `audit-static.json`). Cela évite le conflit `/tmp/poc-e2e.json` d'une autre session.
 - `poc/architecture-a/.static-src/` : copie de build jetable (ignorée par Git).
 - `poc/architecture-a/site/` : sortie statique (ignorée par Git).
 - `poc/architecture-a/.wrangler/` : état local wrangler (ignoré par Git).

@@ -12,6 +12,17 @@
   "observability": {
     "enabled": true
   },
+  // Variables NON secrètes (les secrets se posent via `wrangler secret put` ou
+  // le dashboard, jamais dans ce fichier) :
+  //   ALERTS_KV_REST_API_URL / ALERTS_KV_REST_API_TOKEN (ou UPSTASH_REDIS_REST_*)
+  //   PARRAINIO_ADMIN_PASSWORD, PARRAINIO_ADMIN_SESSION_SECRET
+  //   ALERTS_SIGNING_SECRET (conserver la valeur de production pour les liens existants)
+  //   CRON_SECRET, QSTASH_CURRENT_SIGNING_KEY, QSTASH_NEXT_SIGNING_KEY
+  //   SMTP_HOST=ssl0.ovh.net, SMTP_PORT=465, SMTP_USER, SMTP_PASSWORD
+  //   API_PUBLIC_URL, ADMIN_ORIGIN, PAGES_DEPLOY_HOOK_URL
+  //   DIRECT_ASSURANCE_CONTRACT_NUMBER (optionnel)
+  // Contrôle local des noms/formats sans afficher les valeurs :
+  //   node poc/architecture-a/scripts/preflight-deploy.mjs --worker-env <fichier> --build-env <fichier>
   "vars": {
     "PARRAINIO_CONTACT_EMAIL": "parrainage@parrainio.fr",
     "SITE_URL": "https://www.parrainio.fr"
