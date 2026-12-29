@@ -30,11 +30,28 @@ function fromBase64Url(value: string): Uint8Array | null {
   }
 }
 
+/**
+ * Cache des clés HMAC importées (par secret). `importKey` coûte plusieurs ms
+ * de CPU dans workerd ; le secret est déjà en mémoire d'isolate, et la clé
+ * reste non extractible. Cache borné pour ne pas croître avec des secrets de test.
+ */
+const HMAC_KEY_CACHE = new Map<string, Promise<CryptoKey>>();
+const HMAC_KEY_CACHE_MAX = 16;
+
 async function hmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+  const cached = HMAC_KEY_CACHE.get(secret);
+  if (cached) return cached;
+  const pending = crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
     "verify",
   ]);
+  if (HMAC_KEY_CACHE.size >= HMAC_KEY_CACHE_MAX) {
+    const oldest = HMAC_KEY_CACHE.keys().next().value;
+    if (oldest !== undefined) HMAC_KEY_CACHE.delete(oldest);
+  }
+  HMAC_KEY_CACHE.set(secret, pending);
+  pending.catch(() => { HMAC_KEY_CACHE.delete(secret); });
+  return pending;
 }
 
 async function hmac(secret: string, data: string): Promise<Uint8Array> {
@@ -94,18 +111,29 @@ export async function verifyAlertToken(secret: string, token: string): Promise<A
   return { e: payload.e, s: payload.s };
 }
 
-export type AdminTokenPayload = { exp: number };
+export type AdminTokenPayload = { exp: number; ep?: number };
 
-/** Jeton admin valable 8 h (comme le cookie historique). */
-export async function signAdminToken(secret: string, ttlSeconds = 8 * 3600): Promise<{ token: string; expiresAt: number }> {
+/** Jeton admin valable 8 h (comme le cookie historique), avec époque de session. */
+export async function signAdminToken(
+  secret: string,
+  ttlSeconds = 8 * 3600,
+  epoch = 0,
+): Promise<{ token: string; expiresAt: number }> {
   const expiresAt = Date.now() + ttlSeconds * 1000;
-  const token = await signPayload(secret, { exp: expiresAt });
+  const token = await signPayload(secret, { exp: expiresAt, ep: epoch });
   return { token, expiresAt };
 }
 
-export async function verifyAdminToken(secret: string, token: string): Promise<boolean> {
+/** Retourne la charge utile valide (signature + expiration) ou null. */
+export async function verifyAdminTokenPayload(secret: string, token: string): Promise<AdminTokenPayload | null> {
   const payload = await verifyPayload<AdminTokenPayload>(secret, token);
-  return Boolean(payload && typeof payload.exp === "number" && payload.exp > Date.now());
+  if (!payload || typeof payload.exp !== "number" || payload.exp <= Date.now()) return null;
+  if (payload.ep !== undefined && (typeof payload.ep !== "number" || !Number.isFinite(payload.ep) || payload.ep < 0)) return null;
+  return payload;
+}
+
+export async function verifyAdminToken(secret: string, token: string): Promise<boolean> {
+  return (await verifyAdminTokenPayload(secret, token)) !== null;
 }
 
 /** Vérifie une signature QStash (JWT HS256) : en-tête `Upstash-Signature`. */
@@ -134,7 +162,7 @@ export async function verifyQStashSignature(
     const claims = JSON.parse(decoder.decode(decoded)) as { iss?: string; sub?: string; exp?: number; nbf?: number; body?: string };
     const now = Math.floor(Date.now() / 1000);
     if (claims.iss !== "Upstash") return false;
-    if (typeof claims.exp !== "number" || claims.exp < now) return false;
+    if (typeof claims.exp !== "number" || claims.exp <= now) return false;
     if (typeof claims.nbf === "number" && claims.nbf > now + 5) return false;
     // La signature lie la requête à sa destination exacte (URL + query) et à son corps.
     if (claims.sub !== url) return false;

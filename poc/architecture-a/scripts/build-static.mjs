@@ -210,8 +210,12 @@ try {
   // en-têtes de sécurité de base + /admin/* (noindex, no-store, anti-framing).
   const headersPath = path.join(OUT, "_headers");
   let headers = fs.existsSync(headersPath) ? fs.readFileSync(headersPath, "utf8").trimEnd() : "";
+  // CSP adaptée au frontend réel : Next static export (scripts/styles inline),
+  // polices Google Fonts (CSS + fichiers WOFF2), images locales/data/https,
+  // API même origine via le proxy Pages (plus le Worker local en développement).
+  const CSP_STATIC = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
   if (!/^\/\*\s*$/m.test(headers)) {
-    headers += `${headers ? "\n\n" : ""}/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n`;
+    headers += `${headers ? "\n\n" : ""}/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: ${CSP_STATIC}\n`;
   }
   if (!/^\/admin\/\*/m.test(headers)) {
     headers += `${headers ? "\n\n" : ""}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n  X-Frame-Options: DENY\n`;

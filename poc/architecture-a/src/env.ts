@@ -25,4 +25,10 @@ export type Env = {
   PAGES_DEPLOY_HOOK_URL?: string;
   ADMIN_ORIGIN?: string;
   DIRECT_ASSURANCE_CONTRACT_NUMBER?: string;
+  // Conservation des données personnelles (jours) — voir src/retention.ts.
+  ALERT_PENDING_TTL_DAYS?: string;
+  ALERT_ACTIVE_TTL_DAYS?: string;
+  ALERT_UNSUBSCRIBED_TTL_DAYS?: string;
+  REVIEW_PENDING_RETENTION_DAYS?: string;
+  REVIEW_REJECTED_RETENTION_DAYS?: string;
 };

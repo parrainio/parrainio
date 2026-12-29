@@ -398,8 +398,18 @@ try {
     const logout = await proxyJson("/api/admin/logout", { method: "POST", headers: { cookie: logoutCookie, "x-parrainio-csrf": "1", origin: PAGES_BASE } });
     const cleared = logout.headers.getSetCookie?.()[0] ?? logout.headers.get("set-cookie") ?? "";
     assert(logout.status === 200 && /Max-Age=0/.test(cleared), "logout via proxy : cookie non effacé");
+    // Révocation immédiate de l'époque de session : l'ancien Bearer et l'ancien cookie sont refusés.
     const sessionAfter = await proxyJson("/api/admin/session", { headers: { authorization: `Bearer ${token}` } });
-    assert(sessionAfter.status === 200 && (await sessionAfter.json()).method === "bearer", "Bearer via proxy invalide");
+    assert(sessionAfter.status === 401, `ancien Bearer encore valide après logout → HTTP ${sessionAfter.status}`);
+    const cookieAfter = await proxyJson("/api/admin/session", { headers: { cookie: logoutCookie } });
+    assert(cookieAfter.status === 401, `ancien cookie encore valide après logout → HTTP ${cookieAfter.status}`);
+    await resetRateLimit("login");
+    const relog = await proxyLong("/api/admin/login", { method: "POST", headers: { ...jsonHeaders, origin: PAGES_BASE }, body: JSON.stringify({ password: ADMIN_PASSWORD }) });
+    assert(relog.status === 200, `reconnexion après logout → HTTP ${relog.status}`);
+    token = (await relog.json()).token;
+    cookie = cookieFrom(relog);
+    const freshSession = await proxyJson("/api/admin/session", { headers: { authorization: `Bearer ${token}` } });
+    assert(freshSession.status === 200 && (await freshSession.json()).method === "bearer", "Bearer frais via proxy invalide");
 
     // Erreur Deploy Hook 500 : la sauvegarde reste enregistrée, rebuildTriggered=false.
     hook.mode = "fail";
@@ -436,7 +446,7 @@ try {
     assert(slowMs >= 7500 && slowMs < 12000, `délai hook lent inattendu : ${slowMs} ms`);
     await sleep(1200);
     hook.delayMs = 0;
-    return `CSRF via proxy, logout 403→200, Bearer OK, hook 500 → rebuildTriggered=false + publish 502, double clic 200/409 (1 hook), hook 8,6 s coupé en ${slowMs} ms`;
+    return `CSRF via proxy, logout 403→200 et révocation Bearer/cookie, reconnexion OK, hook 500 → rebuildTriggered=false + publish 502, double clic 200/409 (1 hook), hook 8,6 s coupé en ${slowMs} ms`;
   });
 
   await check("admin → KV → Deploy Hook → rebuild → page statique actualisée via proxy → restauration", async () => {

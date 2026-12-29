@@ -1,22 +1,25 @@
 # 10 — Tests et non-régression
 
-Statut : **tests locaux exécutés et réussis** (phase 2 : 28/12/2026 ; phase 3 : 29/12/2026).
+Statut : **tests locaux exécutés et réussis** (phases 2, 3, 4 ; dernier run 29/12/2026).
 Aucun test réel Cloudflare, QStash, Upstash distant ou OVH. Détail complet dans
 `docs/rapport-final-migration-parrainio.md`.
 
-## Résultats finaux
+## Résultats finaux (phase 4)
 
 | Suite | Commande | Next 16.3.3 (lockfile, isolé) | Next 16.5.3 (hors lock) |
 | --- | --- | --- | --- |
-| Typecheck Worker | `./node_modules/.bin/tsc -p poc/architecture-a/tsconfig.json --noEmit` | OK | OK |
-| Unitaires (15) | `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs` | **15/15** | **15/15** |
+| Typecheck Worker | `npx tsc -p poc/architecture-a/tsconfig.json --noEmit` | OK | OK |
+| Unitaires (17) | `node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs` | **17/17** | **17/17** |
 | End-to-end (19) | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/test-e2e.mjs` | **19/19**, 0 FAIL | **19/19**, 0 FAIL |
 | Intégration (10) | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/test-integration.mjs` | **10/10** | **10/10** |
 | Alertes (10) | `node poc/architecture-a/scripts/test-alerts.mjs` | **10/10** | **10/10** (mêmes tests, sans build Next) |
+| Conservation PII (5) | `node poc/architecture-a/scripts/test-retention.mjs` | **5/5** | **5/5** (sans build Next) |
+| Console admin Chromium (11) | `node poc/architecture-a/scripts/test-admin-ui.mjs` | **11/11** | — (site final 16.3.3) |
+| Responsive Chromium (19) | `node poc/architecture-a/scripts/test-responsive.mjs` | **19/19** | — |
 | Audit statique | `node poc/architecture-a/scripts/audit-static.mjs` | 0 échec critique, 0 problème | 0 échec critique, 0 problème |
-| Build statique | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/build-static.mjs` | 444 pages, 2 575 fichiers, 89,7 Mo (39,5 s autonome) | 444 pages, 2 133 fichiers, 71,4 Mo (50,2 s autonome) |
-| Bundle | `wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc` | 597,48 KiB brut / 88,55 KiB gzip | — |
-| Navigateur (phase 2) | Playwright Chromium 158, `static-server.mjs` seul | OK (hydratation, filtres, favoris) | — |
+| Build statique | `POC_NODE_MODULES_DIR=… node poc/architecture-a/scripts/build-static.mjs` | 444 pages, 2 575 fichiers, 89,69 MiB (55,9 s) | 444 pages, 2 133 fichiers, 71,4 Mo (build E2E) |
+| Bundle | `npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc` | **605,16 KiB brut / 90,44 KiB gzip** | — |
+| Navigateur (phase 2) | Playwright Chromium, `static-server.mjs` seul | OK (hydratation, filtres, favoris) | — |
 
 Le contrôle 16.3.3 utilise un dossier isolé créé depuis `package.json` et
 `package-lock.json` (sans modifier le dépôt) :
@@ -40,7 +43,7 @@ contrôles statiques portent donc toujours sur le bon build. Derniers runs :
 82,1 s (intégration 10/10) ; 16.5.3 = 84,1 + 84,4 + 76,2 s (E2E 19/19, 2 133 fichiers
 scannés) et 97,9 + 83,0 + 75,7 s (intégration 10/10).
 
-## Tests unitaires (15)
+## Tests unitaires (17)
 
 - Jetons : `hashEmail`, jeton d'alerte valide/falsifié/mauvais secret/champs invalides,
   jeton admin expiration, `safeEqual`.
@@ -54,6 +57,10 @@ scannés) et 97,9 + 83,0 + 75,7 s (intégration 10/10).
 - Phase 3 : comparaison de `offersLogic.ts` avec `lib/reversalPolicy` et
   `lib/effectiveReversal` (202 libellés, ≥ 100 résolutions), corrections, complétude des
   267 offres, inférence automatique, `canRequestReverse`, campagne +30 %.
+- Phase 4 : jeton admin avec époque `ep` (signature, vérification, époque différente →
+  refus, jeton sans époque → refus) ; `retentionPolicy` (défauts 7/365/30/90/30, bornes,
+  valeurs invalides) ; `pruneReviewsByRetention` (pending/rejected expirés supprimés,
+  approved et récents conservés, date illisible conservée).
 
 ## Tests E2E (19)
 
@@ -165,8 +172,61 @@ par lot. Livraison statique locale (aucun CPU Worker) : `/` 3,75 ms, `/offres` 3
 - 16.3.3 : 2 575 fichiers / 89,7 Mo (442 fichiers `.txt` RSC en plus que 16.5.3) ;
   16.5.3 : 2 133 fichiers / 71,4 Mo. Plus gros fichier 1 953 KiB.
 - Le test de fumée navigateur de phase 2 (site statique seul, sans Worker) a observé un
-  404 sur `/api/public-offers`, attendu sans proxy. Le proxy local est couvert par les
-  10 tests d'intégration HTTP ; il n'a pas été rejoué dans un navigateur en phase 3.
+  404 sur `/api/public-offers`, attendu sans proxy. En phase 4, les navigateurs Chromium
+  tournent avec le proxy local Pages→Worker (console 11/11, responsive 19/19).
+
+## Phase 4 — nouveaux tests et prérequis
+
+- **Playwright hors dépôt** (aucune dépendance ajoutée à `package.json`/lockfile) :
+  `playwright@1.49.1` dans `/tmp/pw`, Chromium dans `/tmp/pw-browsers`, bibliothèques
+  système extraites dans `/tmp/pw-libs`, configuration polices `/tmp/pw-fonts.conf`.
+  Prérequis à réinstaller si `/tmp` est perdu :
+
+```bash
+npm install --prefix /tmp/pw playwright@1.49.1
+PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers npx --prefix /tmp/pw playwright install chromium
+# + bibliothèques système (libnss3, libatk, libgbm, etc.) et /tmp/pw-fonts.conf
+```
+
+  Lancement (obligatoire pour éviter le crash du renderer sur les `<select>` à 267
+  options dans cet environnement) :
+
+```bash
+FONTCONFIG_FILE=/tmp/pw-fonts.conf \
+POC_PLAYWRIGHT_MODULE=/tmp/pw/node_modules/playwright \
+PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers \
+LD_LIBRARY_PATH=/tmp/pw-libs/usr/lib/x86_64-linux-gnu:/tmp/pw-libs/lib/x86_64-linux-gnu \
+node poc/architecture-a/scripts/test-admin-ui.mjs
+# idem test-responsive.mjs
+```
+
+- `test-admin-ui.mjs` (11 checks) : connexion (erreur, chargement, cookie HttpOnly),
+  recherche/filtres/tri, édition d'offre + persistance + hook, publication succès/échec,
+  campagne ajout/retrait/réordonnancement/persistance, avis (pending → approved → pending
+  → rejected, suppression avec confirmation annulée/acceptée), export téléchargé 267
+  offres, panne KV 503 + reprise, logout avec révocation cookie/Bearer 401 + reconnexion,
+  0 erreur JS/console.
+- `test-responsive.mjs` (19 checks) : largeurs 375, 768, 1440 px ; accueil, offres, fiche
+  offre, reverse, blog, favoris, formulaires (alerte + reverse), console admin ; absence
+  de débordement horizontal, menus/boutons/filtres/formulaires/tableaux accessibles,
+  favori persisté, formulaire d'alerte et connexion admin fonctionnels, 0 erreur JS/console.
+  Note : le sélecteur du champ e-mail d'alerte est désormais limité au formulaire
+  `OfferChangeAlert_form` visible (un premier sélecteur global pouvait viser un champ
+  masqué et échouer par intermittence à 1440 px).
+- `test-retention.mjs` (5 checks) : TTL 7/365/30 jours, renouvellement 60 s → 365 j après
+  notification, purge avis 120 j/45 j, conservation approved 400 j et récents, aucune
+  seconde écriture, CSP des pages HTML Worker.
+- `test-unit.mjs` (17 checks) : ajout époque de session admin (signature/vérification,
+  changement d'époque invalide) et politique de rétention (défauts, bornes, valeurs
+  invalides, purge pure).
+- `test-e2e.mjs` : vérifie la CSP statique (`default-src 'self'`, `frame-ancestors 'none'`,
+  `object-src 'none'`, polices Google) ; logout révoque cookie et Bearer puis reconnexion.
+- `test-integration.mjs` : logout via proxy révoque Bearer/cookie (401) puis reconnexion.
+- Derniers runs : E2E 16.3.3 19/19 (site reconstruit 444 pages, 2 575 fichiers, 0 seuil
+  secret) et 16.5.3 19/19 (444 pages, 2 133 fichiers) ; intégration 16.3.3 10/10 et
+  16.5.3 10/10 ; alertes 10/10 ; unitaires 17/17 ; UI 11/11 ; responsive 19/19 ;
+  rétention 5/5 ; audit 0 problème.
+- Mesures CPU locales phase 4 : voir [20-cpu-cloudflare.md](20-cpu-cloudflare.md).
 
 ## Tests non exécutés
 
@@ -174,4 +234,6 @@ par lot. Livraison statique locale (aucun CPU Worker) : `/` 3,75 ms, `/offres` 3
 - QStash réel : création de schedule, signature avec les vraies clés, retries, DLQ.
 - Upstash distant en écriture (interdit) et restauration après panne réseau réelle.
 - SMTP OVH réel, TLS 465, SPF/DKIM/DMARC, boîte de réception réelle.
-- Navigateur avec proxy API, responsive mobile, autres navigateurs, test de charge.
+- Autres navigateurs que Chromium (Firefox, Safari, WebKit), lecteurs d'écran, test de
+  charge, test d'intrusion.
+- MFA (non implémentée) et Cloudflare Access (non configuré).

@@ -48,16 +48,27 @@ section B.3. Synthèse ci-dessous.
   sélectionnées), boutons monter/descendre/retirer, plafond 5 contrôlé côté client et
   serveur.
 
-## Limites restantes
+## Limites restantes (phase 4)
 
-- Pas d'upload de logo sans stockage persistant. Solution gratuite recommandée :
-  conserver les logos dans `public/logos/` et les ajouter par commit (267 logos actuels).
-  Une alternative serait R2 ou un autre stockage objet, mais elle ajoute un service et un
-  secret ; aucune ressource n'a été créée.
-- IndexNow non porté (le rebuild complet régénère le sitemap).
+- **Console testée dans Chromium** (`scripts/test-admin-ui.mjs`, 11/11) : connexion,
+  déconnexion, recherche, filtres, tri, modification d'offre + persistance + hook,
+  publication succès/échec, campagne (ajout/retrait/réordonnancement/sauvegarde/
+  persistance), avis (approuver, retour en attente, refuser, supprimer avec confirmation),
+  export, erreurs KV 503 et reprise, 0 erreur JS/console.
+- **Révocation immédiate** : le logout incrémente `admin:session:epoch` ; cookie et Bearer
+  émis avant sont refusés en 401. Révocation globale (toutes sessions), pas par appareil.
+- **CSP** : statique (Pages) et pages HTML Worker ; `script-src 'unsafe-inline'` reste requis
+  par Next static export et la console (risque résiduel documenté dans 17-securite.md).
+- **Pas de MFA** (risque résiduel) : Cloudflare Access gratuit ou TOTP à décider ; voir
+  17-securite.md § 3.
+- Pas d'upload de logo sans stockage persistant (l'ancien upload était de toute façon
+  désactivé sur Vercel) : logos dans `public/logos/` par commit ; R2 gratuit en option
+  future (voir 22-fonctionnalites-absentes.md).
+- IndexNow non porté (optionnel, voir 22-fonctionnalites-absentes.md).
 - Pas de CRUD blog ni de gestion des catégories, comme dans l'admin d'origine.
 - Pas de coalescence des rebuilds : chaque sauvegarde avec `rebuild: true` consomme un build.
-- Le logout efface le cookie mais ne révoque pas un jeton Bearer déjà copié (jeton
-  stateless valable 8 h). Pas de MFA, pas de journal d'audit.
+- Pas de journal d'audit.
+- Charge : `GET /api/admin/offers` renvoie les 267 offres (~16,7 ms CPU local médian) ;
+  risque Workers Free à mesurer sur Cloudflare (voir 20-cpu-cloudflare.md).
 - La grille des offres affiche les 120 premières correspondances ; la recherche et les
   filtres atteignent les autres.

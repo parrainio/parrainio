@@ -38,7 +38,8 @@
   .campaign-row { display:grid; grid-template-columns:2fr 1.1fr 1.1fr auto; gap:8px; margin-bottom:8px; align-items:center; }
   .campaign-actions { display:flex; gap:4px; }
   .campaign-actions button { padding:6px 8px; min-height:34px; }
-  @media (max-width:700px) { .campaign-row { grid-template-columns:1fr; } }
+  .table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  @media (max-width:700px) { .campaign-row { grid-template-columns:1fr; } .tabs button { flex:1 1 auto; } }
   label.check { display:flex; align-items:center; gap:8px; margin:8px 0; }
   label.check input { width:auto; }
 </style>
@@ -196,10 +197,8 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const apiStorageKey = "parrainio_admin_api_url";
-  const defaultApi = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
-    ? "http://127.0.0.1:8789"
-    : "";
-  $("apiBase").value = localStorage.getItem(apiStorageKey) ?? defaultApi;
+  // Même origine par défaut (Pages proxy « /api/* » vers le Worker), en local comme en production.
+  $("apiBase").value = localStorage.getItem(apiStorageKey) ?? "";
 
   let offers = [];
   let offerStats = null;
@@ -259,7 +258,11 @@
   });
 
   $("loginBtn").addEventListener("click", async () => {
+    const button = $("loginBtn");
+    if (button.disabled) return;
     hideStatus($("loginStatus"));
+    button.disabled = true;
+    button.textContent = "Connexion…";
     try {
       localStorage.setItem(apiStorageKey, apiBase());
       const response = await fetch(apiBase() + "/api/admin/login", {
@@ -274,6 +277,7 @@
       showConsole();
       await openConsole();
     } catch (error) { setStatus($("loginStatus"), String(error.message || error), true); }
+    finally { button.disabled = false; button.textContent = "Se connecter"; }
   });
   $("password").addEventListener("keydown", (event) => { if (event.key === "Enter") $("loginBtn").click(); });
 
@@ -509,7 +513,12 @@
         : "Aucun Deploy Hook configuré (PAGES_DEPLOY_HOOK_URL absent).", !data.rebuildTriggered && data.rebuildConfigured);
     } catch (error) {
       const raw = String(error.message || error);
-      setStatus($("publishStatus"), raw === "publication-already-in-progress" ? "Une publication est déjà en cours. Patientez quelques secondes." : raw, true);
+      const readable = raw === "publication-already-in-progress"
+        ? "Une publication est déjà en cours. Patientez quelques secondes."
+        : raw === "deploy-hook-failed"
+          ? "Le Deploy Hook a échoué."
+          : raw;
+      setStatus($("publishStatus"), readable, true);
     } finally { button.disabled = false; }
   });
 
@@ -658,8 +667,12 @@
           rebuild: true,
         },
       });
-      $("campaignStatus").textContent = data.rebuildTriggered ? "Campagne enregistrée. Rebuild Pages déclenché." : "Campagne enregistrée. Rebuild non déclenché ou en échec.";
       await loadCampaign();
+      setStatus(
+        $("campaignStatus"),
+        data.rebuildTriggered ? "Campagne enregistrée. Rebuild Pages déclenché." : "Campagne enregistrée. Rebuild non déclenché ou en échec.",
+        !data.rebuildTriggered,
+      );
     } catch (error) { setStatus($("campaignStatus"), "Erreur : " + String(error.message || error), true); }
     finally { $("campaignSaveBtn").disabled = false; }
   });
@@ -678,6 +691,8 @@
     try {
       const data = await api("/api/admin/reviews");
       box.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
       const table = document.createElement("table");
       table.innerHTML = "<thead><tr><th>Id</th><th>Date</th><th>Offre</th><th>Pseudo</th><th>Note</th><th>Texte</th><th>Statut</th><th>Action</th></tr></thead><tbody></tbody>";
       const body = table.querySelector("tbody");
@@ -701,11 +716,16 @@
         tr.appendChild(actions);
         body.appendChild(tr);
       }
-      box.appendChild(table);
+      wrap.appendChild(table);
+      box.appendChild(wrap);
     } catch (error) { box.textContent = "Erreur : " + (error.message || error); }
   }
 
   $("exportBtn").addEventListener("click", async () => {
+    const button = $("exportBtn");
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = "Préparation de l’export…";
     try {
       const data = await api("/api/admin/export");
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -719,6 +739,7 @@
       URL.revokeObjectURL(url);
       setStatus($("exportStatus"), data.count + " offres exportées.");
     } catch (error) { setStatus($("exportStatus"), "Erreur : " + String(error.message || error), true); }
+    finally { button.disabled = false; button.textContent = "Télécharger l’export JSON"; }
   });
 
   async function init() {

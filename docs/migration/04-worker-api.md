@@ -23,8 +23,10 @@ ou service payant. Le nom `parrainio-api-poc` et l'adresse `workers.dev` sont pr
 
 - Aucun package npm au runtime. Le Worker n'utilise que Web Crypto, `fetch`,
   `cloudflare:sockets` et les API standard Workers.
-- `wrangler deploy --dry-run` (phase 3) : **597,48 KiB brut, 88,55 KiB gzip** ;
+- `wrangler deploy --dry-run` (phase 4, run final) : **605,16 KiB brut, 90,44 KiB gzip** ;
   aucun autre binding que les variables non sensibles `PARRAINIO_CONTACT_EMAIL` et `SITE_URL`.
+  (Phase 3 : 597,48 KiB brut / 88,55 KiB gzip ; +7,68 KiB brut dus à la rétention, la
+  révocation d'époque et le cache de clés.)
 - `tsc -p poc/architecture-a/tsconfig.json --noEmit` : OK.
 - Le préflight local `node poc/architecture-a/scripts/preflight-deploy.mjs` vérifie les
   noms/formats de configuration sans afficher les valeurs (voir 08-secrets.md).
@@ -64,6 +66,16 @@ Le détail des corps et réponses est dans [16-endpoints-api.md](16-endpoints-ap
 - Cookie admin : `HttpOnly`, `SameSite=Lax` (ou `None` cross-site), `Secure` derrière HTTPS.
 - Toute mutation avec cookie exige `X-Parrainio-CSRF: 1` ou `X-Requested-With: parrainio-admin`
   ainsi qu'un contrôle d'origine exact (logout compris).
+- **Sessions admin révocables** : jeton HMAC 8 h avec claim d'époque `ep` ; `GET`
+  `admin:session:epoch` à chaque requête admin ; `POST /api/admin/logout` fait `INCR` et
+  invalide immédiatement tous les cookies et Bearer antérieurs (401). Si KV est HS,
+  l'admin renvoie 503 (fail closed).
+- **CSP des pages HTML Worker** : `default-src 'none'; style-src 'unsafe-inline';
+  img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`.
+- **TTL / rétention** : abonnements 7/365/30 jours (renouvelés à chaque notification),
+  purge des avis en attente/rejetés sur `GET /api/admin/reviews` ; variables
+  `ALERT_*_TTL_DAYS`, `REVIEW_*_RETENTION_DAYS` (voir 19-donnees-personnelles-retention.md).
+  `GET /api/admin/reviews` peut renvoyer `retentionPurged: { pending, rejected }`.
 - `POST /api/admin/publish` est protégé par le verrou `admin:lock:publish` (TTL 10 s) :
   un double clic reçoit `409 publication-already-in-progress` ; un hook en échec renvoie
   `502` avec `error: "deploy-hook-failed"`.
@@ -97,3 +109,5 @@ npx wrangler secret put PARRAINIO_ADMIN_PASSWORD -c poc/architecture-a/wrangler.
 ```
 
 Ne pas lancer ces commandes sans validation explicite. Aucun secret n'est stocké dans le dépôt.
+Procédure complète, ordre exact et critères de validation :
+[18-guide-migration-production.md](18-guide-migration-production.md).

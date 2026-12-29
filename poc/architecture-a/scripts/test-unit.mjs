@@ -18,6 +18,7 @@ import {
   signAdminToken,
   signAlertToken,
   verifyAdminToken,
+  verifyAdminTokenPayload,
   verifyAlertToken,
   verifyQStashSignature,
 } from "../src/tokens.ts";
@@ -40,6 +41,7 @@ import {
   parseKvJson,
 } from "../src/kv.ts";
 
+import { DEFAULT_RETENTION, pruneReviewsByRetention, retentionPolicy } from "../src/retention.ts";
 import * as offersLogic from "../src/offersLogic.ts";
 import * as libPolicy from "../../../lib/reversalPolicy.ts";
 import * as libEffective from "../../../lib/effectiveReversal.ts";
@@ -385,4 +387,69 @@ test("offersLogic : corrections vérifiées, complétude et inférence auto admi
   assert.equal(String(withAutoLabel.parrainioReward).replace(/\u00a0/g, " "), "Jusqu'à 30 % de la commission Parrainio");
   assert.equal(withAutoLabel.reversalPresentation.boosted, true);
   assert.equal(withAutoLabel.reversalPresentation.rate, 0.3);
+});
+
+/* --------------------- Session admin et conservation -------------------- */
+
+test("tokens admin : époque de session (ep) signée et vérifiée", async () => {
+  const { token } = await signAdminToken(SECRET, 60, 7);
+  const payload = await verifyAdminTokenPayload(SECRET, token);
+  assert.ok(payload);
+  assert.equal(payload.ep, 7);
+  assert.equal(await verifyAdminToken(SECRET, token), true);
+  const legacy = await signAdminToken(SECRET, 60);
+  assert.equal((await verifyAdminTokenPayload(SECRET, legacy.token))?.ep, 0);
+  const forged = b64url(JSON.stringify({ exp: payload.exp, ep: 8 })) + "." + token.split(".")[1];
+  assert.equal(await verifyAdminTokenPayload(SECRET, forged), null);
+});
+
+test("conservation : valeurs par défaut, variables d'env bornées et purge des avis", () => {
+  const defaults = retentionPolicy({});
+  assert.equal(defaults.alertPendingDays, DEFAULT_RETENTION.alertPendingDays);
+  assert.equal(defaults.alertActiveDays, 365);
+  assert.equal(defaults.alertUnsubscribedDays, 30);
+  assert.equal(defaults.alertPendingTtlSeconds, 7 * 86400);
+  const custom = retentionPolicy({
+    ALERT_PENDING_TTL_DAYS: "3",
+    ALERT_ACTIVE_TTL_DAYS: "730",
+    ALERT_UNSUBSCRIBED_TTL_DAYS: "10",
+    REVIEW_PENDING_RETENTION_DAYS: "15",
+    REVIEW_REJECTED_RETENTION_DAYS: "7",
+  });
+  assert.equal(custom.alertPendingDays, 3);
+  assert.equal(custom.alertActiveDays, 730);
+  assert.equal(custom.alertUnsubscribedDays, 10);
+  assert.equal(custom.reviewPendingDays, 15);
+  assert.equal(custom.reviewRejectedDays, 7);
+  const invalid = retentionPolicy({
+    ALERT_PENDING_TTL_DAYS: "0",
+    ALERT_ACTIVE_TTL_DAYS: "-5",
+    ALERT_UNSUBSCRIBED_TTL_DAYS: "abc",
+    REVIEW_PENDING_RETENTION_DAYS: "999999",
+    REVIEW_REJECTED_RETENTION_DAYS: " ",
+  });
+  assert.equal(invalid.alertPendingDays, DEFAULT_RETENTION.alertPendingDays);
+  assert.equal(invalid.alertActiveDays, DEFAULT_RETENTION.alertActiveDays);
+  assert.equal(invalid.alertUnsubscribedDays, DEFAULT_RETENTION.alertUnsubscribedDays);
+  assert.equal(invalid.reviewPendingDays, 3650);
+  assert.equal(invalid.reviewRejectedDays, DEFAULT_RETENTION.reviewRejectedDays);
+
+  const now = Date.parse("2026-12-29T12:00:00Z");
+  const date = (daysAgo) => new Date(now - daysAgo * 86400 * 1000).toISOString().slice(0, 10);
+  const reviews = [
+    { id: "p-old", status: "pending", date: date(120) },
+    { id: "r-old", status: "rejected", date: date(45) },
+    { id: "a-old", status: "approved", date: date(500) },
+    { id: "p-new", status: "pending", date: date(5) },
+    { id: "r-new", status: "rejected", date: date(10) },
+    { id: "bad-date", status: "pending", date: "inconnue" },
+    { id: "no-date", status: "rejected" },
+  ];
+  const pruned = pruneReviewsByRetention(reviews, now, defaults);
+  assert.equal(pruned.removedPending, 1);
+  assert.equal(pruned.removedRejected, 1);
+  assert.deepEqual(pruned.reviews.map((review) => review.id), ["a-old", "p-new", "r-new", "bad-date", "no-date"]);
+  const again = pruneReviewsByRetention(pruned.reviews, now, defaults);
+  assert.equal(again.removedPending, 0);
+  assert.equal(again.removedRejected, 0);
 });

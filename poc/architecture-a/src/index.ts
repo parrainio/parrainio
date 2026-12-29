@@ -72,10 +72,11 @@ import {
   safeEqual,
   signAdminToken,
   signAlertToken,
-  verifyAdminToken,
+  verifyAdminTokenPayload,
   verifyAlertToken,
   verifyQStashSignature,
 } from "./tokens";
+import { pruneReviewsByRetention, retentionPolicy } from "./retention";
 import seed from "../data/seed.json";
 import campaignSeed from "../data/boosted-campaign.json";
 
@@ -115,6 +116,10 @@ const SECURITY_HEADERS: Record<string, string> = {
   "x-frame-options": "DENY",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
 };
+
+/** CSP des pages HTML générées par le Worker (aucun script externe). */
+const HTML_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (value: unknown, max: number) =>
@@ -182,6 +187,7 @@ function htmlPage(env: Env, title: string, message: string, form = "", status = 
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "x-robots-tag": "noindex, nofollow",
+        "content-security-policy": HTML_CSP,
         ...SECURITY_HEADERS,
       },
     },
@@ -685,19 +691,40 @@ async function triggerRebuild(env: Env): Promise<{ rebuildConfigured: boolean; r
 
 /* --------------------------------- Admin -------------------------------- */
 
-type AdminAuthInfo = { method: "bearer" | "cookie" } | null;
+type AdminAuthInfo = { status: "ok"; method: "bearer" | "cookie" } | { status: "invalid" } | { status: "unavailable" };
+const ADMIN_SESSION_EPOCH_KEY = "admin:session:epoch";
+
+/**
+ * Époque de session admin (entier KV). Un logout l'incrémente : tous les jetons
+ * émis avant (cookie ou Bearer copié) sont immédiatement refusés, sur tous les
+ * isolates, sans liste de révocation par jeton. Coût : 1 GET KV par requête admin.
+ */
+async function readAdminSessionEpoch(env: Env): Promise<{ ok: true; epoch: number } | { ok: false }> {
+  const result = await kv(env, ["GET", ADMIN_SESSION_EPOCH_KEY]);
+  if (!result.ok) return { ok: false };
+  const parsed = Number(result.result ?? 0);
+  return { ok: true, epoch: Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0 };
+}
 
 async function getAdminAuth(request: Request, env: Env): Promise<AdminAuthInfo> {
   const secret = env.PARRAINIO_ADMIN_SESSION_SECRET;
-  if (!secret) return null;
+  if (!secret) return { status: "invalid" };
+  let token = "";
+  let method: "bearer" | "cookie" = "cookie";
   const header = request.headers.get("authorization") ?? "";
   if (header.startsWith("Bearer ")) {
-    if (await verifyAdminToken(secret, header.slice(7))) return { method: "bearer" };
-    return null;
+    token = header.slice(7);
+    method = "bearer";
+  } else {
+    token = parseCookie(request.headers.get("cookie"), ADMIN_COOKIE);
   }
-  const cookie = parseCookie(request.headers.get("cookie"), ADMIN_COOKIE);
-  if (cookie && (await verifyAdminToken(secret, cookie))) return { method: "cookie" };
-  return null;
+  if (!token) return { status: "invalid" };
+  const payload = await verifyAdminTokenPayload(secret, token);
+  if (!payload) return { status: "invalid" };
+  const epoch = await readAdminSessionEpoch(env);
+  if (!epoch.ok) return { status: "unavailable" };
+  if ((payload.ep ?? 0) !== epoch.epoch) return { status: "invalid" };
+  return { status: "ok", method };
 }
 
 function hasValidCsrfHeader(request: Request): boolean {
@@ -715,7 +742,10 @@ function originAllowed(request: Request, env: Env): boolean {
 
 async function requireAdmin(request: Request, env: Env): Promise<{ ok: true; auth: AdminAuthInfo } | { ok: false; response: Response }> {
   const auth = await getAdminAuth(request, env);
-  if (!auth) return { ok: false, response: json({ error: "Accès administrateur requis." }, 401) };
+  if (auth.status === "unavailable") {
+    return { ok: false, response: json({ error: "Service d'administration indisponible." }, 503) };
+  }
+  if (auth.status !== "ok") return { ok: false, response: json({ error: "Accès administrateur requis." }, 401) };
   const method = request.method.toUpperCase();
   if (auth.method === "cookie" && method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
     if (!hasValidCsrfHeader(request)) return { ok: false, response: json({ error: "Jeton CSRF requis pour une session cookie." }, 403) };
@@ -803,9 +833,11 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     const password = typeof read.body.password === "string" ? read.body.password : "";
     if (!safeEqual(password, env.PARRAINIO_ADMIN_PASSWORD)) return json({ error: "Mot de passe incorrect." }, 401);
     const loginKey = await rateLimitKey("login", request);
+    const epoch = await readAdminSessionEpoch(env);
+    if (!epoch.ok) return json({ error: "Service d'administration indisponible." }, 503);
     await kvRateLimitClear(env, loginKey);
     memoryBuckets.delete(loginKey);
-    const { token, expiresAt } = await signAdminToken(env.PARRAINIO_ADMIN_SESSION_SECRET, ADMIN_TTL_SECONDS);
+    const { token, expiresAt } = await signAdminToken(env.PARRAINIO_ADMIN_SESSION_SECRET, ADMIN_TTL_SECONDS, epoch.epoch);
     return json(
       { ok: true, token, expiresAt, cookieAuth: true },
       200,
@@ -819,16 +851,28 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     const cookiePresent = Boolean(parseCookie(request.headers.get("cookie"), ADMIN_COOKIE));
     const auth = await getAdminAuth(request, env);
     // Session cookie : le logout exige le même jeton CSRF que les autres mutations.
-    if (cookiePresent && auth?.method !== "bearer" && !hasValidCsrfHeader(request)) {
+    if (cookiePresent && auth.status === "ok" && auth.method !== "bearer" && !hasValidCsrfHeader(request)) {
       return json({ error: "Jeton CSRF requis pour une session cookie." }, 403);
     }
-    return json({ ok: true }, 200, { "set-cookie": cookieHeader(request, env, "", 0) });
+    if (cookiePresent && auth.status === "invalid" && !hasValidCsrfHeader(request)) {
+      return json({ error: "Jeton CSRF requis pour une session cookie." }, 403);
+    }
+    const clearCookie = { "set-cookie": cookieHeader(request, env, "", 0) };
+    if (auth.status === "unavailable") {
+      return json({ error: "Service d'administration indisponible." }, 503, clearCookie);
+    }
+    if (auth.status === "ok") {
+      const bumped = await kv(env, ["INCR", ADMIN_SESSION_EPOCH_KEY]);
+      if (!bumped.ok) return json({ error: "Service d'administration indisponible." }, 503, clearCookie);
+    }
+    return json({ ok: true, revoked: auth.status === "ok" }, 200, clearCookie);
   }
 
   if (pathname === "/api/admin/session") {
     if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
     const auth = await getAdminAuth(request, env);
-    if (!auth) return json({ error: "Accès administrateur requis." }, 401);
+    if (auth.status === "unavailable") return json({ error: "Service d'administration indisponible." }, 503);
+    if (auth.status !== "ok") return json({ error: "Accès administrateur requis." }, 401);
     return json({ ok: true, authenticated: true, method: auth.method });
   }
 
@@ -1232,8 +1276,24 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 
   if (pathname === "/api/admin/reviews") {
     if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
-    const reviews = await loadReviews(env);
+    let reviews = await loadReviews(env);
     if (!reviews) return json({ error: "storage-unavailable" }, 503);
+    // Purge opportuniste des avis expirés selon la politique de conservation.
+    const pruned = pruneReviewsByRetention(reviews, Date.now(), retentionPolicy(env));
+    if (pruned.removedPending > 0 || pruned.removedRejected > 0) {
+      const saved = await kv(env, [
+        "SET",
+        "admin:reviews",
+        JSON.stringify({ reviews: pruned.reviews, editorialSeeded: true }),
+      ]);
+      if (!saved.ok) return json({ error: "storage-unavailable" }, 503);
+      reviews = pruned.reviews;
+      return json({
+        total: reviews.length,
+        reviews,
+        retentionPurged: { pending: pruned.removedPending, rejected: pruned.removedRejected },
+      });
+    }
     return json({ total: reviews.length, reviews });
   }
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([a-zA-Z0-9_-]+)$/);
@@ -1495,7 +1555,13 @@ async function subscribeAlert(request: Request, env: Env): Promise<Response> {
       activatedAt: null,
       unsubscribedAt: null,
     };
-    const saved = await kv(env, ["SET", key, JSON.stringify(subscription)]);
+    const saved = await kv(env, [
+      "SET",
+      key,
+      JSON.stringify(subscription),
+      "EX",
+      retentionPolicy(env).alertPendingTtlSeconds,
+    ]);
     if (!saved.ok) return json({ error: "Service d'alertes indisponible." }, 503);
     const signed = await signAlertToken(env.ALERTS_SIGNING_SECRET!, { e: emailHash, s: slug });
     const base = (env.API_PUBLIC_URL || env.SITE_URL || "").replace(/\/+$/, "");
@@ -1561,6 +1627,8 @@ async function confirmAlert(request: Request, env: Env): Promise<Response> {
       "SET",
       key,
       JSON.stringify({ ...current, status: "active", activatedAt: new Date().toISOString(), unsubscribedAt: null }),
+      "EX",
+      retentionPolicy(env).alertActiveTtlSeconds,
     ]);
     if (!saved.ok) return htmlPage(env, "Service indisponible", "Votre adresse n'a pas pu être confirmée. Veuillez réessayer plus tard.", "", 503);
   }
@@ -1602,6 +1670,8 @@ async function unsubscribeAlert(request: Request, env: Env): Promise<Response> {
       "SET",
       key,
       JSON.stringify({ ...current, status: "unsubscribed", unsubscribedAt: new Date().toISOString() }),
+      "EX",
+      retentionPolicy(env).alertUnsubscribedTtlSeconds,
     ]);
     if (!saved.ok) return htmlPage(env, "Service indisponible", "Le service d'alertes est momentanément indisponible.", "", 503);
   }

@@ -773,7 +773,53 @@ export type ResolveContext = {
   ignoreCampaign?: boolean;
 };
 
+/**
+ * Cache des résolutions de base (offre sans override, sans campagne active).
+ * Les 267 offres publiques sont résolues à chaque build/lecture ; la résolution
+ * de base ne dépend que du seed, des corrections, de la promo Hello bank et du
+ * mode brut. Le cache est invalidé si les références corrections/helloBank
+ * changent (tests ou autre jeu de données). Retour en lecture seule.
+ */
+let baseResolutionCache: {
+  corrections: CorrectionsMap | undefined;
+  helloBank: HelloBankPromotion | undefined;
+  entries: Map<string, ResolvedOffer>;
+} | null = null;
+
 export function resolveOffer(
+  seed: SeedOffer,
+  override: OfferOverride | null | undefined,
+  context: ResolveContext = {},
+): ResolvedOffer {
+  const hasOverride = override != null && Object.keys(override).length > 0;
+  const campaign = context.ignoreCampaign ? null : context.campaign ?? null;
+  const campaignHit = !context.raw && Boolean(campaign && campaign.offerSlugs.includes(seed.slug));
+  if (hasOverride || campaignHit) return resolveOfferUncached(seed, override, context);
+  if (
+    !baseResolutionCache ||
+    baseResolutionCache.corrections !== context.corrections ||
+    baseResolutionCache.helloBank !== context.helloBank
+  ) {
+    baseResolutionCache = {
+      corrections: context.corrections,
+      helloBank: context.helloBank,
+      entries: new Map(),
+    };
+  }
+  let helloPeriod = "";
+  if (!context.raw && seed.slug === "hello-bank" && context.helloBank) {
+    helloPeriod = (context.now ?? Date.now()) < Date.parse(context.helloBank.promotionEnd) ? ":promo" : ":regular";
+  }
+  const key = `${context.raw ? "raw" : "eff"}:${seed.slug}${helloPeriod}`;
+  const cached = baseResolutionCache.entries.get(key);
+  if (cached) return cached;
+  if (baseResolutionCache.entries.size >= 1000) baseResolutionCache.entries.clear();
+  const resolved = resolveOfferUncached(seed, override, context);
+  baseResolutionCache.entries.set(key, resolved);
+  return resolved;
+}
+
+function resolveOfferUncached(
   seed: SeedOffer,
   override: OfferOverride | null | undefined,
   context: ResolveContext = {},

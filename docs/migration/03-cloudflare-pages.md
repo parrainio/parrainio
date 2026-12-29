@@ -27,7 +27,7 @@ Modèle : `poc/architecture-a/build.env.example` (valeurs factices).
 | Variable | Obligatoire | Rôle |
 | --- | --- | --- |
 | `ALERTS_KV_REST_API_URL` | Oui (ou repli explicite) | URL REST Upstash lue au build |
-| `ALERTS_KV_REST_API_TOKEN` | Oui (ou repli explicite) | Jeton REST Upstash ; utiliser un jeton en lecture seule si disponible |
+| `ALERTS_KV_REST_API_TOKEN` | Oui (ou repli explicite) | Jeton REST Upstash ; créer et utiliser un **Read-Only Token** (Upstash → REST API) |
 | `POC_API_PROXY_ORIGIN` | Oui pour les formulaires | Origine Worker sans slash final |
 | `POC_BUILD_USE_REMOTE_KV=1` | Non | Autorise le repli `UPSTASH_REDIS_REST_URL/TOKEN` |
 | `NODE_VERSION=24` | Recommandé | Version Node du build |
@@ -45,14 +45,21 @@ Le build fait uniquement des lectures Redis (`GET`). Il ne fait aucune écriture
 - `_redirects` : 3 redirections permanentes 301 + `/api/* <POC_API_PROXY_ORIGIN>/api/:splat 200`
   si le proxy est configuré.
 - `_headers` : en-têtes de sécurité de base (`X-Content-Type-Options: nosniff`,
-  `Referrer-Policy`, `Permissions-Policy`) et `/admin/*` (`X-Robots-Tag: noindex, nofollow`,
+  `Referrer-Policy`, `Permissions-Policy`), **CSP** sur `/*` (`default-src 'self'`,
+  `script-src 'self' 'unsafe-inline'`, `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
+  `img-src 'self' data: https:`, `font-src 'self' data: https://fonts.gstatic.com`,
+  `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`,
+  `form-action 'self'`) et `/admin/*` (`X-Robots-Tag: noindex, nofollow`,
   `Cache-Control: no-store`, `X-Frame-Options: DENY`).
+  La console utilise `/api/*` same-origin ; aucune origine `localhost` n'est autorisée.
 - `sitemap.xml` (338 URLs), `robots.txt`, `404.html`, `admin/index.html`.
 
 Si `POC_API_PROXY_ORIGIN` est vide, les formulaires publics et la console admin ne
 peuvent pas joindre `/api/...` via le domaine Pages : ils reçoivent une 404.
 
 ## Deploy Hook
+
+Le projet Pages doit exister (étape 4 du guide 18) avant de créer le hook.
 
 1. Pages → projet → Settings → Builds & deployments → Deploy hooks.
 2. Créer un hook (nom : `admin-rebuild`), branche de production.
@@ -81,3 +88,5 @@ mensuel de 500 builds peut être atteint. Aucun regroupement automatique n'est i
 
 Ne rien modifier maintenant. La bascule DNS vers Pages est une opération humaine,
 après validation sur un domaine `pages.dev` de test et après les mesures Cloudflare.
+Procédure complète en 15 étapes (commandes, valeurs, critères Go/No-Go, bascule DNS et
+retour arrière Vercel) : [18-guide-migration-production.md](18-guide-migration-production.md).

@@ -92,7 +92,7 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
 | Liens internes uniques | 623, 0 cassé |
 | `robots.txt` | `Allow: /`, `Disallow: /admin`, `Disallow: /api`, sitemap déclaré |
 | Redirections 301 | 3 (`/comment-ca-marche`, `/nos-avantages`, `/barometre-parrainage`) |
-| En-têtes | noindex admin, `nosniff`, `X-Frame-Options: DENY` |
+| En-têtes | noindex admin, `nosniff`, `X-Frame-Options: DENY`, CSP sur `/*` (phase 4) |
 
 ### Points de parité SEO à connaître
 
@@ -108,17 +108,22 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
 - `next/image` fonctionne avec `images.unoptimized: true` : les logos sont servis depuis
   `public/logos/` (267 fichiers image). Aucun stockage payant n'est nécessaire.
 
-## Contrôle des versions Next
+## Contrôle des versions Next (phase 4)
 
-- Next 16.5.3 (node_modules local) : build, E2E 19/19 et audit OK.
+- Next 16.5.3 (node_modules local) : build (444 pages, 2 133 fichiers, 71,4 Mo), E2E 19/19,
+  intégration 10/10 et audit OK après les changements de la phase 4.
+- Next 16.3.3 (lockfile, isolé) : build (444 pages, 2 575 fichiers, 89,7 Mo), E2E 19/19,
+  intégration 10/10 et audit OK ; site final laissé en 16.3.3.
 - Next 16.3.3 (lockfile, `npm ci` dans `/tmp/parrainio-next1633` sans modifier le dépôt) :
   build, audit et inventaire OK. Les listes des 444 fichiers HTML et des 338 URLs du
   sitemap sont identiques à celles de 16.5.3. La seule différence mesurée est le volume :
   442 fichiers `.txt` RSC en plus (+18,25 MiB), sans effet sur les pages générées.
 - Aucun avertissement ni erreur lié à `revalidate` dans les logs des deux builds.
   Les 10 fichiers qui déclarent `revalidate` n'ont pas été modifiés.
-- Phase 3 : les 19 tests E2E et les 10 tests d'intégration ont été rejoués avec succès
-  avec 16.3.3 et 16.5.3 (site statique + Worker local).
+- Phase 4 : les 19 tests E2E, les 10 tests d'intégration, les 10 tests alertes et les
+  17 tests unitaires passent ; la CSP a été ajoutée à `_headers` (sans changement des
+  444 pages ni du sitemap).
+- Comparaison chiffrée phase 2 → phase 4 : [23-audit-seo-perf-phase4.md](23-audit-seo-perf-phase4.md).
 
 ## Limites SEO du statique
 

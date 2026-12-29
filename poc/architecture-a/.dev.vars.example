@@ -20,3 +20,11 @@ ADMIN_ORIGIN=http://127.0.0.1:8790
 PAGES_DEPLOY_HOOK_URL=http://127.0.0.1:8791/hook
 # Numéro de contrat factice pour tester la demande Direct Assurance (jamais un vrai numéro).
 DIRECT_ASSURANCE_CONTRACT_NUMBER=CONTRAT-TEST-0000
+
+# Conservation des données personnelles (durées proposées, à valider par le
+# propriétaire). Absentes = valeurs par défaut de src/retention.ts.
+# ALERT_PENDING_TTL_DAYS=7
+# ALERT_ACTIVE_TTL_DAYS=365
+# ALERT_UNSUBSCRIBED_TTL_DAYS=30
+# REVIEW_PENDING_RETENTION_DAYS=90
+# REVIEW_REJECTED_RETENTION_DAYS=30

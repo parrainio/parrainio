@@ -22,6 +22,7 @@ import type { Env } from "./env";
 import { kv, kvConfigured, kvLock, kvPipeline, kvUnlock, parseKvJson } from "./kv";
 import { sendMail } from "./mail";
 import { hashEmail, signAlertToken } from "./tokens";
+import { retentionPolicy } from "./retention";
 import {
   isCampaignActive,
   resolveOffer,
@@ -393,6 +394,30 @@ export async function runAlertBatch(
       return mail.ok;
     };
 
+    const policy = retentionPolicy(env);
+    const renewTtlForServed = (writes: (string | number)[][], slug: string, hashes: string[]) => {
+      if (policy.alertActiveTtlSeconds <= 0) return;
+      for (const hash of hashes) {
+        writes.push(["EXPIRE", `alert:${hash}:${slug}`, policy.alertActiveTtlSeconds]);
+      }
+    };
+    const acquireOfferLock = async (
+      slug: string,
+    ): Promise<{ status: "ok"; release: () => Promise<void> } | { status: "locked" | "storage-unavailable" }> => {
+      roundTrips += 1;
+      const key = `alert:notify-lock:${slug}`;
+      const value = `${runId}:${slug}`;
+      const lock = await kvLock(env, key, value, 900);
+      if (!lock.ok) return { status: "storage-unavailable" };
+      if (lock.result !== "OK") return { status: "locked" };
+      return {
+        status: "ok",
+        release: async () => {
+          await kvUnlock(env, key, value);
+        },
+      };
+    };
+
     for (let position = 0; position < targets.length; position += 1) {
       const seedOffer = targets[position];
       const resolved = resolveEffectiveOffer(seedOffer, overrides[seedOffer.slug], { campaign, now });
@@ -435,89 +460,74 @@ export async function runAlertBatch(
         continue;
       }
 
-      // Verrou par offre : empêche deux lots de tailles différentes (ou un
-      // run ciblé et un lot) d'envoyer deux fois le même e-mail.
-      roundTrips += 1;
-      const offerLockKey = `alert:notify-lock:${resolved.slug}`;
-      const offerLockValue = `${runId}:${resolved.slug}`;
-      const offerLock = await kvLock(env, offerLockKey, offerLockValue, 900);
-      if (!offerLock.ok) {
-        push({ slug: resolved.slug, status: "storage-unavailable", changedFields: [], notifiedCount: 0, failedCount: 0 });
-        continue;
-      }
-      if (offerLock.result !== "OK") {
-        push({ slug: resolved.slug, status: "locked", changedFields: [], notifiedCount: 0, failedCount: 0 });
-        continue;
-      }
+      const pending = previous?.pendingNotify?.signature === signature ? previous.pendingNotify : null;
 
-      try {
-        const pending = previous?.pendingNotify?.signature === signature ? previous.pendingNotify : null;
-
-        // Reprise d'une notification partielle : ne renvoie qu'aux abonnés en échec.
-        if (pending) {
-          const changes = diffSignatures(pending.beforeSignature, signature);
-          if (changes.length === 0) {
-            pendingWrites.push([
-              "SET",
-              `alertsig:${resolved.slug}`,
-              JSON.stringify({ signature, lastNotifiedSignature: signature, checkedAt: nowIso, changedFields: [] }),
-            ]);
-            push({ slug: resolved.slug, status: "no-change", changedFields: [], notifiedCount: 0, failedCount: 0 });
-            continue;
-          }
-          roundTrips += 1;
-          const subscribers = await listActiveSubscribers(env, resolved.slug);
-          if (subscribers === null) {
-            push({
-              slug: resolved.slug,
-              status: "storage-unavailable",
-              changedFields: changes.map((change) => change.label),
-              notifiedCount: 0,
-              failedCount: pending.hashes.length,
-            });
-            continue;
-          }
-          const hashSet = new Set(pending.hashes);
-          const retryTargets = subscribers.filter((subscriber) => hashSet.has(subscriber.hash));
-          if (retryTargets.length === 0) {
-            pendingWrites.push([
-              "SET",
-              `alertsig:${resolved.slug}`,
-              JSON.stringify({
-                signature,
-                lastNotifiedSignature: signature,
-                checkedAt: nowIso,
-                changedFields: changes.map((change) => change.label),
-              }),
-            ]);
-            push({
-              slug: resolved.slug,
-              status: "changed-no-subscribers",
-              changedFields: changes.map((change) => change.label),
-              notifiedCount: 0,
-              failedCount: 0,
-            });
-            continue;
-          }
+      // Reprise d'une notification partielle : ne renvoie qu'aux abonnés en échec.
+      if (pending) {
+        const changes = diffSignatures(pending.beforeSignature, signature);
+        if (changes.length === 0) {
+          pendingWrites.push([
+            "SET",
+            `alertsig:${resolved.slug}`,
+            JSON.stringify({ signature, lastNotifiedSignature: signature, checkedAt: nowIso, changedFields: [] }),
+          ]);
+          push({ slug: resolved.slug, status: "no-change", changedFields: [], notifiedCount: 0, failedCount: 0 });
+          continue;
+        }
+        roundTrips += 1;
+        const subscribers = await listActiveSubscribers(env, resolved.slug);
+        if (subscribers === null) {
+          push({
+            slug: resolved.slug,
+            status: "storage-unavailable",
+            changedFields: changes.map((change) => change.label),
+            notifiedCount: 0,
+            failedCount: pending.hashes.length,
+          });
+          continue;
+        }
+        const hashSet = new Set(pending.hashes);
+        const retryTargets = subscribers.filter((subscriber) => hashSet.has(subscriber.hash));
+        const labels = changes.map((change) => change.label);
+        if (retryTargets.length === 0) {
+          pendingWrites.push([
+            "SET",
+            `alertsig:${resolved.slug}`,
+            JSON.stringify({ signature, lastNotifiedSignature: signature, checkedAt: nowIso, changedFields: labels }),
+          ]);
+          push({
+            slug: resolved.slug,
+            status: "changed-no-subscribers",
+            changedFields: labels,
+            notifiedCount: 0,
+            failedCount: 0,
+          });
+          continue;
+        }
+        // Verrou par offre pris uniquement quand un envoi est réellement possible.
+        const lock = await acquireOfferLock(resolved.slug);
+        if (lock.status !== "ok") {
+          push({ slug: resolved.slug, status: lock.status, changedFields: labels, notifiedCount: 0, failedCount: 0 });
+          continue;
+        }
+        try {
           let sent = 0;
           const failedHashes: string[] = [];
+          const servedHashes: string[] = [];
           for (const subscriber of retryTargets) {
             roundTrips += 1;
             const ok = await sendToSubscriber(resolved, subscriber, changes);
-            if (ok) sent += 1;
-            else failedHashes.push(subscriber.hash);
+            if (ok) {
+              sent += 1;
+              servedHashes.push(subscriber.hash);
+            } else failedHashes.push(subscriber.hash);
           }
-          const labels = changes.map((change) => change.label);
+          renewTtlForServed(pendingWrites, resolved.slug, servedHashes);
           if (failedHashes.length === 0) {
             pendingWrites.push([
               "SET",
               `alertsig:${resolved.slug}`,
-              JSON.stringify({
-                signature,
-                lastNotifiedSignature: signature,
-                checkedAt: nowIso,
-                changedFields: labels,
-              }),
+              JSON.stringify({ signature, lastNotifiedSignature: signature, checkedAt: nowIso, changedFields: labels }),
             ]);
             push({
               slug: resolved.slug,
@@ -548,65 +558,76 @@ export async function runAlertBatch(
               failedCount: failedHashes.length,
             });
           }
-          continue;
+        } finally {
+          await lock.release();
         }
+        continue;
+      }
 
-        if (!previous || !previous.signature) {
-          pendingWrites.push([
-            "SET",
-            `alertsig:${resolved.slug}`,
-            JSON.stringify({ signature, checkedAt: nowIso, changedFields: [] }),
-          ]);
-          push({ slug: resolved.slug, status: "first-reference", changedFields: [], notifiedCount: 0, failedCount: 0 });
-          continue;
-        }
+      if (!previous || !previous.signature) {
+        pendingWrites.push([
+          "SET",
+          `alertsig:${resolved.slug}`,
+          JSON.stringify({ signature, checkedAt: nowIso, changedFields: [] }),
+        ]);
+        push({ slug: resolved.slug, status: "first-reference", changedFields: [], notifiedCount: 0, failedCount: 0 });
+        continue;
+      }
 
-        if (previous.signature === signature || previous.lastNotifiedSignature === signature) {
-          push({ slug: resolved.slug, status: "no-change", changedFields: [], notifiedCount: 0, failedCount: 0 });
-          continue;
-        }
+      if (previous.signature === signature || previous.lastNotifiedSignature === signature) {
+        push({ slug: resolved.slug, status: "no-change", changedFields: [], notifiedCount: 0, failedCount: 0 });
+        continue;
+      }
 
-        const changes = diffSignatures(previous.signature, signature);
-        const labels = changes.map((change) => change.label);
-        if (changes.length === 0) {
-          pendingWrites.push([
-            "SET",
-            `alertsig:${resolved.slug}`,
-            JSON.stringify({ signature, checkedAt: nowIso, changedFields: [] }),
-          ]);
-          push({ slug: resolved.slug, status: "no-change", changedFields: [], notifiedCount: 0, failedCount: 0 });
-          continue;
-        }
+      const changes = diffSignatures(previous.signature, signature);
+      const labels = changes.map((change) => change.label);
+      if (changes.length === 0) {
+        pendingWrites.push([
+          "SET",
+          `alertsig:${resolved.slug}`,
+          JSON.stringify({ signature, checkedAt: nowIso, changedFields: [] }),
+        ]);
+        push({ slug: resolved.slug, status: "no-change", changedFields: [], notifiedCount: 0, failedCount: 0 });
+        continue;
+      }
 
-        // Abonnés lus AVANT toute écriture : une panne KV ne marque pas le changement traité.
-        roundTrips += 1;
-        const subscribers = await listActiveSubscribers(env, resolved.slug);
-        if (subscribers === null) {
-          push({
-            slug: resolved.slug,
-            status: "storage-unavailable",
-            changedFields: labels,
-            notifiedCount: 0,
-            failedCount: 0,
-          });
-          continue;
-        }
-        if (subscribers.length === 0) {
-          pendingWrites.push([
-            "SET",
-            `alertsig:${resolved.slug}`,
-            JSON.stringify({ signature, checkedAt: nowIso, changedFields: labels }),
-          ]);
-          push({
-            slug: resolved.slug,
-            status: "changed-no-subscribers",
-            changedFields: labels,
-            notifiedCount: 0,
-            failedCount: 0,
-          });
-          continue;
-        }
+      // Abonnés lus AVANT toute écriture : une panne KV ne marque pas le changement traité.
+      roundTrips += 1;
+      const subscribers = await listActiveSubscribers(env, resolved.slug);
+      if (subscribers === null) {
+        push({
+          slug: resolved.slug,
+          status: "storage-unavailable",
+          changedFields: labels,
+          notifiedCount: 0,
+          failedCount: 0,
+        });
+        continue;
+      }
+      if (subscribers.length === 0) {
+        pendingWrites.push([
+          "SET",
+          `alertsig:${resolved.slug}`,
+          JSON.stringify({ signature, checkedAt: nowIso, changedFields: labels }),
+        ]);
+        push({
+          slug: resolved.slug,
+          status: "changed-no-subscribers",
+          changedFields: labels,
+          notifiedCount: 0,
+          failedCount: 0,
+        });
+        continue;
+      }
 
+      // Verrou par offre : empêche deux lots de tailles différentes (ou un
+      // run ciblé et un lot) d'envoyer deux fois le même e-mail.
+      const lock = await acquireOfferLock(resolved.slug);
+      if (lock.status !== "ok") {
+        push({ slug: resolved.slug, status: lock.status, changedFields: labels, notifiedCount: 0, failedCount: 0 });
+        continue;
+      }
+      try {
         // Réclamation idempotente : le nouvel état est écrit AVANT l'envoi avec
         // la liste des destinataires restant à servir (reprise partielle).
         const allHashes = subscribers.map((subscriber) => subscriber.hash);
@@ -640,12 +661,16 @@ export async function runAlertBatch(
 
         let sent = 0;
         const failedHashes: string[] = [];
+        const servedHashes: string[] = [];
         for (const subscriber of subscribers) {
           roundTrips += 1;
           const ok = await sendToSubscriber(resolved, subscriber, changes);
-          if (ok) sent += 1;
-          else failedHashes.push(subscriber.hash);
+          if (ok) {
+            sent += 1;
+            servedHashes.push(subscriber.hash);
+          } else failedHashes.push(subscriber.hash);
         }
+        renewTtlForServed(pendingWrites, resolved.slug, servedHashes);
 
         if (failedHashes.length === 0) {
           pendingWrites.push([
@@ -710,7 +735,7 @@ export async function runAlertBatch(
           });
         }
       } finally {
-        await kvUnlock(env, offerLockKey, offerLockValue);
+        await lock.release();
       }
     }
 

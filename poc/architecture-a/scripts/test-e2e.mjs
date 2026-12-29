@@ -135,7 +135,10 @@ await check("site statique : structure Pages complète", async () => {
   const headers = fs.readFileSync(path.join(SITE, "_headers"), "utf8");
   assert(headers.includes("/admin/*") && headers.includes("noindex"), "en-tête noindex /admin manquant");
   assert(headers.includes("X-Content-Type-Options: nosniff") && headers.includes("X-Frame-Options: DENY"), "en-têtes de sécurité manquants");
-  return "index, offres, 404, admin, 3 redirections 301, en-têtes noindex + sécurité";
+  const cspLine = headers.split("\n").find((line) => /^\s*Content-Security-Policy:/i.test(line)) ?? "";
+  assert(cspLine.includes("default-src 'self'") && cspLine.includes("frame-ancestors 'none'") && cspLine.includes("object-src 'none'") && cspLine.includes("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"), `CSP absente ou incomplète : ${cspLine.slice(0, 80)}`);
+  assert(!cspLine.includes("unsafe-eval"), "CSP trop permissive (unsafe-eval)");
+  return "index, offres, 404, admin, 3 redirections 301, en-têtes noindex + sécurité + CSP stricte (polices autorisées)";
 });
 
 await check("site statique : 267 fiches offres + hubs + blog + pages éditoriales", async () => {
@@ -313,8 +316,22 @@ try {
     assert(logoutNoCsrf.status === 403, `logout cookie sans CSRF → HTTP ${logoutNoCsrf.status}`);
     const logout = await fetch(`${BASE}/api/admin/logout`, { method: "POST", headers: { cookie: logoutCookie, "x-parrainio-csrf": "1" } });
     const cleared = logout.headers.getSetCookie?.()[0] ?? logout.headers.get("set-cookie") ?? "";
+    const logoutBody = await logout.json();
     assert(logout.status === 200 && /Max-Age=0/.test(cleared), "cookie non effacé au logout");
-    return "cookie HttpOnly/SameSite=Lax (Secure derrière HTTPS), CSRF 403→200, origine 403, CORS exact, rate limit 429, logout";
+    assert(logoutBody.revoked === true, "logout sans révocation de session");
+    // Révocation immédiate : cookie ET Bearer émis avant le logout sont refusés.
+    const oldBearer = await fetch(`${BASE}/api/admin/session`, { headers: { authorization: `Bearer ${token}` } });
+    assert(oldBearer.status === 401, `Bearer révoqué accepté → HTTP ${oldBearer.status}`);
+    const oldCookie = await fetch(`${BASE}/api/admin/session`, { headers: { cookie: adminCookie } });
+    assert(oldCookie.status === 401, `cookie révoqué accepté → HTTP ${oldCookie.status}`);
+    await resetRateLimit("login");
+    const relog = await fetch(`${BASE}/api/admin/login`, { method: "POST", headers: jsonHeaders, body: JSON.stringify({ password: ADMIN_PASSWORD }) });
+    assert(relog.status === 200, `reconnexion après logout → HTTP ${relog.status}`);
+    token = (await relog.json()).token;
+    adminCookie = cookieFrom(relog);
+    const fresh = await fetch(`${BASE}/api/admin/session`, { headers: { cookie: adminCookie } });
+    assert(fresh.status === 200, `session fraîche refusée → HTTP ${fresh.status}`);
+    return "cookie HttpOnly/SameSite=Lax (Secure derrière HTTPS), CSRF 403→200, origine 403, CORS exact, rate limit 429, logout révoque cookie et Bearer puis reconnexion";
   });
 
   await check("offres : lecture admin (267) et publique (267) depuis le KV", async () => {
