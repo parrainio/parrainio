@@ -16,15 +16,17 @@
     "test:search": "node --experimental-strip-types --no-warnings --test tests/offer-search.test.mjs",
     "test:reversal": "node --experimental-strip-types --no-warnings --test tests/reversal-policy.test.mjs",
     "test:effective": "node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs --test tests/effective-offer.test.mjs",
-    "test:runtime": "node --experimental-strip-types --no-warnings --import ./tests/ts-extension-hook.mjs tests/runtime-admin-sync.mjs",
+    "test:runtime": "node tests/run-runtime-admin-sync.mjs",
     "test:kv-merge": "node --experimental-strip-types --no-warnings --test tests/kv-merge-proposal.test.mjs",
+    "test:favorites-lazy": "node --experimental-strip-types --no-warnings --test tests/favorites-lazy.test.mjs",
+    "test:edge-cache": "node --test tests/public-edge-cache.test.mjs",
     "preflight:production": "node --experimental-strip-types --no-warnings scripts/verifier-preflight-production.mjs"
   },
   "dependencies": {
     "imapflow": "^2.5.8",
     "mailparser": "^3.10.0",
     "next": "^16.3.3",
-    "nodemailer": "^9.1.1",
+    "nodemailer": "^11.4.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

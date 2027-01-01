@@ -4,7 +4,7 @@ import { formatProductNames } from "@/lib/productNames";
 import { h1NamesParrainio } from "@/lib/reversalSource";
 import { ABSENT_PARRAINIO, EXPLICIT_ZERO, canRequestReverse } from "@/lib/reverseEligibility";
 import { REVERSAL_COPY } from "@/lib/reversalPolicy";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import styles from "./OfferRewards.module.css";
 
 type OfferRewardsProps = {
@@ -21,10 +21,10 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
   // disponible : le bloc devient un statut, sans montant ni reversement.
   if (offer.offerStatus === "terminated") {
     return (
-      <div className={`${styles.rewards} ${compact ? styles.compact : ""}`}>
-        <div className={styles.partner}>
-          <span>OFFRE TERMINÉE</span>
-          <strong>{offer.partnerReward}</strong>
+      <div className={`${styles.rewards} ${compact ? styles.compact : ""}`} data-public-offer={offer.slug}>
+        <div className={styles.partner} data-public-partner>
+          <span data-public-partner-label>OFFRE TERMINÉE</span>
+          <strong data-public-field="partnerReward">{offer.partnerReward}</strong>
         </div>
       </div>
     );
@@ -46,23 +46,27 @@ export default function OfferRewards({ offer, compact = false }: OfferRewardsPro
   const requestable = canRequestReverse(offer);
 
   return (
-    <div className={`${styles.rewards} ${compact ? styles.compact : ""}`}>
+    <div className={`${styles.rewards} ${compact ? styles.compact : ""}`} data-public-offer={offer.slug}>
       {showPartner && (
-        <div className={styles.partner}>
-          <span>{partnerLabel}</span>
-          <strong>{offer.partnerReward}</strong>
+        <div className={styles.partner} data-public-partner>
+          <span data-public-partner-label data-active-label={partnerLabel}>{partnerLabel}</span>
+          <strong data-public-field="partnerReward">{offer.partnerReward}</strong>
         </div>
       )}
       {showParrainio && (
-        <div className={`${styles.parrainio} ${offer.isCampaignBoosted ? styles.boosted : ""}`}>
+        <div
+          className={`${styles.parrainio} ${offer.isCampaignBoosted ? styles.boosted : ""}`}
+          data-public-boosted={offer.isCampaignBoosted ? "true" : undefined}
+          data-public-reversal
+        >
           <span>{reverseLabel}</span>
           <div className={styles.reverseAmountRow}>
-            <strong>{formatProductNames(getReverseAmount(offer as Offer)).replace(/par le parrain/i, h1NamesParrainio(offer.slug) ? "par Parrainio" : "par le parrain")}</strong>
+            <strong data-public-field="parrainioReward">{formatProductNames(getReverseAmount(offer as Offer)).replace(/par le parrain/i, h1NamesParrainio(offer.slug) ? "par Parrainio" : "par le parrain")}</strong>
           </div>
         </div>
       )}
       {compact && requestable ? (
-        <Link href={`/demander-ma-reverse/${offer.slug}`} className={styles.compactReverseLink}>
+        <Link href={`/demander-ma-reverse/${offer.slug}`} className={styles.compactReverseLink} data-analytics-event="reverse_click" data-analytics-offer={offer.slug} data-analytics-location="offer_rewards">
           Déjà parrainé ? Demander ma reverse →
         </Link>
       ) : null}

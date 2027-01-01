@@ -1,5 +1,5 @@
 /* « Être alerté si cette offre évolue » — CTA discret + formulaire compact.
-   Réutilise les tokens visuels du site (vert #075846, orange #ef873e, crème). */
+   Réutilise les tokens visuels du site (vert #075846, orange #a94d0a, crème). */
 
 .wrapper { margin-top: 10px; }
 
@@ -30,11 +30,11 @@
   background: #f8faf7;
   max-width: 420px;
 }
-.intro { margin: 0; color: #075846; font-family: "Manrope", Arial, sans-serif; font-size: .8rem; font-weight: 800; }
+.intro { margin: 0; color: #075846; font-family: var(--font-manrope), Arial, sans-serif; font-size: .8rem; font-weight: 800; }
 .offerLine { margin: -4px 0 0; color: #5a7167; font-size: .7rem; }
 .offerLine strong { color: #173d35; }
 
-.fieldLabel { color: #7b8d85; font-size: .67rem; font-weight: 800; }
+.fieldLabel { color: #5b6b68; font-size: .67rem; font-weight: 800; }
 
 .input {
   min-width: 0;
@@ -49,14 +49,14 @@
   font: inherit;
   font-weight: 500;
 }
-.input:focus { border-color: #ef873e; box-shadow: 0 0 0 3px rgba(239, 135, 62, .13); }
+.input:focus { border-color: #a94d0a; box-shadow: 0 0 0 3px rgba(239, 135, 62, .13); }
 
 /* Honeypot : hors écran, hors lecture d'écran, non tabulable. */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 .consent { display: flex; gap: 8px; align-items: flex-start; color: #5a7167; font-size: .68rem; line-height: 1.45; cursor: pointer; }
 .consent input { margin-top: 2px; flex: none; width: 15px; height: 15px; accent-color: #075846; cursor: pointer; }
-.consent input:focus-visible { outline: 2px solid #ef873e; outline-offset: 2px; }
+.consent input:focus-visible { outline: 2px solid #a94d0a; outline-offset: 2px; }
 
 .error { margin: 0; color: #b3372a; font-size: .7rem; font-weight: 700; }
 
@@ -65,7 +65,7 @@
   border: 0;
   border-radius: 999px;
   color: #fff;
-  background: #ef873e;
+  background: #a94d0a;
   cursor: pointer;
   font: inherit;
   font-size: .74rem;
@@ -75,7 +75,7 @@
 .submit:disabled { opacity: .6; cursor: wait; }
 .submit:focus-visible, .cta:focus-visible { outline: 2px solid #075846; outline-offset: 2px; }
 
-.note { color: #7b8d85; font-size: .62rem; line-height: 1.45; }
+.note { color: #5b6b68; font-size: .62rem; line-height: 1.45; }
 
 .success {
   margin: 0;

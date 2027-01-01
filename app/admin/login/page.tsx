@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default function AdminLoginPage() {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <LoginForm configured={adminAuthConfigured()} />
     </main>
   );

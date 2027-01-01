@@ -33,11 +33,11 @@
 .cardHead { display: flex; align-items: center; gap: 11px; }
 .cardTitle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cardTitle strong { color: #173d35; font-size: .95rem; letter-spacing: -.02em; }
-.mechanism { color: #71807d; font-size: .7rem; font-weight: 700; }
+.mechanism { color: #5b6b68; font-size: .7rem; font-weight: 700; }
 
 .reward { margin: 0; color: #075846; font-weight: 800; font-size: .9rem; }
-.reverse { margin: 0; color: #b4631f; font-size: .74rem; font-weight: 700; }
-.sourceNote { margin: 0; color: #71807d; font-size: .72rem; line-height: 1.45; }
+.reverse { margin: 0; color: #9a4306; font-size: .74rem; font-weight: 700; }
+.sourceNote { margin: 0; color: #5b6b68; font-size: .72rem; line-height: 1.45; }
 
 .valueRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .codeValue {
@@ -62,7 +62,7 @@
 }
 .cardCta:hover { color: #075846; text-decoration: underline; text-underline-offset: 4px; }
 
-.empty { color: #71807d; font-size: .85rem; }
+.empty { color: #5b6b68; font-size: .85rem; }
 
 @media (max-width: 1000px) {
   .grid { grid-template-columns: repeat(2, 1fr); }

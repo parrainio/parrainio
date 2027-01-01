@@ -80,8 +80,8 @@ export default function CookieConsent() {
             {isInitialChoice ? "Votre choix concernant les cookies" : "Gérer mes cookies"}
           </h2>
           <p>
-            Parrainio utilise uniquement les éléments nécessaires à son fonctionnement et mémorise votre
-            choix. Aucun outil d’audience ou de publicité n’est actuellement identifié sur le site.
+            Parrainio n’utilise que les éléments nécessaires à son fonctionnement et mémorise votre
+            choix. Aucun outil d’audience ou de publicité n’est actif sur le site.
           </p>
           <button
             className={styles.detailsButton}

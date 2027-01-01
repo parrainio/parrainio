@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import Link from "@/components/AppLink";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   addFavorite,
   getFavorites,
@@ -11,6 +11,8 @@ import {
   subscribeFavorites,
 } from "@/lib/favorites";
 import { offers } from "@/data/offers";
+import { usePublicSnapshot } from "@/lib/usePublicSnapshot";
+import { shouldFetchFavoriteOffers } from "@/lib/favoritesLive";
 import OfferLogo from "@/components/OfferLogo";
 import styles from "./FavoritesDock.module.css";
 
@@ -42,6 +44,7 @@ type DockOffer = {
   color: string;
   logo: string | null;
   logoLetter: string;
+  offerStatus?: "active" | "terminated";
 };
 
 type LiveDockOffer = Pick<
@@ -54,7 +57,7 @@ type LiveDockOffer = Pick<
   | "color"
   | "logo"
   | "logoLetter"
-> & { isCampaignBoosted?: boolean };
+> & { isCampaignBoosted?: boolean; offerStatus?: "active" | "terminated" };
 
 let dockOffersCache: DockOffer[] | null = null;
 function dockOffers(): DockOffer[] {
@@ -133,8 +136,11 @@ const BUTTON_ID = "favorites-dock-button";
 
 export default function FavoritesDock() {
   const favorites = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const snapshot = usePublicSnapshot();
   const [open, setOpen] = useState(false);
   const [liveOffers, setLiveOffers] = useState<Record<string, LiveDockOffer>>({});
+  const [liveLoaded, setLiveLoaded] = useState(false);
+  const liveRequested = useRef(false);
   const panelId = "favorites-dock-panel";
 
   /* Initialisation explicite de l'état local au montage (lecture unique). */
@@ -143,13 +149,29 @@ export default function FavoritesDock() {
   }, []);
 
   /* Montants effectifs relus à la demande : le panneau ne doit jamais afficher
-     l'ancienne valeur statique d'une offre modifiée dans l'administration. */
+     l'ancienne valeur statique d'une offre modifiée dans l'administration.
+     Requête paresseuse : uniquement à l'ouverture du panneau, seulement si
+     le visiteur a au moins un favori et si aucun snapshot public n'est déjà
+     chargé (aucun appel API sinon). La revalidation conditionnelle (ETag)
+     évite de retélécharger le corps inchangé. */
   useEffect(() => {
+    if (!shouldFetchFavoriteOffers({
+      panelOpen: open,
+      favoriteCount: favorites.length,
+      hasSnapshot: Boolean(snapshot),
+      alreadyRequested: liveRequested.current,
+      loaded: liveLoaded,
+    })) return;
     let cancelled = false;
-    fetch("/api/public-offers", { cache: "no-store" })
+    liveRequested.current = true;
+    fetch("/api/public-offers", { cache: "no-cache" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { offers?: Array<{ slug: string; name?: string; categoryGroup?: string; partnerReward?: string | null; parrainioReward?: string | null; reversal?: DockReversal | null; color?: string; logo?: string | null; logoLetter?: string; isCampaignBoosted?: boolean }> } | null) => {
-        if (cancelled || !Array.isArray(data?.offers)) return;
+        if (cancelled) return;
+        if (!Array.isArray(data?.offers)) {
+          liveRequested.current = false;
+          return;
+        }
         setLiveOffers(
           Object.fromEntries(
             data.offers
@@ -170,14 +192,18 @@ export default function FavoritesDock() {
               ]),
           ),
         );
+        setLiveLoaded(true);
       })
       .catch(() => {
-        /* API indisponible : repli sur les données statiques, sans casser le panneau. */
+        /* API indisponible : repli sur les données statiques, sans casser le panneau.
+           On autorise une nouvelle tentative à la prochaine ouverture. */
+        if (!cancelled) liveRequested.current = false;
       });
     return () => {
       cancelled = true;
+      liveRequested.current = false;
     };
-  }, []);
+  }, [open, favorites.length, snapshot, liveLoaded]);
 
   /* Panneau ouvert : fermeture au clic extérieur et à Échap. */
   useEffect(() => {
@@ -208,11 +234,36 @@ export default function FavoritesDock() {
     return map;
   }, []);
 
+  /* Le snapshot public est la source prioritaire : un panneau déjà ouvert
+     reflète immédiatement une offre modifiée, masquée ou réactivée. */
+  const snapshotOffers = useMemo<Record<string, LiveDockOffer> | null>(() => {
+    if (!snapshot) return null;
+    return Object.fromEntries(
+      snapshot.offers.map((offer) => [
+        offer.slug,
+        {
+          name: offer.name,
+          categoryGroup: offer.categoryGroup,
+          partnerReward: offer.partnerReward,
+          parrainioReward: offer.parrainioReward,
+          reversal: offer.reversal,
+          color: offer.color,
+          logo: offer.logo,
+          logoLetter: offer.logoLetter,
+          isCampaignBoosted: offer.isCampaignBoosted,
+          offerStatus: offer.offerStatus,
+        },
+      ]),
+    );
+  }, [snapshot]);
+  const currentLiveOffers = snapshotOffers ?? liveOffers;
+  const currentLiveLoaded = snapshotOffers ? true : liveLoaded;
+
   const items = favorites
     .map((slug) => {
       const base = bySlug.get(slug);
       if (!base) return undefined;
-      const live = liveOffers[slug];
+      const live = currentLiveOffers[slug];
       return live
         ? {
             ...base,
@@ -226,8 +277,12 @@ export default function FavoritesDock() {
           }
         : { ...base, parrainioReward: null };
     })
-    .filter((offer): offer is DockOffer => Boolean(offer));
-  const count = favorites.length;
+    .filter((offer): offer is DockOffer => Boolean(offer))
+    .filter((offer) => !currentLiveLoaded || Boolean(currentLiveOffers[offer.slug]));
+  // Une offre masquée (absente du snapshot / de /api/public-offers) n'est plus
+  // listée une fois les données live chargées ; le favori local est conservé
+  // pour un retour éventuel à la réactivation.
+  const count = currentLiveLoaded ? items.length : favorites.length;
 
   const toggle = (slug: string) => {
     if (isFavorite(slug)) removeFavorite(slug);
@@ -258,6 +313,8 @@ export default function FavoritesDock() {
           role="dialog"
           aria-label="Mes favoris"
           className={styles.panel}
+          data-public-favorites-panel
+          data-public-favorites-count={count}
         >
           <header className={styles.panelHead}>
             <span className={styles.panelTitle}>
@@ -290,7 +347,7 @@ export default function FavoritesDock() {
                 {items.map((offer) => {
                   const reverse = shortReverse(offer.parrainioReward, offer.reversal);
                   return (
-                    <li key={offer.slug} className={styles.item}>
+                    <li key={offer.slug} className={styles.item} data-public-favorite-slug={offer.slug}>
                       <Link href={`/offres/${offer.slug}`} className={styles.itemLink}>
                         <OfferLogo
                           name={offer.name}

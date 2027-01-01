@@ -14,7 +14,7 @@ npm ci
 
 > Écart de version connu : `package-lock.json` verrouille Next.js 16.3.3, alors que les
 > `node_modules` de cet environnement contiennent Next.js 16.5.3 installé hors lock.
-> Le build, l'audit, les 15 tests unitaires, les 19 tests E2E et les 10 tests
+> Le build, l'audit, les 20 tests unitaires, les 19 tests E2E et les 10 tests
 > d'intégration ont été validés avec les deux versions : 16.3.3 dans un dossier isolé
 > (`npm ci` depuis le lockfile, sans modifier le dépôt) et 16.5.3 dans le dépôt. Sur
 > Pages, `npm ci` installera 16.3.3 : relancer build, audit et tests après l'installation
@@ -50,7 +50,7 @@ Tout écoute sur `127.0.0.1`. Aucun service n'est exposé à l'extérieur.
 ## Commandes
 
 ```bash
-# Tests unitaires (19 tests)
+# Tests unitaires (20 tests)
 node --experimental-strip-types --no-warnings \
   --import ./tests/ts-extension-hook.mjs --test poc/architecture-a/scripts/test-unit.mjs
 

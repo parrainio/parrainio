@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
 import { getPublicOffer, getPublicOffers } from "@/lib/publicOffers";
 import { formatProductNames } from "@/lib/productNames";
@@ -7,6 +7,7 @@ import { observatoire } from "@/lib/observatoireConditions";
 import { canRequestReverse } from "@/lib/reverseEligibility";
 import { SITE_URL } from "@/lib/siteUrl";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
+import OfferUnavailableFallback from "@/components/OfferUnavailableFallback";
 import ReverseRequestForm from "./ReverseRequestForm";
 import styles from "./page.module.css";
 
@@ -58,7 +59,8 @@ export default async function ReverseRequestPage({ params }: ReverseRequestPageP
   const verifiedAt = offer.lastVerifiedAt ?? observatoireOffre?.verifieLe ?? null;
 
   return (
-    <main className={styles.page}>
+    <>
+    <main id="main" className={styles.page} data-public-offer={offer.slug}>
       <PublicHeaderServer />
       <section className={styles.wrapper}>
         <div className={styles.card}>
@@ -75,5 +77,7 @@ export default async function ReverseRequestPage({ params }: ReverseRequestPageP
       </section>
       <Link href={`/offres/${offer.slug}`} className={styles.notice}>Retour à l’offre</Link>
     </main>
+    <OfferUnavailableFallback slug={offer.slug} />
+    </>
   );
 }

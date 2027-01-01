@@ -1,6 +1,6 @@
 .footer {
   --green: #075846;
-  --orange: #ef873e;
+  --orange: #a94d0a;
   padding: 65px 0 27px;
   background: #043f34;
   color: #fff;
@@ -24,7 +24,7 @@
   gap: 10px;
   margin-bottom: 16px;
   color: #fff;
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.22rem;
   font-weight: 800;
   letter-spacing: -0.055em;
@@ -57,7 +57,7 @@
   line-height: 1.62;
 }
 
-.footerGrid h3 {
+.footerGrid h2 {
   margin: 4px 0 17px;
   color: #fff;
   font-size: 0.67rem;

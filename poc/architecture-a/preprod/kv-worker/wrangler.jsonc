@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../node_modules/wrangler/config-schema.json",
+  // Stockage KV isolé de PRÉPRODUCTION Parrainio (Durable Object SQLite,
+  // offre gratuite Cloudflare). Aucune ressource ni clé de production.
+  // Le jeton Bearer `KV_TOKEN` est un secret Worker (voir README préprod).
+  "name": "parrainio-preprod-kv",
+  "main": "index.js",
+  "compatibility_date": "2026-12-17",
+  "observability": {
+    "enabled": true
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "KVSTORE",
+        "class_name": "KVStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "KVStore"
+      ]
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": false
+}

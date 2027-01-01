@@ -1,16 +1,16 @@
 .page {
   --green: #075846;
   --green-dark: #043f34;
-  --orange: #ef873e;
+  --orange: #a94d0a;
   --cream: #f8f7f1;
   --ink: #173d35;
-  --muted: #71807d;
+  --muted: #5b6b68;
 
   min-height: 100vh;
   overflow: hidden;
   background: #fffdfa;
   color: var(--ink);
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: var(--font-dm-sans), Arial, sans-serif;
 }
 
 .container {
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 10px;
   color: var(--green);
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.22rem;
   font-weight: 800;
   letter-spacing: -0.055em;
@@ -79,7 +79,7 @@
 
 .nav a {
   position: relative;
-  color: #637870;
+  color: #4f625b;
   font-size: 0.83rem;
   font-weight: 700;
   text-decoration: none;
@@ -162,7 +162,7 @@
 .eyebrow,
 .kicker {
   margin-bottom: 7px;
-  color: #4d7b6b;
+  color: #3f6a5b;
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -193,7 +193,7 @@
 .readingCard h2,
 .ctaCard h2 {
   color: var(--green);
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-weight: 800;
   letter-spacing: -0.07em;
 }
@@ -343,7 +343,7 @@
 
 .visualHead small {
   margin-top: 2px;
-  color: #8b9994;
+  color: #5b6b68;
   font-size: 0.64rem;
 }
 
@@ -364,7 +364,7 @@
 
 .visualLabel {
   margin-bottom: 3px;
-  color: #8b9993;
+  color: #5b6b68;
   font-size: 0.6rem;
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -374,7 +374,7 @@
 .visualAmount {
   margin-bottom: 7px;
   color: var(--green);
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -389,7 +389,7 @@
   display: block;
   margin-bottom: 2px;
   color: #7d8f86;
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: var(--font-dm-sans), Arial, sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -422,14 +422,14 @@
 }
 
 .reverseProducts strong {
-  color: #b05c1f;
+  color: #9a4306;
   font-size: 0.72rem;
   font-weight: 800;
 }
 
 .reverseProducts span {
-  color: #b05c1f;
-  font-family: "Manrope", Arial, sans-serif;
+  color: #9a4306;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 0.8rem;
   font-weight: 800;
   white-space: nowrap;
@@ -446,8 +446,8 @@
 }
 
 .visualReverse strong {
-  color: #b05c1f;
-  font-family: "Manrope", Arial, sans-serif;
+  color: #9a4306;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -455,7 +455,7 @@
 }
 
 .visualReverse span {
-  color: #a3763f;
+  color: #7a551f;
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -472,7 +472,7 @@
   border-radius: 999px;
   color: #fff;
   background: var(--green);
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: var(--font-dm-sans), Arial, sans-serif;
   font-size: 0.8rem;
   font-weight: 800;
   text-decoration: none;
@@ -491,7 +491,7 @@
 
 .visualCode > span {
   display: block;
-  color: #8b9993;
+  color: #5b6b68;
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -509,7 +509,7 @@
 .visualCodeRow code {
   overflow: hidden;
   color: var(--green);
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -549,7 +549,7 @@
     inset 0 0 0 3px rgba(139, 83, 17, 0.1),
     0 8px 0 #d5912a,
     0 17px 24px rgba(151, 100, 28, 0.19);
-  color: #9a6117;
+  color: #4a2c00;
   font-family: Georgia, serif;
   font-size: 1.32rem;
   font-weight: 800;
@@ -566,9 +566,9 @@
 }
 
 .featuredCompactRow { display: grid; grid-template-columns: 132px 1fr; align-items: start; gap: 12px; }
-.featuredCompactRow h2 { margin: 2px 0 0; color: var(--green); font-family: "Manrope", Arial, sans-serif; font-size: .78rem; line-height: 1.1; letter-spacing: .08em; font-weight: 800; }
+.featuredCompactRow h2 { margin: 2px 0 0; color: var(--green); font-family: var(--font-manrope), Arial, sans-serif; font-size: .78rem; line-height: 1.1; letter-spacing: .08em; font-weight: 800; }
 .featuredCompactRow h2 span, .featuredCompactRow h2 em { display: block; }
-.featuredCompactRow h2 span { color: #71867b; }
+.featuredCompactRow h2 span { color: #5b6b68; }
 .featuredCompactRow h2 em { color: var(--orange); font-style: normal; }
 
 .valueBanner {
@@ -595,21 +595,21 @@
   margin-bottom: 22px;
 }
 
-.featuredHead h2 { margin: 0; color: var(--green); font-family: "Manrope", Arial, sans-serif; font-size: clamp(2rem, 3.4vw, 3rem); letter-spacing: -0.07em; line-height: 1; }
+.featuredHead h2 { margin: 0; color: var(--green); font-family: var(--font-manrope), Arial, sans-serif; font-size: clamp(2rem, 3.4vw, 3rem); letter-spacing: -0.07em; line-height: 1; }
 .featuredHead h2 em { color: var(--orange); font-style: normal; }
 .featuredLink { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-size: .75rem; font-weight: 800; }
 .featuredGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .featuredCard { padding: 9px; border: 1px solid #e0e9e2; border-radius: 20px; background: #fff; box-shadow: 0 10px 24px rgba(28,61,48,.04); }
 .featuredBrand { display: flex; align-items: center; gap: 7px; }
 .featuredBrand > span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 11px; color: #fff; font-weight: 800; }
-.featuredBrand small { display: block; color: #8a9892; font-size: .52rem; font-weight: 800; text-transform: uppercase; }
-.featuredBrand h3 { margin: 3px 0 0; color: var(--green); font-family: "Manrope", Arial, sans-serif; font-size: .9rem; }
+.featuredBrand small { display: block; color: #5b6b68; font-size: .52rem; font-weight: 800; text-transform: uppercase; }
+.featuredBrand h3 { margin: 3px 0 0; color: var(--green); font-family: var(--font-manrope), Arial, sans-serif; font-size: .9rem; }
 .featuredAmounts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
 .featuredAmounts div { padding: 5px 6px; border-radius: 10px; background: #f5f8f5; }
 .featuredAmounts div:last-child { background: #fff1e2; }
 .featuredAmounts small { display: block; min-height: 20px; color: #7f8e87; font-size: .54rem; line-height: 1.25; }
 .featuredAmounts strong { display: block; margin-top: 2px; color: var(--green); font-size: .82rem; }
-.featuredAmounts div:last-child strong { color: #d5722b; }
+.featuredAmounts div:last-child strong { color: #9a4306; }
 .featuredCta { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; padding-top: 5px; border-top: 1px solid #e7ece7; color: var(--green); font-size: .7rem; font-weight: 800; }
 
 .offersSection {
@@ -677,7 +677,7 @@
   border: 1px solid #dce6de;
   border-radius: 999px;
   background: #fff;
-  color: #637870;
+  color: #4f625b;
   font-size: 0.72rem;
   font-weight: 800;
   text-decoration: none;
@@ -767,13 +767,13 @@
   place-items: center;
   border-radius: 13px;
   color: #fff;
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-weight: 800;
 }
 
 .brand small {
   display: block;
-  color: #8a9892;
+  color: #5b6b68;
   font-size: 0.6rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -783,7 +783,7 @@
 .brand h3 {
   margin: 4px 0 0;
   color: var(--green);
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1rem;
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
@@ -858,7 +858,7 @@
 }
 
 .amounts div:last-child strong {
-  color: #d5722b;
+  color: #9a4306;
 }
 
 .condition {
@@ -866,7 +866,7 @@
   align-items: center;
   gap: 6px;
   margin: 9px 0 0;
-  color: #75867e;
+  color: #5b6b68;
   font-size: 0.64rem;
 }
 
@@ -883,7 +883,7 @@
 
 .offerCardCode > span {
   display: block;
-  color: #71807d;
+  color: #5b6b68;
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -901,7 +901,7 @@
 .offerCardCodeRow code {
   min-width: 0;
   color: var(--green);
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -944,7 +944,7 @@
 
 .emptyState strong {
   color: var(--green);
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.05rem;
 }
 
@@ -1040,7 +1040,7 @@
 .seoSection { padding: 0 0 90px; background: #fffdfa; }
 .seoGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 .seoGrid > div:first-child { padding: 22px 0; }
-.seoGrid h2 { margin: 0 0 16px; color: var(--green); font-family: "Manrope", Arial, sans-serif; font-size: clamp(2rem, 3vw, 3rem); line-height: 1.05; letter-spacing: -.07em; }
+.seoGrid h2 { margin: 0 0 16px; color: var(--green); font-family: var(--font-manrope), Arial, sans-serif; font-size: clamp(2rem, 3vw, 3rem); line-height: 1.05; letter-spacing: -.07em; }
 .seoGrid h2 em { color: var(--orange); font-style: normal; }
 .seoGrid p { color: var(--muted); font-size: .82rem; line-height: 1.65; }
 .faqCard { padding: 24px; border: 1px solid #e0e9e2; border-radius: 22px; background: #fff; }
@@ -1117,7 +1117,7 @@
 
 .readingPoints small {
   margin-top: 3px;
-  color: #78887f;
+  color: #5b6b68;
   font-size: 0.67rem;
   font-weight: 400;
 }
@@ -1177,7 +1177,7 @@
   border-radius: 50%;
   background: #efb648;
   box-shadow: 0 8px 0 #d5912a;
-  color: #9a6117;
+  color: #4a2c00;
   font-family: Georgia, serif;
   font-weight: 800;
   transform: rotate(-14deg);

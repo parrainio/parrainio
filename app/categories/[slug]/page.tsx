@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { CATEGORY_HUBS, getCategoryHub } from "@/lib/categoryHubs";
@@ -67,7 +67,7 @@ export default async function CategoryHubPage({ params }: HubParams) {
 
 function CategoryHubNotFound() {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <section className={styles.hero}>
         <div className={styles.container}>
           <h1 style={{ padding: "80px 0" }}>

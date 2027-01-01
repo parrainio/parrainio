@@ -22,6 +22,7 @@ import {
   verifyAlertToken,
   verifyQStashSignature,
 } from "../src/tokens.ts";
+import { configuredAdminOrigin, corsHeaders, isOriginAllowed } from "../src/cors.ts";
 import {
   buildMessage,
   encodeHeader,
@@ -507,4 +508,28 @@ test("offersLogic : cache de base isolé par seed, override/campagne non cachés
   const otherCorrections = { ...SEED.corrections };
   const recomputed = offersLogic.resolveOffer(seedA, undefined, { corrections: otherCorrections, ignoreCampaign: true });
   assert.notEqual(recomputed, a1, "cache non invalidé après changement de corrections");
+});
+
+test("CORS : origine exacte uniquement, jamais de wildcard", () => {
+  const allowed = "https://console.parrainio.fr";
+  const ok = corsHeaders(allowed, { ADMIN_ORIGIN: `${allowed}/` });
+  assert.equal(ok["access-control-allow-origin"], allowed);
+  assert.equal(ok["access-control-allow-credentials"], "true");
+
+  for (const env of [{}, { ADMIN_ORIGIN: "*" }, { ADMIN_ORIGIN: "https://autre.example" }, { ADMIN_ORIGIN: "pas une url" }]) {
+    const expected = env.ADMIN_ORIGIN === "https://autre.example" ? "https://autre.example" : null;
+    assert.equal(configuredAdminOrigin(env), expected, `origine configurée inattendue pour ${JSON.stringify(env)}`);
+    const denied = corsHeaders("http://evil.example", env);
+    assert.equal(denied["access-control-allow-origin"], undefined, "wildcard ou origine inconnue autorisée");
+    assert.equal(denied["access-control-allow-credentials"], undefined);
+    assert.ok(!Object.values(denied).includes("*"));
+    assert.equal(isOriginAllowed("http://evil.example", env), false);
+    assert.equal(isOriginAllowed(null, env), true, "requête sans Origin (curl/serveur) doit rester autorisée");
+  }
+  assert.equal(corsHeaders(null, {})["access-control-allow-origin"], undefined);
+  assert.equal(corsHeaders("http://evil.example", {})["access-control-allow-origin"], undefined);
+  assert.equal(isOriginAllowed(allowed, { ADMIN_ORIGIN: `${allowed}/` }), true);
+  assert.equal(isOriginAllowed("https://console.parrainio.fr.evil.example", { ADMIN_ORIGIN: allowed }), false);
+  assert.equal(isOriginAllowed("http://console.parrainio.fr", { ADMIN_ORIGIN: allowed }), false);
+  assert.equal(configuredAdminOrigin({ ADMIN_ORIGIN: "ftp://console.parrainio.fr" }), null);
 });

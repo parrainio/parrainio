@@ -123,6 +123,9 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
 - Phase 4 : les 19 tests E2E (16.3.3 et 16.5.3), les 10 tests d'intégration, les 11 tests
   alertes, les 6 tests de rétention et les 19 tests unitaires passent ; la CSP a été
   ajoutée à `_headers` (sans changement des 444 pages ni du sitemap).
+- Phase 5 (stabilisation) : E2E 19/19 et intégration 10/10 sur 16.3.3 et 16.5.3, unitaires
+  20/20, alertes 11/11, rétention 6/6, UI 11/11, responsive 19/19, audit 0 problème ;
+  aucune page ni URL statique modifiée.
 - Comparaison chiffrée phase 2 → phase 4 : [23-audit-seo-perf-phase4.md](23-audit-seo-perf-phase4.md).
 
 ## Limites SEO du statique
@@ -130,6 +133,8 @@ Rapport détaillé : `os.tmpdir()/parrainio-poc-tests-<uid>/audit-static.json`.
 - Un article de blog programmé n'apparaît qu'au rebuild qui suit son échéance.
   Le schedule QStash `0 6 * * *` sur `/api/cron/publish-scheduled` déclenche ce rebuild.
 - Une offre ajoutée au dépôt n'existe qu'après un rebuild.
-- Sans `POC_API_PROXY_ORIGIN` au build, les formulaires et l'admin ne joignent pas l'API.
+- Sans `POC_API_PROXY_ORIGIN` au build, `_worker.js` et `_routes.json` ne sont pas générés :
+  les formulaires et l'admin ne joignent pas l'API (le proxy `/api/*` est une fonction Pages,
+  pas une règle `_redirects`).
 - Un build avec Upstash indisponible peut retomber sur les JSON Git et publier des
   valeurs plus anciennes (voir [05-upstash-redis.md](05-upstash-redis.md)).

@@ -1,8 +1,12 @@
 # 20 — CPU Cloudflare : analyse, optimisations et procédure de mesure réelle
 
-Statut : **optimisations sûres implémentées et mesurées localement**. La limite Workers
-Free (10 ms CPU par invocation) **n'est pas démontrée** par ces mesures : la mesure réelle
-sur Cloudflare reste à faire lors d'un test autorisé. Aucun déploiement effectué.
+Statut (phase 5, 29/12/2026) : **cache de réponses et de fragments déployé sur le Worker
+de test `parrainio-api-poc` le 29/12/2026 à 15:22 UTC, version
+`c4da3e92-8319-44f0-8345-9992f29ab92d`**, CORS strict sans wildcard
+(`ADMIN_ORIGIN=http://127.0.0.1:8790`). L'ancienne version
+`55f3ea7e-a7a4-4a27-a992-067457750071` reste la référence avant optimisation. Mesures
+réelles avant (§ 5.5) et après (§ 5.6) ; aucun DNS, Vercel, SMTP, QStash ni production
+modifiés.
 
 ## 1. Pourquoi les mesures locales ne prouvent rien pour Workers Free
 
@@ -22,7 +26,25 @@ sur Cloudflare reste à faire lors d'un test autorisé. Aucun déploiement effec
 - Le mock KV local (port 4011) répond en mémoire ; les mesures ne représentent pas la
   latence Upstash.
 
-## 2. Mesure locale après optimisations (run final, 29/12/2026)
+## 2. Mesure locale après optimisations (29/12/2026)
+
+### 2.1 Comparaison phase 5 — cache de réponses + fragments
+
+Même VM et même outil, runs « avant » et « après » séparés (3–5 requêtes/ligne ; médiane
+et max CPU locaux). Les autres routes ont aussi varié sans changement de code (ex. login
+15,20 → 8,69 ms), ce qui rappelle le bruit de la VM : les gains ci-dessous sont indicatifs.
+
+| Route | Avant phase 5 (médiane / max) | Après phase 5 (médiane / max) | Gain médian indicatif |
+| --- | --- | --- | --- |
+| `GET /api/admin/offers` (267) | 17,38 / 21,92 ms | **8,08 / 9,04 ms** | **−53 %** |
+| `GET /api/offers` public (267) | 18,84 / 41,31 ms | **6,34 / 9,65 ms** | **−66 %** |
+| `GET /api/admin/export` (267) | 15,90 / 48,73 ms | **7,09 / 16,50 ms** | **−55 %** |
+
+Le pic local de l'export (16,50 ms) reste au-dessus de 10 ms sur une requête (cache froid /
+premier appel) ; les médianes passent sous 10 ms en local, sans valeur de preuve pour
+Cloudflare (le profileur local inclut des coûts workerd non facturés).
+
+### 2.2 Mesure locale après optimisations de base (phase 4, run historique)
 
 Environnement : Node 24, `wrangler dev`, profil V8, 3–5 requêtes/ligne, médiane CPU.
 `min–max` entre parenthèses. « Réf. 18 lots » = 18 invocations successives d'un lot de
@@ -77,11 +99,21 @@ saveOffer 16,46 ms, référence alertes 52,67 ms et **1 140 commandes KV** pour 
    (aucun aller-retour supplémentaire).
 6. **Moins de commandes KV dans un lot** : 606 commandes pour 18 lots contre 1 140
    documentés en phase 3 (facteur ~1,9), grâce au verrou paresseux et aux écritures regroupées.
-7. **Cache des `Response`/JSON** : non ajouté (invalidation complexe) ; voir options § 4.
+7. **Phase 5 — cache de réponses sérialisées** (`src/index.ts`) pour `/api/offers`,
+   `/api/admin/offers` et `/api/admin/export` : une entrée par route et par isolate,
+   clé = contenu brut KV (`admin:offer-overrides`, `admin:boosted-campaign`) + état actif
+   de campagne + période Hello Bank. Toute écriture admin change la valeur KV et invalide
+   donc immédiatement le cache ; aucune donnée personnelle n'est stockée ; la réponse
+   détail par slug, les avis, les alertes et les crons ne sont pas mis en cache.
+8. **Phase 5 — cache de fragments par offre** (`WeakMap` indexée par objet `ResolvedOffer`)
+   pour le payload public, le résumé admin et l'enregistrement d'export : chaque offre
+   n'est sérialisée qu'une fois ; après une modification, seules les offres touchées sont
+   reconstruites et resérialisées, puis assemblées en JSON. Les compteurs/stats admin
+   restent recalculés à partir des résumés en cache.
 
-Ces optimisations réduisent le travail et les accès Redis, mais **ne garantissent pas**
-10 ms sur Cloudflare : les routes de liste (267 offres), les lots d'alertes et les envois
-SMTP restent au-dessus de 10 ms en médiane locale.
+Ces optimisations réduisent fortement le CPU local des trois routes ciblées. La mesure
+réelle après déploiement (§ 5.6) confirme la baisse en régime stable ; les pics de cache
+froid, les lots d'alertes et les envois SMTP restent des risques.
 
 ## 3. Analyse par route (opérations, Redis, JSON, boucles)
 
@@ -107,10 +139,12 @@ SMTP restent au-dessus de 10 ms en médiane locale.
 ### Lecture des offres (`GET /api/offers`, `GET /api/admin/offers`)
 
 - 2 lectures KV (`overrides`, `campaign`), parse, 267 résolutions, complétude + stats
-  (admin), tri des catégories, `JSON.stringify` de ~267 offres. C'est le poste le plus
+  (admin), tri des catégories, `JSON.stringify` de ~267 offres. C'était le poste le plus
   lourd en boucles/JSON.
-- Optimisation sûre déjà en place : cache de résolution de base ; les overrides restent
-  appliqués à chaque requête (pas de cache de réponse).
+- Optimisations en place : cache de résolution de base, cache de réponses sérialisées par
+  contenu KV (une entrée par route) et cache de fragments par offre résolue. Les
+  overrides/campagne restent appliqués dès que la valeur KV change (invalidation par
+  contenu).
 - Piste si dépassement réel : pagination serveur par défaut de `/api/admin/offers`
   (le paramètre `limit` existe déjà ; la console charge actuellement tout pour filtrer
   côté client) ; réponse publique allégée ou cache HTTP conditionnel (`ETag`) ; mesure
@@ -163,14 +197,14 @@ Voir publication ci-dessus. Le coût principal est le parse/stringify de
 
 ## 4. Optimisations non retenues (et pourquoi)
 
-- Cache de réponse HTTP complet : invalidation à chaque écriture admin/avis/alerte,
-  risque de données périmées et de fuite de contenu privé ; gain incertain.
+- Cache HTTP edge/CDN ou `ETag` public : non retenu ; le cache est local à l'isolate et
+  invalidé par le contenu KV, sans purge distribuée ni donnée privée partagée.
 - Découpage des lots d'alertes en 27 lots : change le schedule QStash et la fenêtre ;
   à faire seulement si la mesure Cloudflare le justifie.
 - Pagination serveur de la console : modifie l'UX de recherche/filtres client ; à
-  planifier si `GET /api/admin/offers` dépasse la limite en réel.
-- Precalcul des payloads publics : duplication de logique, gain faible par rapport au
-  cache de résolution déjà en place.
+  planifier si `GET /api/admin/offers` dépasse encore la limite en réel.
+- Précalcul des payloads publics au build : non retenu ; le cache de fragments par objet
+  résolu évite la duplication de logique et couvre aussi les overrides et la campagne.
 
 ## 5. Procédure de mesure réelle sur Cloudflare (test autorisé, hors cette phase)
 
@@ -243,4 +277,188 @@ propriétaire de passer sur Workers Paid (5 $/mois) — **aucune dépense autori
 
 Un tableau `route | date | commit | nb requêtes | P50 | P90 | P99 | max | erreurs 1102 |
 KV distants (latence)` signé par la personne qui a mesuré. Tant que ce tableau n'existe
-pas, la compatibilité Workers Free reste **non vérifiée**.
+pas pour la version optimisée, la compatibilité Workers Free reste **non vérifiée**.
+
+### 5.5 Mesures réelles de référence (avant phase 5, Worker actuellement déployé)
+
+Worker de test `parrainio-api-poc`, version `55f3ea7e-a7a4-4a27-a992-067457750071`
+(code non optimisé, déployé le 29/12/2026 13:39:42 UTC, inchangé depuis).
+
+**Mesure de référence complète (13:55–14:00 UTC, `wrangler tail`, requêtes espacées de 1,25 s) :**
+
+- `/api/offers` : n=33, P50 2 ms, P90 4 ms, max 15 ms (2 ≥ 10 ms).
+- `/api/admin/offers` : n=35, P50 3 ms, P90 7 ms, P99 20 ms, max 20 ms (3 ≥ 10 ms).
+- `/api/admin/export` : n=35, P50 4 ms, P90 6 ms, P99 12 ms, max 12 ms (1 ≥ 10 ms).
+- `/api/admin/login` : n=11, P50 2 ms, P90 3 ms, max 3 ms (0 ≥ 10 ms).
+- `/api/admin/offers/boursobank` : n=10, P50 2 ms, max 2 ms ; `/api/admin/reviews` : n=10,
+  P50 1 ms, max 2 ms ; `/api/admin/campaign` : n=10, P50 1 ms, max 3 ms.
+- `/api/cron/alerts?dryRun=1&batch=0&count=18` : n=10, P50 2 ms, max 2 ms ;
+  `/api/cron/alerts?dryRun=1&slug=boursobank` : n=10, P50 2 ms, max 6 ms.
+- Global GraphQL (13:39–14:01 UTC) : 627 invocations, 0 erreur, CPU P50 2,589 ms,
+  P90 5,267 ms, P99 13,445 ms ; aucune erreur 1102 / `exceededCpu`.
+- Tailles des réponses : `/api/offers` 170 698 octets, `/api/admin/offers` 255 669,
+  `/api/admin/export` 306 056.
+
+**Nouvelle mesure de référence publique (14:48–14:49 UTC, même version, 20 `/health`,
+25 `/api/offers`, 10 `/api/public-offers`, 1 OPTIONS, requêtes espacées de 1,3 s) :**
+
+- `/api/offers` : n=25, P50 4 ms, P90 13 ms, max 16 ms, **6/25 ≥ 10 ms** ; durée totale
+  (wall) P50 159 ms, P90 284 ms, max 360 ms ; 25/25 HTTP 200, 0 erreur.
+- `/api/public-offers` : n=10, P50 2 ms, P90 3,1 ms, max 4 ms, 0/10 ≥ 10 ms ; wall P50 137 ms.
+- `/health` : n=18 événements tail reçus sur 20 requêtes, P50 1 ms, max 2 ms, 0 ≥ 10 ms.
+- GraphQL sur la fenêtre (14:48–14:50:30 UTC) : 56 requêtes, 0 erreur, 70 sous-requêtes ;
+  CPU P50 2,862 ms, P90 10,398 ms, P99 16,246 ms ; wall P50 133,924 ms, P90 254,005 ms,
+  P99 360,663 ms ; aucune erreur 1102 / `exceededCpu`.
+- OPTIONS `/api/admin/offers` avec une origine inconnue sur la version de référence :
+  HTTP 204 avec `access-control-allow-origin: *` (comportement avant le correctif CORS).
+
+Limite de ces mesures : elles portent sur la version **non optimisée**. La mesure réelle
+« après » exige un déploiement autorisé ; les chiffres locaux de la § 2.1 ne remplacent
+pas cette mesure.
+
+Après accord et déploiement de la phase 5, refaire cette mesure sur la nouvelle version :
+les chiffres ci-dessus sont la référence **avant** optimisation, pas le résultat du cache.
+
+### 5.6 Mesure réelle après déploiement de la phase 5 (Worker de test)
+
+Déploiement autorisé le 29/12/2026 à 15:22:22 UTC : version
+`c4da3e92-8319-44f0-8345-9992f29ab92d`, bundle 611,03 KiB / 91,69 KiB gzip, variables
+`ADMIN_ORIGIN=http://127.0.0.1:8790` et `API_PUBLIC_URL` conservée, secrets existants
+conservés, sauf le mot de passe admin de test redéfini avec une valeur aléatoire non
+conservée (à régénérer via `wrangler secret put PARRAINIO_ADMIN_PASSWORD` pour accéder à
+la console) ; SMTP, QStash et Deploy Hook non configurés.
+
+Vérifications fonctionnelles réelles immédiatement après déploiement : `/health` 200
+(`kvConfigured:true`, `smtpConfigured:false`, `alertsConfigured:true`,
+`deployHookConfigured:false`) ; `/api/offers` et `/api/public-offers` 200 (267 offres) ;
+`/api/admin/offers` 200 (267 offres, pagination 10) ; `/api/admin/export` 200 (267 offres,
+pagination 3) ; détail offre, avis (11), campagne et featured 200 ; `POST /api/admin/publish`
+200 `rebuildConfigured:false` ; admin et cron sans auth 401 ; cookie admin `HttpOnly`,
+`Secure`, `SameSite=None` (origine test 127.0.0.1 vers Worker), CSRF 403→200, origine
+inconnue 403, logout 200 puis session 401 ; `PUT` BoursoBank 24 € (offre fixe ; la
+valeur seed initiale « Jusqu'à 30 % de la commission Parrainio » est remplacée dans la
+base Upstash de test) sans rebuild puis relecture `/api/offers` et `/api/admin/export` à
+24 € (invalidation de cache confirmée ; donnée de test uniquement).
+
+CORS réel : OPTIONS avec `Origin: http://127.0.0.1:8790` → 204,
+`Access-Control-Allow-Origin: http://127.0.0.1:8790`, credentials `true` ; OPTIONS avec
+`Origin: http://evil.example` ou sans `Origin` → 204 sans en-tête ACAO ; GET public avec
+origine autorisée → ACAO exacte ; origine inconnue → aucune ACAO ; login avec origine
+inconnue → 403. Aucun `*`. Cette origine ne couvre que la console locale ; un accès
+navigateur direct au Worker depuis une autre origine exige d'ajouter cette origine exacte
+à `ADMIN_ORIGIN` ou de passer par le proxy local / Bearer. Le cookie `SameSite=None`
+n'a pas été exercé dans un vrai navigateur face au Worker déployé (scripts API et E2E
+local uniquement).
+
+Mesure des routes (29/12/2026 15:24:53–15:28:09 UTC, `wrangler tail`, 127 requêtes
+réellement mesurées espacées de 1,3 s, toutes HTTP 200, outcome `ok`, 0 exception) :
+
+| Route | n | CPU P50 | CPU P90 | CPU max | ≥ 10 ms | Durée totale P50 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `/health` | 12 | 0 ms | 0 ms | 0 ms | 0 | 0 ms |
+| `/api/offers` | 25 | **1 ms** | **2 ms** | **2 ms** | **0** | 131 ms |
+| `/api/public-offers` | 10 | **1 ms** | **2 ms** | **2 ms** | **0** | 130 ms |
+| `/api/admin/offers` | 25 | **2 ms** | **3 ms** | **3 ms** | **0** | 260 ms |
+| `/api/admin/export` | 25 | **2 ms** | **3 ms** | **3 ms** | **0** | 261 ms |
+| `/api/admin/offers/boursobank` | 10 | 2 ms | 3 ms | 3 ms | 0 | 390 ms |
+| `/api/admin/reviews` | 10 | 1 ms | 1,1 ms | 2 ms | 0 | 261 ms |
+| `/api/admin/campaign` | 10 | 1 ms | 1 ms | 1 ms | 0 | 260 ms |
+
+GraphQL (microsecondes) : fenêtre mesurée 15:24:50–15:28:15 UTC = 141 invocations
+(buckets par minute, incluant les échauffements), **0 erreur**, CPU P50 ≈ 2,0 ms,
+P90 ≈ 3,2 ms, P99 ≈ 3,5 ms, durée totale P50 ≈ 260 ms. Depuis le déploiement
+(15:22–15:35 UTC) : 176 invocations, **0 erreur**, 309 sous-requêtes, CPU P50 2,063 ms,
+P90 3,311 ms, P99 11,199 ms ; fenêtre de démarrage à froid (15:22–15:24:50 UTC, 36
+requêtes) : P50 2,128 ms, P90 10,161 ms, P99 15,599 ms, 0 erreur. Aucune erreur 1102 ni
+`exceededCpu` observée.
+
+Comparaison réelle avant / après (mêmes routes, `wrangler tail`, ms) :
+
+| Route | Avant : n, P50 / P90 / max / ≥ 10 ms | Après : n, P50 / P90 / max / ≥ 10 ms |
+| --- | --- | --- |
+| `/api/offers` | 25 ; 4 / 13 / 16 / **6** (14:48 UTC) | 25 ; **1 / 2 / 2 / 0** |
+| `/api/admin/offers` | 35 ; 3 / 7 / 20 / **3** (13:55–14:00) | 25 ; **2 / 3 / 3 / 0** |
+| `/api/admin/export` | 35 ; 4 / 6 / 12 / **1** (13:55–14:00) | 25 ; **2 / 3 / 3 / 0** |
+| `/api/public-offers` | 10 ; 2 / 3,1 / 4 / 0 (14:48 UTC) | 10 ; **1 / 2 / 2 / 0** |
+
+Les routes admin « avant » proviennent de la mesure de référence du même Worker
+`55f3ea7e…` (13:55–14:00 UTC) ; les routes publiques « avant » de la nouvelle mesure
+réelle du 14:48 UTC sur cette même version de référence. Les chiffres « après » sont en
+régime stable après échauffement ; les premières requêtes à froid dépassent encore
+parfois 10 ms (voir P90/P99 de la fenêtre 15:22–15:24:50).
+
+## 6. Compatibilité Workers Free, CORS et erreurs 1102 (phase 5)
+
+### 6.1 Ressources et limites Free
+
+- **Limite CPU applicable vérifiée le 29/12/2026** : l'API Worker settings de
+  `parrainio-api-poc` indique `usage_model=standard`, `compatibility_date=2026-12-17`,
+  `compatibility_flags=[nodejs_compat]`, `placement={}`, **aucun champ `limits`** (aucun
+  plafond CPU personnalisé) et uniquement des bindings `plain_text` / `secret_text`. Le
+  plan du compte n'est pas exposé par le jeton : la réponse compte n'a pas de champ
+  `plan` et `/accounts/<id>/subscriptions` répond 403. La limite applicable est donc
+  celle du plan du compte : **Free = 10 ms CPU/invocation** ; Paid = 30 s par défaut
+  (jusqu'à 5 min si configuré). Le plan doit être confirmé dans le dashboard pour
+  pouvoir affirmer « Free » ; aucune ressource payante n'a été créée ici.
+- **Aucune ressource payante** : pas de KV Workers, pas de Durable Objects, pas de Queues,
+  pas de Cron Triggers Cloudflare, pas de Smart Placement ; `observability.enabled` et
+  `nodejs_compat` sont disponibles sur Free. Upstash est appelé par `fetch`.
+- **Sous-requêtes** : `/api/offers` = 2 `fetch` Upstash (overrides + campagne) ;
+  `/api/admin/offers` et `/api/admin/export` = 2 avec l'auth (GET epoch + GET overrides) ;
+  détail admin = 3 (epoch + overrides + campagne). Tous restent sous la limite Free de
+  50 sous-requêtes/invocation.
+- **Lots d'alertes — réserve** : le champ `kvRoundTrips` affiché par l'API ne compte que
+  les étapes KV principales (3 en `dryRun`, ~5 pour un lot sans changement). Pour chaque
+  offre changée, `listActiveSubscribers` ajoute au moins un `SCAN` (et un pipeline `GET`
+  s'il y a des clés), puis un verrou/libération + un `SET` de réclamation, et chaque envoi
+  SMTP ajoute une connexion. Un lot de 14–15 offres peut donc dépasser 50 sous-requêtes
+  si beaucoup d'offres changent avec des abonnés : compatibilité Free **non démontrée**
+  pour les crons d'alertes, à vérifier lors de la mesure réelle (hors des trois routes
+  optimisées ici).
+- **Taille du bundle** : `wrangler deploy --dry-run` après phase 5 = **611,03 KiB brut /
+  91,69 KiB gzip**, très en dessous de la limite Free (3 Mo gzip ; 64 MiB non compressé).
+- **Mémoire** : caches bornés (1 entrée par route + WeakMap par offre résolue) ; environ
+  1 à 2 Mo de chaînes/objets au total, très loin des 128 Mo Free.
+- **Quotas Free** : 100 000 requêtes/jour, 10 ms CPU/invocation (l'attente réseau ne compte
+  pas), 128 Mo, 50 sous-requêtes/invocation. Pour les trois routes de lecture optimisées,
+  le CPU est le seul facteur à surveiller ; pour les lots d'alertes, le CPU **et** le
+  plafond de 50 sous-requêtes restent à vérifier.
+- **Distinguer CPU, durée totale et arrondis** : le CPU facturé ne compte que le temps
+  d'exécution du code (parsing, boucles, sérialisation JSON) ; l'attente des appels Upstash,
+  SMTP ou Deploy Hook est exclue. La durée totale (`wallTime`) inclut cette attente réseau
+  (souvent 130–390 ms ici) et n'est pas le CPU. `wrangler tail` expose `cpuTime` en
+  millisecondes entières arrondies vers le bas (0 pour moins de 1 ms) ; GraphQL
+  `workersInvocationsAdaptive` expose `cpuTimeP50/P90/P99` en microsecondes, plus précis.
+- **CORS** : `ADMIN_ORIGIN` est comparé exactement, jamais `*`. Si `ADMIN_ORIGIN` est
+  absent, `*` ou invalide : aucun `Access-Control-Allow-Origin` n'est émis et les requêtes
+  admin portant un en-tête `Origin` sont refusées (403). Les requêtes sans `Origin`
+  (curl, serveur à serveur, cron) restent autorisées. Sonde runtime `wrangler dev` avec
+  `ADMIN_ORIGIN=*` puis vide : OPTIONS sans `Access-Control-Allow-Origin`, POST admin avec
+  `Origin` → 403, sans `Origin` → 401. En ligne sur le Worker de test : `ADMIN_ORIGIN`
+  exactement `http://127.0.0.1:8790` (sonde OPTIONS/GET/login réelle du 29/12 : origine
+  autorisée acceptée, origine inconnue sans ACAO et refusée en 403 sur login/PUT).
+
+### 6.2 Pourquoi aucune erreur 1102 malgré des mesures > 10 ms
+
+- La limite de 10 ms CPU est un **budget de cohérence** : Cloudflare documente que chaque
+  isolate dispose d'une « built-in flexibility » pour les dépassements peu fréquents ;
+  seuls les dépassements répétés/soutenus sont arrêtés (`exceededCpu`, HTTP 503, erreur
+  1102). Un dépassement ponctuel réussi n'est donc pas une preuve de conformité.
+- Sur la version de test non optimisée, les dépassements mesurés étaient ponctuels
+  (2/33, 3/35 et 1/35 requêtes au-dessus de 10 ms sur la mesure complète ; 6/25 pour
+  `/api/offers` sur la nouvelle mesure publique ; 0 erreur sur 627 puis 56 invocations) :
+  ils entraient dans la tolérance. Un trafic plus soutenu ou répété peut les transformer
+  en erreurs 1102.
+- `wrangler tail` arrondit le CPU vers le bas à la milliseconde entière ; le CPU réel
+  peut être légèrement supérieur aux valeurs affichées. GraphQL (microsecondes) montre
+  ainsi P90 10,398 ms et P99 16,246 ms sur la fenêtre publique avant optimisation, et
+  P90 10,161 ms / P99 15,599 ms sur la fenêtre de démarrage à froid après optimisation.
+- Après optimisation, la fenêtre stable ne montre plus aucun dépassement (> 10 ms : 0/127
+  requêtes mesurées ; GraphQL P99 ≈ 3,5 ms). La fenêtre de démarrage à froid (36 requêtes)
+  garde des dépassements ponctuels (P90 10,161 ms, P99 15,599 ms) sans erreur 1102 :
+  l'isolate paie le démarrage, le JIT et le premier remplissage des caches.
+- Risques restants : cache froid / premier appel après déploiement, pics GC, routes hors
+  périmètre (lots d'alertes — CPU et sous-requêtes —, SMTP, sauvegardes admin) et
+  augmentation du volume d'avis ou d'overrides. Si une charge soutenue produit des
+  dépassements répétés, réduire les lots ou passer sur Workers Paid (5 $/mois) reste une
+  décision propriétaire.

@@ -1,11 +1,12 @@
 /**
  * Mock local du serveur REST Upstash Redis pour le prototype Architecture A.
  * État isolé en mémoire (jamais le KV de production). Seed :
- *   admin:offer-overrides ← data/offer-overrides.json + BoursoBank 24 € fixe
+ *   admin:offer-overrides ← data/offer-overrides.json (+ BoursoBank 24 € fixe
+ *   pour les fixtures de test, sauf MOCK_KV_REPO_DATA=1 qui garde le dépôt pur)
  *   admin:reviews          ← data/reviews.json
  *   admin:boosted-campaign ← data/boosted-campaign.json
  *
- * Commandes : GET, SET (NX/EX), EXISTS, DEL, INCR, EXPIRE, TTL, SCAN
+ * Commandes : GET, MGET, SET (NX/EX), EXISTS, DEL, INCR, EXPIRE, TTL, SCAN
  * (MATCH/COUNT), EVAL (libération de verrou compare-and-delete + compteur
  * atomique INCR/EXPIRE), POST /pipeline.
  * GET /dump → { keys, count, commandCount, ttls, values? } ;
@@ -26,14 +27,18 @@ const port = Number(process.env.MOCK_KV_PORT || 4011);
 function seedStore() {
   const store = new Map();
   const overrides = JSON.parse(fs.readFileSync(path.join(ROOT, "data/offer-overrides.json"), "utf8"));
-  overrides.boursobank = {
-    ...(overrides.boursobank ?? {}),
-    reversalMode: "fixed",
-    reversalFixedAmount: 24,
-    reversalRate: null,
-    parrainioReward: "24\u00a0€",
-    lastUpdated: "2026-12-23T08:00:00.000Z",
-  };
+  // Fixture historique des tests (BoursoBank 24 € fixe). Désactivée pour un build
+  // candidat propre depuis les données du dépôt : MOCK_KV_REPO_DATA=1.
+  if (process.env.MOCK_KV_REPO_DATA !== "1") {
+    overrides.boursobank = {
+      ...(overrides.boursobank ?? {}),
+      reversalMode: "fixed",
+      reversalFixedAmount: 24,
+      reversalRate: null,
+      parrainioReward: "24\u00a0€",
+      lastUpdated: "2026-12-23T08:00:00.000Z",
+    };
+  }
   const reviews = JSON.parse(fs.readFileSync(path.join(ROOT, "data/reviews.json"), "utf8"));
   const campaign = JSON.parse(fs.readFileSync(path.join(ROOT, "data/boosted-campaign.json"), "utf8"));
   store.set("admin:offer-overrides", JSON.stringify(overrides));
@@ -67,6 +72,7 @@ function execute(command) {
   const [nameRaw, ...args] = command;
   const name = String(nameRaw ?? "").toUpperCase();
   if (name === "GET") return store.get(args[0]) ?? null;
+  if (name === "MGET") return args.map((key) => store.get(key) ?? null);
   if (name === "SET") {
     const [key, value, ...options] = args;
     const nx = options.some((item) => String(item).toUpperCase() === "NX");
@@ -230,6 +236,12 @@ const server = http.createServer(async (request, response) => {
     response.statusCode = 500;
     response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify({ error: "mock-kv-failure" }));
+    return;
+  }
+  if (control.mode === "invalidjson") {
+    response.statusCode = 200;
+    response.setHeader("Content-Type", "application/json");
+    response.end("{not-json");
     return;
   }
   let body = "";

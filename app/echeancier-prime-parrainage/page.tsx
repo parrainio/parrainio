@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
@@ -45,7 +45,7 @@ const calculables = observatoire.offres.filter((offre) => offre.delaiStructure).
 
 export default function EcheancierPage() {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="how" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 

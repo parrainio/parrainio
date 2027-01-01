@@ -1,0 +1,34 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Worker API de PRÉPRODUCTION isolé (aucune ressource de production).
+  // Nom distinct de `parrainio-api-poc` ; aucune route www.parrainio.fr.
+  // Exposition réelle : Workers.dev dédié (aucun DNS ni domaine personnalisé
+  // modifié). L'URL réelle est portée par API_PUBLIC_URL et doit être reprise
+  // telle quelle dans POC_API_PROXY_ORIGIN du build Pages préproduction.
+  // Secrets attendus : voir poc/architecture-a/preprod/worker.env.example
+  // et le préflight `node poc/architecture-a/scripts/preflight-preprod.mjs`.
+  // Stockage : Worker KV isolé `parrainio-preprod-kv` (Durable Object SQLite).
+  "name": "parrainio-api-preprod",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  // Liaison de service vers le Worker KV isolé de préproduction : les appels
+  // KV passent par le réseau interne Cloudflare (pas d'appel public
+  // Worker→Worker sur workers.dev, qui est refusé par la plateforme).
+  "services": [
+    { "binding": "PREPROD_KV", "service": "parrainio-preprod-kv" }
+  ],
+  "vars": {
+    "PARRAINIO_CONTACT_EMAIL": "parrainage@parrainio.fr",
+    "SITE_URL": "https://parrainio-preprod.pages.dev",
+    "API_PUBLIC_URL": "https://parrainio-api-preprod.bidouche045.workers.dev",
+    "ADMIN_ORIGIN": "https://parrainio-preprod.pages.dev"
+  },
+  // Exposition dédiée via Workers.dev (identifiable, sans changement DNS) ;
+  // pas d'URL de prévisualisation aléatoire.
+  "workers_dev": true,
+  "preview_urls": false
+}

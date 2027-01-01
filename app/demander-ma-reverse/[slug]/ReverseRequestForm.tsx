@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { FormEvent, useRef, useState } from "react";
 import styles from "./page.module.css";
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { OffreObservatoire } from "@/lib/observatoireConditions";
 import { adaptCampaignText } from "@/lib/offerCampaigns";
 import {

@@ -1,21 +1,20 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { SVGProps } from "react";
-import { extractEurosAmount, computePotentialAdvantage } from "@/lib/eurosAmount";
 import PublicHeader from "@/components/PublicHeader";
-import OfferLogo from "@/components/OfferLogo";
-import OfferRewards from "@/components/OfferRewards";
-import { canRequestReverse } from "@/lib/reverseEligibility";
 import FAQ from "@/components/FAQ";
+import HomeHeroCard from "@/components/HomeHeroCard";
+import HomeCampaignSection from "@/components/HomeCampaignSection";
 import OfferSearchResults from "@/components/OfferSearchResults";
+import PublicCampaignLink from "@/components/PublicCampaignLink";
 import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getCurrentPeriodLabel } from "@/lib/currentPeriod";
 import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { getEffectivePublicOffers } from "@/lib/publicOffers";
+import { toClientManagedOffers } from "@/lib/clientOffers";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
-import { getOfferReferralUrl } from "@/data/offers";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import styles from "./page.module.css";
 
@@ -51,41 +50,34 @@ export default async function Home() {
   // seules offres en pourcentage, puis politique et données locales.
   const [effectiveOffers, campaign] = await Promise.all([getEffectivePublicOffers(), getActiveBoostedCampaign()]);
   const managedOffers = applyHelloBankReward(effectiveOffers);
-  const campaignOffers = campaign
-    ? campaign.offerSlugs.map((slug) => managedOffers.find((offer) => offer.slug === slug)).filter((offer) => offer !== undefined)
+  // Payload RSC allégé : les composants client ne reçoivent que les champs utiles.
+  const clientOffers = toClientManagedOffers(managedOffers);
+  // L'accueil ne sérialise plus les 267 offres dans le HTML/RSC : seules les
+  // offres affichées (6 résultats + campagne) sont transmises, la recherche
+  // charge l'index complet à la demande (/offres-index.json).
+  const initialSearchOffers = clientOffers.slice(0, 6);
+  const initialCampaignOffers = campaign
+    ? campaign.offerSlugs
+        .map((slug) => clientOffers.find((offer) => offer.slug === slug))
+        .filter((offer): offer is (typeof clientOffers)[number] => Boolean(offer))
     : [];
   const categories = Array.from(new Set(managedOffers.map((offer) => offer.categoryGroup)));
+  const categorySlugByGroup = Object.fromEntries(
+    CATEGORY_HUBS.map((hub) => [hub.group, hub.slug] as const),
+  );
   const homeCategories = CATEGORY_HUBS
     .filter((hub) => (categories as string[]).includes(hub.group))
     .map((hub) => ({ slug: hub.slug, label: hub.group }))
     .sort((a, b) => HOME_CATEGORY_ORDER.indexOf(a.label) - HOME_CATEGORY_ORDER.indexOf(b.label));
-  const boursobank = managedOffers.find((offer) => offer.slug === "boursobank") ?? managedOffers[0];
-  /* Carte hero 100 % pilotée par la même donnée gérée que les fiches
-     (seed + overrides admin KV/Git). Aucun montant BoursoBank codé en dur,
-     aucune seconde source : les valeurs affichées dérivent de l'offre
-     mergée, avec un affichage conditionnel pour parrainioReward nul. */
-  const heroRewards = {
-    partnerReward: boursobank.partnerReward.trim(),
-    parrainioReward: boursobank.parrainioReward,
-  };
-  const heroRewardsColumns = [
-    { label: "VOUS GAGNEZ", display: heroRewards.partnerReward },
-    heroRewards.parrainioReward
-      ? { label: "PARRAINIO REVERSE EN PLUS", display: `+${heroRewards.parrainioReward}` }
-      : null,
-  ].filter((value): value is { label: string; display: string } => Boolean(value));
-  const marketingTotalValue = computePotentialAdvantage(
-    heroRewards.partnerReward,
-    heroRewards.parrainioReward,
-  );
-  const marketingAmountValue = extractEurosAmount(heroRewards.partnerReward);
-  const marketingAmountText =
-    marketingAmountValue !== null
-      ? `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(marketingAmountValue)}`
-      : boursobank.partnerReward.trim();
-  const marketingTotalText = marketingTotalValue === null
-    ? null
-    : `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(marketingTotalValue)} €`;
+  const heroOffer = managedOffers.find((offer) => offer.slug === "boursobank") ?? managedOffers[0] ?? null;
+  const initialCampaign = campaign
+    ? {
+        title: campaign.title,
+        headline: campaign.headline,
+        durationLabel: campaign.durationLabel,
+        offerSlugs: [...campaign.offerSlugs],
+      }
+    : null;
   const websiteStructuredData = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -94,7 +86,7 @@ export default async function Home() {
   };
 
   return (
-    <main id="top" className={styles.page}>
+    <main id="main" className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteStructuredData) }} />
       <div className={styles.homeHeader}><PublicHeader active="home" campaignActive={Boolean(campaign)} /></div>
       <section className={styles.compactHero}>
@@ -115,46 +107,34 @@ export default async function Home() {
                 <Image className={styles.heroRewardIllustration} src="/images/illustrations/home-hero-plus30.webp" alt={REVERSAL_COPY.heroAlt} width={1699} height={926} unoptimized />
               </div>
             </div>
-            <div className={styles.heroIllustration} aria-label="Aperçu de l'offre Boursobank">
-              <div className={styles.illustrationBlob} aria-hidden="true" />
-              <div className={styles.laurierBranch} aria-hidden="true"><span /><span /><span /><span /><span /><span /></div>
-              <div className={styles.illustrationRing} aria-hidden="true" />
-              <div className={styles.marketingCard}>
-                <div className={styles.marketingCardHeader}>
-                  <div className={styles.marketingBrand}>
-                    <OfferLogo name={boursobank.name} logo={boursobank.logo} color={boursobank.color} logoLetter={boursobank.logoLetter} size={36} className={styles.marketingLogo} />
-                    <span><strong>{boursobank.name}</strong><small>Vue d&apos;ensemble</small></span>
-                  </div>
-                  <span className={styles.readablePill}>Simple à lire</span>
-                </div>
-                <div className={styles.marketingDivider} />
-                <small className={styles.marketingLabel}>Une vraie offre, en clair</small>
-                <strong className={styles.marketingAmount}>{marketingAmountText} <small>€</small></strong>
-                <div className={styles.marketingRows}>{heroRewardsColumns.map(({ label, display }) => <div key={label}><span>{label}</span><strong>{display}</strong></div>)}</div>
-                {marketingTotalText ? <div className={styles.marketingTotal}><span>Avantage potentiel</span><strong>Jusqu&apos;à {marketingTotalText}</strong></div> : null}
-                <Link href={`/offres/${boursobank.slug}`} className={styles.marketingCta}>En profiter →</Link>
-                {canRequestReverse(boursobank) ? <Link href={`/demander-ma-reverse/${boursobank.slug}`} className={styles.marketingReverseLink}>Déjà parrainé ? Demander ma reverse →</Link> : null}
-              </div>
-              <div className={styles.marketingCoin} aria-hidden="true">€</div>
-            </div>
+            <HomeHeroCard initialOffer={heroOffer} />
           </div>
         </div>
       </section>
       <section className={styles.discoverySection} aria-label="Rechercher une offre et parcourir les catégories">
         <div className={styles.container}>
-          <OfferSearchResults offers={managedOffers} categories={homeCategories} />
+          <OfferSearchResults
+            initialOffers={initialSearchOffers}
+            totalCount={clientOffers.length}
+            categories={homeCategories}
+            categorySlugByGroup={categorySlugByGroup}
+            categoryOrder={HOME_CATEGORY_ORDER}
+          />
         </div>
       </section>
-      {campaign ? <section className={styles.campaignSection} aria-labelledby="campaign-title"><div className={styles.container}><div className={styles.campaignIntro}><span>{campaign.durationLabel}</span><h2 id="campaign-title">{campaign.headline}</h2><p>{REVERSAL_COPY.campaignIntro}</p><Link href="/offres-boostees" className={styles.campaignLink}>Découvrir les cinq offres →</Link></div><div className={styles.campaignCards}>{campaignOffers.map((offer) => {
-        const referralUrl = getOfferReferralUrl(offer);
-        return <article className={styles.campaignCard} key={offer.slug}>
-          <div className={styles.campaignBrand}><OfferLogo name={offer.name} logo={offer.logo} color={offer.color} logoLetter={offer.logoLetter} size={34} /><h3>{offer.name}</h3></div>
-          <OfferRewards offer={offer.slug === "etoro" ? { ...offer, partnerReward: "0 €" } : offer} compact />
-          {offer.referralCode ? <p className={styles.campaignReferralCode}>Code public <code>{offer.referralCode}</code></p> : referralUrl ? <a className={styles.campaignReferralLink} href={referralUrl} target="_blank" rel="noopener noreferrer">Lien de parrainage ↗</a> : null}
-          <Link href={`/offres/${offer.slug}`} className={styles.campaignCardLink}>Voir l&apos;offre →</Link>
-        </article>;
-      })}</div></div></section> : null}
-      <section className={styles.howSection}><div className={styles.container}><div className={styles.howHeader}><h2>Profiter des offres de parrainage, <em>c’est simple.</em></h2></div><div className={styles.howSteps}><div><b>01</b><span>Choisissez une offre</span></div><i>→</i><div><b>02</b><span>Utilisez notre lien ou code de parrainage</span></div><i>→</i><div><b>03</b><span>Validez les conditions</span></div><i>→</i><div><b>04</b><span>Demandez votre reverse</span></div></div></div></section>
+      <section className={styles.howSection}>
+        <div className={styles.container}>
+          <div className={styles.howHeader}><h2>Profiter des offres de parrainage, <em>c’est simple.</em></h2></div>
+          <div className={styles.howSteps}>
+            <div><b>01</b><span>Choisissez une offre</span></div><i>→</i>
+            <div><b>02</b><span>Utilisez notre lien ou code de parrainage</span></div><i>→</i>
+            <div><b>03</b><span>Validez les conditions</span></div><i>→</i>
+            <div><b>04</b><span>Demandez votre reverse</span></div>
+          </div>
+          <p className={styles.howNote}>Le reversement Parrainio est distinct de la prime du partenaire. <Link href="/reversement-parrainage" data-analytics-event="reverse_guide_click" data-analytics-location="home_steps">Comment fonctionne le reversement&nbsp;? →</Link></p>
+        </div>
+      </section>
+      <HomeCampaignSection initialCampaign={initialCampaign} initialOffers={initialCampaignOffers} />
       <FAQ />
       <footer className={styles.footer}>
         <div className={styles.container}>
@@ -168,7 +148,7 @@ export default async function Home() {
             <div>
               <h3>Découvrir</h3>
               <Link href="/offres">Les offres</Link>
-              {campaign ? <Link href="/offres-boostees">Offres boostées</Link> : null}
+              <PublicCampaignLink initialActive={Boolean(campaign)} href="/offres-boostees">Offres boostées</PublicCampaignLink>
               <Link href="/classement-primes-parrainage">Classement des primes</Link>
               <Link href="/codes-parrainage">Codes promo / parrainage</Link>
             </div>

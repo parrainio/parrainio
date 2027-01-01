@@ -1,4 +1,4 @@
-.page { --green:#075846; --green-dark:#043f34; --orange:#ef873e; --cream:#f8f7f1; --ink:#173d35; --muted:#71807d; min-height:100vh; background:#fffdfa; color:var(--ink); font-family:"DM Sans",Arial,sans-serif; /* Complément : masque le CTA header qui dépasse de 10px à 768px (même correctif que /offres et /avis-clients — problème global du header, hors périmètre). */ overflow-x:clip; }
+.page { --green:#075846; --green-dark:#043f34; --orange:#a94d0a; --cream:#f8f7f1; --ink:#173d35; --muted:#5b6b68; min-height:100vh; background:#fffdfa; color:var(--ink); font-family:var(--font-dm-sans),Arial,sans-serif; /* Complément : masque le CTA header qui dépasse de 10px à 768px (même correctif que /offres et /avis-clients — problème global du header, hors périmètre). */ overflow-x:clip; }
 .container { width:min(1160px,calc(100% - 48px)); margin:0 auto; }
 .page h1,.page h2,.page h3,.page p { margin-top:0; }
 .page h1 em,.page h2 em { color:var(--orange); font-style:normal; }
@@ -8,20 +8,20 @@
 .breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:0; font-size:.8rem; }
 .breadcrumb a { color:var(--green); font-weight:700; text-decoration:none; }
 .breadcrumb a:hover { text-decoration:underline; text-underline-offset:3px; }
-.breadcrumb span { color:#9fb2a7; }
+.breadcrumb span { color:#5b6b68; }
 .breadcrumb strong { color:var(--muted); font-weight:700; }
 
 /* ── Workspace : panneau gauche + classement ─────────────── */
 .workspace { display:block; }
 .sidePanel { min-width:0; }
-.panelTitle { margin-bottom:12px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:clamp(1.85rem,2.7vw,2.5rem); font-weight:800; letter-spacing:-.055em; line-height:1.04; }
+.panelTitle { margin-bottom:12px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:clamp(1.85rem,2.7vw,2.5rem); font-weight:800; letter-spacing:-.055em; line-height:1.04; }
 /* Visuel d'introduction : remplace le pavé de texte dans la colonne gauche.
    La colonne fait 300 px sur desktop (grille workspace) ; le plafond évite
    qu'il ne domine l'écran sur tablette et mobile. */
 .panelImage { display:block; width:100%; max-width:420px; height:auto; margin:0 0 4px; border-radius:24px; background:var(--cream); box-shadow:0 14px 30px rgba(7,88,70,.12); }
 .panelCount { margin-bottom:4px; color:var(--muted); font-size:.88rem; line-height:1.55; }
-.panelCount strong { color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:1.05rem; letter-spacing:-.02em; }
-.selectLabel { display:block; margin:14px 0 7px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.7rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+.panelCount strong { color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:1.05rem; letter-spacing:-.02em; }
+.selectLabel { display:block; margin:14px 0 7px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:.7rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
 .selectWrap { position:relative; max-width:340px; }
 .familySelect { width:100%; padding:11px 36px 11px 14px; border:1.5px solid #dfe8e1; border-radius:12px; background:#fff; color:var(--ink); font-family:inherit; font-size:.86rem; font-weight:700; cursor:pointer; appearance:none; -webkit-appearance:none; transition:border-color .15s ease; }
 .familySelect:hover { border-color:var(--green); }
@@ -39,13 +39,13 @@
 .transparency ul { margin:0 0 10px; padding:0; list-style:none; display:grid; gap:6px; }
 .transparency li { position:relative; padding-left:22px; color:var(--muted); font-size:.82rem; line-height:1.5; }
 .transparency li::before { content:"✓"; position:absolute; left:0; top:0; color:#398268; font-weight:800; }
-.updated { margin:10px 0 0; color:#8ca396; font-size:.72rem; }
+.updated { margin:10px 0 0; color:#5b6b68; font-size:.72rem; }
 
 /* ── Sections ─────────────────────────────────────────────── */
 .section { padding:44px 0; background:#fffdfa; }
 .sectionAlt { padding:44px 0; background:#f5f8f5; }
 .sectionHead { max-width:700px; margin-bottom:22px; }
-.sectionHead h2 { margin-bottom:9px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:clamp(1.55rem,2.9vw,2.2rem); font-weight:800; letter-spacing:-.05em; line-height:1.08; }
+.sectionHead h2 { margin-bottom:9px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:clamp(1.55rem,2.9vw,2.2rem); font-weight:800; letter-spacing:-.05em; line-height:1.08; }
 .sectionHead p { margin-bottom:0; color:var(--muted); font-size:.9rem; line-height:1.6; }
 
 /* ── Classement : select familles + lignes accordéon (grille réelle) ── */
@@ -54,7 +54,7 @@
    « Conditions » est désormais un indicateur compact (⋯ + popover).  */
 .rankCols { display:grid; grid-template-columns:30px minmax(0,1.8fr) 165px 175px 34px 24px 112px; gap:14px; align-items:center; }
 /* H2 de la liste de classement (au-dessus des lignes, panneau droit) */
-.rankTitle { margin:0 0 12px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:clamp(1.25rem,2vw,1.55rem); font-weight:800; letter-spacing:-.04em; line-height:1.15; }
+.rankTitle { margin:0 0 12px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:clamp(1.25rem,2vw,1.55rem); font-weight:800; letter-spacing:-.04em; line-height:1.15; }
 .rankList { display:flex; flex-direction:column; gap:8px; }
 .rankHead { display:grid; grid-template-columns:30px minmax(0,1.8fr) 165px 175px 34px 24px 112px; gap:14px; align-items:center; padding:9px 14px; color:#5d7168; font-size:.62rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
 .hRank { text-align:center; }
@@ -71,7 +71,7 @@
 .rankSummary { display:grid; grid-template-columns:30px minmax(0,1.8fr) 165px 175px 34px 24px; gap:14px; align-items:center; padding:9px 14px; min-height:50px; cursor:pointer; list-style:none; }
 .rankSummary::-webkit-details-marker { display:none; }
 .rankSummary > * { min-width:0; overflow-wrap:anywhere; }
-.rankNum { text-align:center; color:#9fb2a7; font-weight:800; font-size:.8rem; }
+.rankNum { text-align:center; color:#5b6b68; font-weight:800; font-size:.8rem; }
 .offerCell { display:flex; align-items:center; gap:11px; min-width:0; }
 .offerCell > svg, .offerCell > span:first-child { flex:none; }
 /* Nom d'offre : retour à la ligne AU NIVEAU DES MOTS, jamais caractère par
@@ -84,18 +84,18 @@
    montants et des libellés courts. */
 .offerName { min-width:0; overflow-wrap:break-word; word-break:normal; }
 .offerName strong { display:block; color:var(--ink); font-size:.88rem; letter-spacing:-.01em; }
-.offerName small { display:block; color:#8ca396; font-size:.7rem; }
+.offerName small { display:block; color:#5b6b68; font-size:.7rem; }
 .primeCell { display:flex; flex-direction:column; gap:1px; min-width:0; overflow-wrap:anywhere; }
-.primeCell strong { color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.94rem; letter-spacing:-.02em; }
+.primeCell strong { color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:.94rem; letter-spacing:-.02em; }
 .reverseCell { display:flex; flex-direction:column; gap:2px; min-width:0; overflow-wrap:anywhere; }
-.reverseBadge { display:inline-block; width:fit-content; max-width:100%; padding:3px 10px; border-radius:999px; background:rgba(239,135,62,.13); color:#b05c1f; font-size:.74rem; font-weight:800; white-space:normal; overflow-wrap:anywhere; }
-.reverseNone { color:#9fb2a7; font-size:.8rem; }
+.reverseBadge { display:inline-block; width:fit-content; max-width:100%; padding:3px 10px; border-radius:999px; background:rgba(239,135,62,.13); color:#9a4306; font-size:.74rem; font-weight:800; white-space:normal; overflow-wrap:anywhere; }
+.reverseNone { color:#5b6b68; font-size:.8rem; }
 /* Conditions : indicateur compact + popover à la demande (jamais affichées en permanence). */
 .condCell { position:relative; display:flex; justify-content:center; min-width:0; }
 .condDots { display:inline-grid; place-items:center; width:30px; height:30px; padding:0; border:1px solid #dfe8e1; border-radius:50%; background:#fff; color:var(--green); font-size:.95rem; font-weight:800; line-height:1; cursor:pointer; transition:border-color .15s ease,background .15s ease,color .15s ease; }
 .condDots:hover { border-color:var(--green); background:#eef5ef; }
 .condPopover { display:none; position:absolute; top:calc(100% + 9px); right:0; z-index:30; width:min(430px,72vw); max-height:52vh; overflow-y:auto; padding:12px 14px; border:1px solid #dfe8e1; border-radius:14px; background:#fff; box-shadow:0 16px 34px rgba(28,61,48,.16); text-align:left; }
-.condPopover strong { display:block; margin-bottom:7px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.68rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+.condPopover strong { display:block; margin-bottom:7px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:.68rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
 .condPopover ul { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
 .condPopover li { position:relative; padding-left:14px; color:#415b53; font-size:.76rem; line-height:1.5; overflow-wrap:anywhere; }
 .condPopover li::before { content:"·"; position:absolute; left:2px; top:0; color:var(--orange); font-weight:800; }
@@ -114,11 +114,11 @@
 /* Corps ouvert : conditions complètes + reverse */
 .rankBody { display:grid; grid-template-columns:1.5fr 1fr; gap:18px; padding:4px 14px 14px 58px; border-top:1px dashed #e3ece5; margin-top:-1px; }
 .rankBodyCol { min-width:0; }
-.rankBodyTitle { display:block; margin-bottom:7px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.72rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+.rankBodyTitle { display:block; margin-bottom:7px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:.72rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
 .rankConditions { margin:0; padding:0; list-style:none; display:grid; gap:4px; }
 .rankConditions li { position:relative; padding-left:16px; color:var(--muted); font-size:.78rem; line-height:1.5; }
 .rankConditions li::before { content:"·"; position:absolute; left:2px; top:0; color:var(--orange); font-weight:800; }
-.rankReverseValue { margin:0 0 6px; color:#b05c1f; font-family:"Manrope",Arial,sans-serif; font-size:1.05rem; font-weight:800; letter-spacing:-.02em; }
+.rankReverseValue { margin:0 0 6px; color:#9a4306; font-family:var(--font-manrope),Arial,sans-serif; font-size:1.05rem; font-weight:800; letter-spacing:-.02em; }
 .rankReverseNote { margin:0; color:var(--muted); font-size:.76rem; line-height:1.55; }
 .emptyState { margin-top:14px; color:var(--muted); font-size:.9rem; }
 
@@ -135,14 +135,14 @@
 .familyCard { display:flex; align-items:center; gap:12px; padding:14px 16px; border:1px solid #e0e9e2; border-radius:16px; background:#fff; color:inherit; text-decoration:none; transition:transform .15s ease,box-shadow .15s ease; }
 .familyCard:hover { transform:translateY(-2px); box-shadow:0 12px 26px rgba(34,74,58,.1); }
 .familyCard span { min-width:0; }
-.familyCard small { display:block; margin-bottom:2px; color:#8ca396; font-size:.66rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; overflow-wrap:anywhere; }
+.familyCard small { display:block; margin-bottom:2px; color:#5b6b68; font-size:.66rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; overflow-wrap:anywhere; }
 .familyCard strong { display:block; color:var(--ink); font-size:.86rem; }
-.familyCard em { display:block; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.8rem; font-style:normal; font-weight:800; letter-spacing:-.01em; }
+.familyCard em { display:block; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:.8rem; font-style:normal; font-weight:800; letter-spacing:-.01em; }
 
 /* ── FAQ visible (source unique du JSON-LD FAQPage) ───────── */
 .faqList { display:grid; grid-template-columns:repeat(2,1fr); gap:13px; }
 .faqItem { padding:18px 20px; border:1px solid #e0e9e2; border-radius:16px; background:#fff; }
-.faqItem h3 { margin:0 0 7px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.98rem; letter-spacing:-.03em; }
+.faqItem h3 { margin:0 0 7px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:.98rem; letter-spacing:-.03em; }
 .faqItem p { margin-bottom:0; color:var(--muted); font-size:.81rem; line-height:1.55; }
 
 .variableList { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
@@ -153,7 +153,7 @@
 
 .explainer { display:grid; grid-template-columns:repeat(2,1fr); gap:13px; }
 .explainer > div { padding:18px 20px; border:1px solid #e0e9e2; border-radius:16px; background:#fff; }
-.explainer h3 { margin:0 0 7px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:.98rem; letter-spacing:-.03em; }
+.explainer h3 { margin:0 0 7px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:.98rem; letter-spacing:-.03em; }
 .explainer p { margin-bottom:0; color:var(--muted); font-size:.81rem; line-height:1.55; }
 .excludedNote { max-width:760px; margin:18px 0 0; padding:15px 18px; border-radius:14px; background:#f5f8f5; color:var(--muted); font-size:.8rem; line-height:1.55; }
 .excludedNote a { color:var(--green); font-weight:800; text-decoration:underline; text-underline-offset:3px; }
@@ -162,8 +162,8 @@
 /* ── CTA final ────────────────────────────────────────────── */
 .ctaSection { padding:0 0 72px; background:#fffdfa; }
 .ctaCard { position:relative; display:flex; align-items:center; justify-content:space-between; gap:36px; overflow:hidden; padding:clamp(30px,4.5vw,50px); border-radius:26px; background:#ffead4; }
-.ctaCard h2 { margin:0 0 11px; color:var(--green); font-family:"Manrope",Arial,sans-serif; font-size:clamp(1.7rem,3vw,2.6rem); font-weight:800; letter-spacing:-.06em; line-height:1.06; }
-.ctaCard > div > p { max-width:540px; margin-bottom:0; color:#7d6a52; font-size:.9rem; line-height:1.6; }
+.ctaCard h2 { margin:0 0 11px; color:var(--green); font-family:var(--font-manrope),Arial,sans-serif; font-size:clamp(1.7rem,3vw,2.6rem); font-weight:800; letter-spacing:-.06em; line-height:1.06; }
+.ctaCard > div > p { max-width:540px; margin-bottom:0; color:#665138; font-size:.9rem; line-height:1.6; }
 .ctaActions { display:flex; flex:none; flex-wrap:wrap; gap:11px; max-width:330px; }
 .ctaActions .primaryButton { padding:13px 18px; }
 
@@ -212,7 +212,7 @@
   .offerCell { flex:1 1 100%; padding-left:26px; }
   .primeCell,.reverseCell { flex:1 1 100%; flex-direction:row; align-items:baseline; gap:7px; }
   .condCell { position:absolute; top:12px; right:44px; display:block; }
-  .cellLabel { display:inline; flex:none; color:#8ca396; font-size:.6rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+  .cellLabel { display:inline; flex:none; color:#5b6b68; font-size:.6rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
   .primeCell strong { font-size:.94rem; }
   .condText { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; overflow:hidden; }
   .chev { position:absolute; top:12px; right:12px; }

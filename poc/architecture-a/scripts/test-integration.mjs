@@ -132,7 +132,15 @@ try {
     const favoris = await proxyJson("/mes-favoris.html");
     assert(favoris.status === 200 && (await favoris.text()).includes("Mes favoris"), "/mes-favoris absent");
     const adminPage = await proxyJson("/admin/index.html");
-    assert(adminPage.status === 200 && (await adminPage.text()).includes("Console admin"), "console admin absente");
+    const adminHtml = await adminPage.text();
+    assert(
+      adminPage.status === 200 &&
+        adminHtml.includes("Parrainio — Administration") &&
+        adminHtml.includes("./api.js") &&
+        !adminHtml.includes("./data.js") &&
+        (await proxyJson("/admin/api.js")).status === 200,
+      "console admin absente ou incomplète",
+    );
     const offers = await proxyJson("/api/public-offers");
     assert(offers.status === 200, `GET /api/public-offers via proxy → HTTP ${offers.status}`);
     const offersData = await offers.json();

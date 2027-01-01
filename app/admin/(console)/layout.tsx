@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { redirect } from "next/navigation";
 import { logoutAdmin } from "@/app/admin/actions";
 import { isAdminAuthenticated } from "@/lib/adminAuth";

@@ -180,9 +180,24 @@ try {
       const metrics = await assertFit(page, "accueil");
       // Menu catégories (bouton + liens) et menu parcours.
       await openHomeMenu(page, '[class*="PublicHeader_categoryTrigger"]', "#offers-category-menu", "accueil/catégories");
-      // Le menu parcours n'existe que si l'offre de parcours est rendue.
-      if ((await page.locator('[class*="PublicHeader_parcoursToggle"]').count()) > 0) {
-        await openHomeMenu(page, '[class*="PublicHeader_parcoursToggle"]', "#parcours-1000-menu", "accueil/parcours");
+      // Sur mobile, la navigation principale est repliée derrière un bouton menu.
+      const mobileToggle = page.locator('[class*="PublicHeader_mobileMenuToggle"]:visible').first();
+      const hasMobileMenu = (await mobileToggle.count()) > 0;
+      if (hasMobileMenu) {
+        assert((await mobileToggle.getAttribute("aria-expanded")) === "false", "menu mobile déjà ouvert");
+        await mobileToggle.click();
+        await waitUntil(async () => (await mobileToggle.getAttribute("aria-expanded")) === "true", "accueil/menu mobile : non ouvert");
+        const panelRect = await page.locator("#mobile-main-menu").evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, vh: window.innerHeight };
+        });
+        assert(panelRect.left >= -1 && panelRect.right <= viewport.width + 1, "menu mobile hors largeur");
+        assert(panelRect.bottom <= panelRect.vh + 1, "menu mobile tronqué sans défilement");
+      }
+      // Le menu parcours n'existe que si l'offre de parcours est rendue (dans le menu mobile sur petit écran).
+      if ((await page.locator('[class*="PublicHeader_parcoursToggle"]:visible').count()) > 0) {
+        const parcoursMenuSelector = hasMobileMenu ? "#parcours-1000-menu-mobile" : "#parcours-1000-menu";
+        await openHomeMenu(page, '[class*="PublicHeader_parcoursToggle"]:visible', parcoursMenuSelector, "accueil/parcours");
       }
       // FAQ : ouverture puis fermeture.
       const faqButton = page.locator('[class*="FAQ_question"]').first();
@@ -289,54 +304,86 @@ try {
       return `blog ${blogMetrics.scrollWidth}/${blogMetrics.innerWidth}, favoris ${favMetrics.scrollWidth}/${favMetrics.innerWidth} avec BoursoBank`;
     });
 
-    await check(`${tag} — console admin : connexion, onglets, éditeur, campagne et tableau des avis`, async () => {
+    await check(`${tag} — console admin : connexion, navigation latérale, offres, éditeur, campagne et avis`, async () => {
       await page.goto(`${PAGES_BASE}/admin/`, { waitUntil: "domcontentloaded" });
-      await page.waitForTimeout(200);
+      await page.waitForSelector("#loginScreen:not(.hidden)");
       await assertFit(page, "/admin/ connexion");
       await resetRateLimit("login");
-      await page.locator("#password").evaluate((el, value) => {
+      await page.locator("#loginPassword").evaluate((el, value) => {
         el.focus();
         el.value = value;
         el.dispatchEvent(new Event("input", { bubbles: true }));
       }, ADMIN_PASSWORD);
-      await page.click("#loginBtn");
-      await waitUntil(async () => !(await page.locator("#console").evaluate((el) => el.classList.contains("hidden"))), "connexion admin échouée");
-      await waitUntil(async () => (await page.locator("#offerTotal").textContent()) === "267", "267 offres non chargées");
+      await page.click("#loginSubmit");
+      await page.waitForSelector("#appShell:not(.hidden)", { timeout: 15000 });
+      await waitUntil(async () => (await page.locator("#navOffersCount").textContent()) === "267", "267 offres non chargées");
+      await waitUntil(async () => (await page.locator("#viewRoot [data-view-name='dashboard']").count()) === 1, "tableau de bord non affiché");
+      await assertFit(page, "/admin/ tableau de bord");
+
+      const openNav = async (view) => {
+        const menuBtn = page.locator("#menuBtn");
+        if (await menuBtn.isVisible()) {
+          if ((await menuBtn.getAttribute("aria-expanded")) !== "true") {
+            await menuBtn.click();
+            await waitUntil(async () => (await menuBtn.getAttribute("aria-expanded")) === "true", `menu admin non ouvert pour ${view}`);
+          }
+        }
+        const item = page.locator(`.nav-item[data-view="${view}"]`);
+        assert(await item.isVisible(), `entrée de navigation ${view} invisible`);
+        await item.click();
+        await waitUntil(async () => (await page.locator(`#viewRoot [data-view-name="${view}"]`).count()) === 1, `vue ${view} non affichée`);
+        await waitUntil(async () => await page.locator("#sidebarOverlay").isHidden(), "voile latéral encore visible après navigation");
+        // Sur mobile/tablette, la barre latérale sort de l'écran avec une transition de 220 ms.
+        await waitUntil(async () => await page.locator(".sidebar").evaluate((el) => {
+          const style = getComputedStyle(el);
+          return style.visibility === "hidden" || el.getBoundingClientRect().left >= -1;
+        }), "barre latérale encore hors écran après fermeture");
+      };
+
+      await openNav("offers");
+      await page.waitForSelector("#offersResults table.data-table");
       await assertFit(page, "/admin/ offres");
-      const tabs = await page.locator(".tabs button").evaluateAll((els) => els.map((el) => {
-        const rect = el.getBoundingClientRect();
-        return { label: el.textContent.trim(), left: rect.left, right: rect.right, top: rect.top };
-      }));
-      assert(tabs.length === 4 && tabs.every((tab) => tab.left >= -1 && tab.right <= viewport.width + 1), `onglets admin hors écran : ${JSON.stringify(tabs)}`);
-      // Éditeur d'offre : ouvrir la première offre et vérifier les champs.
-      await page.locator("#offersGrid .item").first().click();
-      await waitUntil(async () => (await page.locator("#editorSection").isVisible()) && (await page.inputValue("#fSlug")).length > 0, "éditeur admin non ouvert");
+      const tableScroll = await page.locator("#offersResults .table-scroll").evaluate((wrap) => {
+        wrap.scrollLeft = 40;
+        return { clientWidth: wrap.clientWidth, scrollWidth: wrap.scrollWidth, scrollLeft: wrap.scrollLeft };
+      });
+      assert(tableScroll.scrollWidth >= tableScroll.clientWidth, "tableau des offres incohérent");
+      if (tableScroll.scrollWidth > tableScroll.clientWidth) assert(tableScroll.scrollLeft > 0, "tableau des offres non défilable horizontalement");
+
+      await page.locator("#offersResults [data-open-offer]").first().click();
+      await waitUntil(async () => (await page.locator("#offerForm").isVisible()) && (await page.inputValue("#f-name")).length > 0, "éditeur admin non ouvert");
       await assertFit(page, "/admin/ éditeur");
-      await assertContainerFit(page, "#editorSection", "éditeur admin");
-      // Campagne : lignes empilées et contrôles dans l'écran.
-      await page.click('.tabs button[data-tab="campaign"]');
-      await waitUntil(async () => (await page.locator("#campaignRows .campaign-row").count()) === 5, "campagne admin non chargée");
+      await assertContainerFit(page, "#offerForm", "éditeur admin");
+
+      await openNav("campaign");
+      await page.waitForSelector("#campaignRows .campaign-row-card", { timeout: 10000 });
+      assert((await page.locator("#campaignRows .campaign-row-card").count()) === 5, "5 lignes de campagne attendues");
       await assertFit(page, "/admin/ campagne");
-      const campaignRowsFit = await page.locator("#campaignRows .campaign-row").evaluateAll((rows) =>
+      const campaignRowsFit = await page.locator("#campaignRows .campaign-row-card").evaluateAll((rows) =>
         rows.every((row) => [...row.querySelectorAll("select,input,button")].every((el) => {
           const rect = el.getBoundingClientRect();
-          return rect.width > 0 && rect.left >= -1 && rect.right <= window.innerWidth + 1;
+          const style = getComputedStyle(el);
+          return style.display === "none" || style.visibility === "hidden" || rect.width === 0 || (rect.left >= -1 && rect.right <= window.innerWidth + 1);
         })),
       );
       assert(campaignRowsFit, "ligne de campagne avec contrôle hors écran");
-      // Avis : tableau dans un conteneur défilable horizontalement, page sans débordement.
-      await page.click('.tabs button[data-tab="reviews"]');
-      await waitUntil(async () => (await page.locator("#reviewsBox table").count()) === 1, "tableau des avis non chargé");
+
+      await openNav("reviews");
+      await page.waitForSelector("#reviewsResults .review-card");
       await assertFit(page, "/admin/ avis");
-      const tableMetrics = await page.locator("#reviewsBox .table-wrap").evaluate((wrap) => {
-        const rect = wrap.getBoundingClientRect();
-        wrap.scrollLeft = 80;
-        return { left: rect.left, right: rect.right, scrollWidth: wrap.scrollWidth, clientWidth: wrap.clientWidth, scrollLeft: wrap.scrollLeft };
-      });
-      assert(tableMetrics.left >= -1 && tableMetrics.right <= viewport.width + 1, "conteneur du tableau d'avis hors écran");
-      assert(tableMetrics.scrollWidth >= tableMetrics.clientWidth, "tableau d'avis incohérent");
-      if (tableMetrics.scrollWidth > tableMetrics.clientWidth) assert(tableMetrics.scrollLeft > 0, "tableau d'avis non défilable horizontalement");
-      return `4 onglets dans l'écran, éditeur et campagne sans débordement, tableau d'avis défilable (${tableMetrics.clientWidth}/${tableMetrics.scrollWidth} px)`;
+      const reviewCardsFit = await page.locator("#reviewsResults .review-card").evaluateAll((cards) =>
+        cards.every((card) => {
+          const rect = card.getBoundingClientRect();
+          if (rect.left < -1 || rect.right > window.innerWidth + 1) return false;
+          return [...card.querySelectorAll("button")].every((el) => {
+            const box = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return style.display === "none" || style.visibility === "hidden" || box.width === 0 || (box.left >= -1 && box.right <= window.innerWidth + 1);
+          });
+        }),
+      );
+      assert(reviewCardsFit, "carte d'avis ou action hors écran");
+      return `navigation latérale OK, tableau offres défilable (${tableScroll.clientWidth}/${tableScroll.scrollWidth} px), éditeur et campagne sans débordement, cartes d'avis dans l'écran`;
     });
 
     await context.close();

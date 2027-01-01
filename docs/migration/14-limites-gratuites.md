@@ -1,23 +1,23 @@
 # 14 — Limites gratuites, coût et capacité
 
 Statut : quotas relevés le **29/12/2026** à partir des informations officielles
-accessibles (phase 3). Les conditions peuvent évoluer : revérifier les consoles avant activation.
+accessibles (phase 3), complétés par l'audit global du **30/12/2026**. Les conditions peuvent évoluer : revérifier les consoles avant activation.
 **Dépenses engagées pendant cette mission : 0 €.** Aucune carte ajoutée, aucun essai payant.
 
 ## Tableau des services
 
 | Service | Plan | Quotas relevés | Notes / incertitudes |
 | --- | --- | --- | --- |
-| Cloudflare Workers | Free | 100 000 requêtes/jour ; **10 ms CPU par invocation** ; 128 Mo mémoire ; 50 sous-requêtes/invocation | Le CPU est une limite dure. Dépassement = invocation interrompue. Les sous-requêtes réseau attendent sans consommer de CPU. |
-| Cloudflare Pages | Free | 500 builds/mois ; 1 build simultané ; 20 min/build ; 20 000 fichiers ; 25 MiB/fichier | Build Next 16.5.3 : 2 133 fichiers, 71,4 Mo ; build Next 16.3.3 (lockfile) : 2 575 fichiers, 89,7 Mo. Plus gros fichier 1 953 KiB. |
+| Cloudflare Workers | Free | 100 000 requêtes/jour ; **10 ms CPU par invocation** ; 128 Mo mémoire ; 50 sous-requêtes/invocation | Le CPU est une limite dure. Dépassement = invocation interrompue. Les sous-requêtes réseau attendent sans consommer de CPU. Depuis le 30/12/2026, chaque vue publique appelle `GET /api/public/version` : 1 requête Worker + 1 commande Upstash par vue. |
+| Cloudflare Pages | Free | 500 builds/mois ; 1 build simultané ; 20 min/build ; 20 000 fichiers ; 25 MiB/fichier | Build Next 16.5.3 (30/12/2026) : 2 168 fichiers, 74,8 Mo, 445 pages HTML ; plus gros fichier 756 Ko. |
 | Upstash Redis | Free | 500 000 commandes/mois ; 250 Mo stockage ; 10 Go bande passante ; 10 000 commandes/s ; 1 base | Base de test `parrainio-poc-kv` (Irlande, TLS) : 0 clé. Dépassement : service bloqué/limité selon la console, à confirmer. |
 | QStash | Free | 1 000 messages/jour ; 10 schedules ; 1 Mo/message ; 50 Go de bande passante ; 1 groupe d'URL/100 endpoints ; délai max 7 j ; réponse HTTP max 15 min ; logs/DLQ 3 jours ; 10 queues, parallélisme 2 (max 10) | Les retries comptent comme des messages ; limites journalières/bande passante souples (429 si abus prolongé). Vérifié le 29/12/2026. |
 | SMTP OVH | Boîte existante | Non re-vérifié dans le manager OVH | Déjà payée/utilisée aujourd'hui. Aucun achat. Le coût actuel n'est pas supprimé ni augmenté par cette migration. |
 
 ## Estimation de capacité (hypothèses)
 
-Hypothèses : 30 jours/mois ; pages publiques servies par Pages sans Worker ;
-seules les requêtes API, formulaires, admin et crons atteignent le Worker.
+Hypothèses : 30 jours/mois ; pages publiques servies par Pages, mais le runtime
+vérifie la version publique via le Worker (`/api/public/version`) à chaque vue.
 
 | Poste | Consommation estimée | Part du quota |
 | --- | --- | --- |
@@ -26,7 +26,9 @@ seules les requêtes API, formulaires, admin et crons atteignent le Worker.
 | Blog : 1 rebuild/jour | 1 message/jour + 30 builds/mois | 3/mois QStash ; 30/500 builds |
 | Formulaires (avis, contact, abonnement) | ~4 à 10 commandes KV par requête (rate limit, verrou, lecture/écriture) | 500 000 commandes ≈ 50 000 à 125 000 requêtes/mois |
 | Admin : lectures/écritures | ~2 à 6 commandes KV + 1 build par sauvegarde | Attention aux builds : 500/mois ≈ 16/jour |
-| Worker | 100 000 requêtes/jour | Les pages statiques ne consomment rien |
+| Worker | 100 000 requêtes/jour | 1 requête `/api/public/version` par vue publique + formulaires/admin/crons ; un cache edge ou un fichier de version statique supprimerait cette consommation |
+| Vues publiques (runtime) | 1 MGET Upstash par vue (même en 304) | ~500 000 vues/mois saturent les 500 000 commandes Upstash ; snapshot 417 Ko seulement si la version HTML diffère de la version KV |
+| GitHub Actions | 2 000 min/mois (dépôt privé ; illimité si public) | Cron horaire ≈ 720 runs/mois + ≤ 360 builds/mois (plafond 12/jour) ; builds ~2 min, à surveiller si dépôt privé |
 
 Conclusion : les quotas de **requêtes Worker**, **QStash** et **stockage Upstash** sont
 confortables pour un trafic éditorial normal. Les deux vrais facteurs limitants sont :
@@ -78,4 +80,6 @@ Aucune route n'a été mesurée sur le runtime Cloudflare réel. Classement prov
 
 Aucun de ces dépassements n'entraîne automatiquement un paiement : il n'y a pas de carte
 bancaire ni de plan payant configuré. Mais un dépassement peut **casser le service**
-jusqu'au retour du quota.
+jusqu'au retour du quota. Tarifs de repli indicatifs, à confirmer avant activation :
+Cloudflare Workers Paid à partir d'environ 5 $/mois, Upstash facturé à l'usage,
+Cloudflare Pages payant (offre Pro) ; le SMTP OVH reste sur la boîte existante.

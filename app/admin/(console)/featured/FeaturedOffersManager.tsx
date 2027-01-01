@@ -263,7 +263,7 @@ export default function FeaturedOffersManager({
         h2 {
           margin: 0 0 16px;
           color: #075846;
-          font-family: "Manrope", Arial, sans-serif;
+          font-family: var(--font-manrope), Arial, sans-serif;
           font-size: 1.2rem;
           font-weight: 700;
         }
@@ -313,7 +313,7 @@ export default function FeaturedOffersManager({
           border-radius: 10px;
           background: #075846;
           color: #fff;
-          font-family: "Manrope", Arial, sans-serif;
+          font-family: var(--font-manrope), Arial, sans-serif;
           font-weight: 800;
           font-size: 1rem;
           flex-shrink: 0;

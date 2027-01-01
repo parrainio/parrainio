@@ -74,7 +74,7 @@ node poc/architecture-a/scripts/preflight-deploy.mjs \
 | `SMTP_PASSWORD` | Oui (secret) | Non | Oui (factice) | Non | Oui | — |
 | `API_PUBLIC_URL` | Oui (URL Worker, sans slash) | Non | Oui (`http://127.0.0.1:8789`) | **Oui** (destination des schedules) | Oui | Sert aussi aux liens d'e-mails |
 | `ADMIN_ORIGIN` | Oui (origine Pages, sans slash) | Non | Oui (`http://127.0.0.1:8790`) | Non | Oui (doit différer de l'API) | Exacte, sans slash final |
-| `POC_API_PROXY_ORIGIN` | **Non** | Oui (génère `/api/*` dans `_redirects`) | Oui (proxy local) | Non | Oui | Même valeur que `API_PUBLIC_URL` en pratique |
+| `POC_API_PROXY_ORIGIN` | **Non** | Oui (génère `_worker.js` + `_routes.json`, proxy `/api/*`) | Oui (proxy local) | Non | Oui | Même valeur que `API_PUBLIC_URL` en pratique |
 | `PAGES_DEPLOY_HOOK_URL` | Oui (secret) | Non | Oui (mock hook 8791) | Non | Oui | Créé après le projet Pages |
 | `PARRAINIO_CONTACT_EMAIL` | Oui (var `wrangler.jsonc`) | Non | Oui | Non | Non (déjà fourni) | `parrainage@parrainio.fr` |
 | `SITE_URL` | Oui (var `wrangler.jsonc`) | Non | Oui | Non | Non (déjà fourni) | `https://www.parrainio.fr` |

@@ -274,8 +274,25 @@ const OVERRIDES: Record<string, Partial<OfferSeoRewrite>> = {
     lead:
       "Le lien de parrainage The Protein Works ajoute 10 € de réduction sur la première commande, sans code à saisir ; l'avantage n'est pas cumulable avec d'autres codes et reste distinct du programme de fidélité.",
   },
+  // Titles courts (< 25 caractères) remplacés par une formule ≥ 25 caractères
+  // qui conserve l'avantage et diffère du H1.
+  gamdom: {
+    title: "Code promo Gamdom : 15 % de rakeback une semaine",
+  },
+  karos: {
+    title: "Code promo KAROS : 5 € à saisir pendant l'inscription",
+  },
+  lalalab: {
+    title: "Code promo Lalalab : 5 € à saisir pendant l'inscription",
+  },
+  reevolt: {
+    title: "Parrainage Reevolt : 2 € dans votre cagnotte",
+  },
+  weward: {
+    title: "Code promo WeWard : 1 € à l'inscription",
+  },
   speedo: {
-    title: "Code parrainage Speedo : 15 € dès 75 €",
+    title: "Parrainage Speedo : 15 € dès 75 €",
     description:
       "Code parrainage Speedo : 15 € de réduction pour le filleul dès 75 € de première commande, et 15 € pour le parrain sur un prochain achat. Conditions détaillées.",
     h1: "Code de parrainage Speedo : 15 € dès 75 €",
@@ -747,33 +764,44 @@ function titleDetails(offer: Offer): string[] {
   return [...new Set(details)];
 }
 
-/** Title ≤ 60 caractères, jamais identique au H1. */
+/** Bornes d'un title exploitable : 25 caractères minimum (lisibilité en SERP),
+ *  60 caractères maximum (pas de troncature). */
+const MIN_TITLE_LENGTH = 25;
+const MAX_TITLE_LENGTH = 60;
+function titleFits(title: string): boolean {
+  return title.length >= MIN_TITLE_LENGTH && title.length <= MAX_TITLE_LENGTH;
+}
+
+/** Title entre 25 et 60 caractères, jamais identique au H1. */
 function buildTitle(offer: Offer): string {
   const h1 = buildH1(offer);
   const details = titleDetails(offer);
   const generic = details[details.length - 1] === "conditions et étapes" ? details.pop()! : "";
   // Détail le plus riche d'abord (avantage et reversement), puis les
   // variantes plus courtes ; pour chaque détail, les mots-clés sont essayés
-  // dans l'ordre de priorité.
+  // dans l'ordre de priorité. Un title trop court (< 25) est écarté au profit
+  // d'un mot-clé plus long (« Code de parrainage » plutôt que « Code promo »).
   for (const detail of details) {
     for (const keyword of titleKeywords(offer)) {
       const title = normalize(`${keyword} ${offer.name} : ${detail}`);
-      if (title.length <= 60 && title.toLowerCase() !== h1.toLowerCase()) return title;
+      if (titleFits(title) && title.toLowerCase() !== h1.toLowerCase()) return title;
     }
   }
   if (generic) {
     for (const keyword of titleKeywords(offer)) {
       const title = normalize(`${keyword} ${offer.name} : ${generic}`);
-      if (title.length <= 60 && title.toLowerCase() !== h1.toLowerCase()) return title;
+      if (titleFits(title) && title.toLowerCase() !== h1.toLowerCase()) return title;
     }
   }
   for (const keyword of titleKeywords(offer)) {
     const title = normalize(`${keyword} ${offer.name}`);
-    if (title.length <= 60) return title;
+    if (titleFits(title)) return title;
   }
   const fallback = normalize(`Parrainage ${offer.name}`);
-  if (fallback.length <= 60) return fallback;
-  return `${fallback.slice(0, 57).trimEnd()}…`;
+  if (titleFits(fallback)) return fallback;
+  const padded = normalize(`Parrainage ${offer.name} : conditions et étapes`);
+  if (titleFits(padded)) return padded;
+  return `${fallback.slice(0, MAX_TITLE_LENGTH - 3).trimEnd()}…`;
 }
 
 /** Meta description : 160 caractères au plus, coupés proprement. */
@@ -910,7 +938,7 @@ function enforceTitle(title: string, offer: Offer, h1: string): string {
   const hasKeyword = /parrainage|code|bienvenue|prime/i.test(clean);
   const sameAsH1 =
     normalize(clean).toLowerCase() === normalize(normalize(h1).replace(/\u00a0/g, " ")).toLowerCase();
-  if (clean.length > 0 && clean.length <= 60 && hasKeyword && !mentionsForbiddenCode && !sameAsH1) {
+  if (clean.length >= MIN_TITLE_LENGTH && clean.length <= MAX_TITLE_LENGTH && hasKeyword && !mentionsForbiddenCode && !sameAsH1) {
     return clean;
   }
   return buildTitle(offer);

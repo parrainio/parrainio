@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
@@ -208,9 +208,9 @@ function OfficialOfferDetails({
   const noClawbackPublished = offer.reprise.nature === "aucune_publication";
 
   return (
-    <details className={styles.offerDetails} id={`offre-${offer.slug}`}>
+    <details className={styles.offerDetails} id={`offre-${offer.slug}`} data-public-offer={offer.slug}>
       <summary>
-        <span className={styles.summaryName}>{offer.nom}</span>
+        <span className={styles.summaryName} data-public-field="name">{offer.nom}</span>
         <span className={styles.summaryHint}>{STATUT_DELAI_LABEL[offer.delaiVersement.statut]}</span>
       </summary>
       <div className={styles.offerBody}>
@@ -218,7 +218,7 @@ function OfficialOfferDetails({
           <div className={styles.panelHeading}>
             <div>
               <p className={styles.kicker}>Conditions publiées par le partenaire</p>
-              <h3>{offer.nom}</h3>
+              <h3 data-public-field="name">{offer.nom}</h3>
             </div>
             <a className={styles.sourceLink} href={offer.source} target="_blank" rel="noreferrer">
               Ouvrir la source officielle ↗
@@ -316,8 +316,8 @@ function OfficialOfferDetails({
 
           <div className={styles.cataloguePanel}>
             <h4>Instantané du catalogue Parrainio (valeur effective)</h4>
-            <p><strong>Prime partenaire :</strong> {catalogue?.partnerReward ?? "Non renseignée dans le catalogue."}</p>
-            <p><strong>Reversement Parrainio :</strong> {catalogue?.parrainioReward ?? "Aucun reversement"}</p>
+            <p><strong>Prime partenaire :</strong> <span data-public-field="partnerReward">{catalogue?.partnerReward ?? "Non renseignée dans le catalogue."}</span></p>
+            <p><strong>Reversement Parrainio :</strong> <span data-public-field="parrainioReward">{catalogue?.parrainioReward ?? "Aucun reversement"}</span></p>
             <p className={styles.secondaryText}>
               Valeur effective publiée : administration prioritaire, puis campagne et politique Parrainio, puis catalogue versionné{catalogueDate ? ` · vérification indiquée : ${catalogueDate}` : ""}.
               Elle est relue à chaque sauvegarde administrative et peut différer du fichier <code>data/offer-overrides.json</code>.
@@ -359,7 +359,7 @@ export default async function ObservatoireConditionsPrimePage() {
   const publicOffers = await getEffectivePublicOffers();
   const catalogueBySlug = new Map(publicOffers.map((offer) => [offer.slug, offer]));
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="how" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
@@ -427,7 +427,7 @@ export default async function ObservatoireConditionsPrimePage() {
               <thead><tr><th scope="col">Offre</th><th scope="col">Montants partenaire</th><th scope="col">Délai officiel</th><th scope="col">Retour terrain</th><th scope="col">Conservation / reprise</th></tr></thead>
               <tbody>
                 {observatoire.offres.map((offer) => (
-                  <tr key={offer.slug}>
+                  <tr key={offer.slug} data-public-offer={offer.slug}>
                     <th scope="row" data-label="Offre"><a href={`#offre-${offer.slug}`}>{offer.nom}</a><small>{offer.categorie}</small></th>
                     <td data-label="Montants partenaire"><span title={offer.primeAnnoncee}><b>Filleul :</b> {amountSummary(offer.primeAnnoncee.replace(/^Filleul\s*:\s*/i, ""))}</span><span title={offer.primeParrain}><b>Parrain :</b> {amountSummary((offer.primeParrain || "Non chiffré").replace(/^Parrain\s*:\s*/i, ""))}</span></td>
                     <td data-label="Délai officiel"><span className={`${styles.tag} ${styles[`tag_${offer.delaiVersement.statut}`]}`}>{STATUT_DELAI_LABEL[offer.delaiVersement.statut]}</span><span>{offer.delaiStructure?.texte ?? offer.delaiVersement.resume}</span></td>

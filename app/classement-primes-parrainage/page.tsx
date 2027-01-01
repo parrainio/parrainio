@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
@@ -261,7 +261,7 @@ export default async function ClassementPrimesPage() {
   };
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="ranking" />
       <FavoritesDock />
 
@@ -423,6 +423,7 @@ export default async function ClassementPrimesPage() {
                 key={label}
                 href={`/offres/${leader.offer.slug}`}
                 className={styles.familyCard}
+                data-public-offer={leader.offer.slug}
               >
                 <OfferLogo
                   name={leader.offer.name}
@@ -435,7 +436,7 @@ export default async function ClassementPrimesPage() {
                   <small>
                     {label} — {count} {count > 1 ? "offres classées" : "offre classée"}
                   </small>
-                  <strong>{leader.offer.name}</strong>
+                  <strong data-public-field="name">{leader.offer.name}</strong>
                   <em>{euroFormatter.format(leader.total)} d&apos;avantage total</em>
                 </span>
               </Link>
@@ -462,6 +463,7 @@ export default async function ClassementPrimesPage() {
                 key={offer.slug}
                 href={`/offres/${offer.slug}`}
                 className={styles.unitCard}
+                data-public-offer={offer.slug}
               >
                 <OfferLogo
                   name={offer.name}
@@ -471,8 +473,8 @@ export default async function ClassementPrimesPage() {
                   size={34}
                 />
                 <span>
-                  <strong>{offer.name}</strong>
-                  <small>{(offer.partnerReward ?? "").trim()}</small>
+                  <strong data-public-field="name">{offer.name}</strong>
+                  <small data-public-field="partnerReward">{(offer.partnerReward ?? "").trim()}</small>
                 </span>
               </Link>
             ))}
@@ -495,11 +497,11 @@ export default async function ClassementPrimesPage() {
             </div>
             <ul className={styles.variableList}>
               {variables.map((offer) => (
-                <li key={offer.slug}>
-                  <Link href={`/offres/${offer.slug}`}>{offer.name}</Link>
-                  <span> — {(offer.partnerReward ?? "").trim()}</span>
+                <li key={offer.slug} data-public-offer={offer.slug}>
+                  <Link href={`/offres/${offer.slug}`} data-public-field="name">{offer.name}</Link>
+                  <span> — <span data-public-field="partnerReward">{(offer.partnerReward ?? "").trim()}</span></span>
                   {offer.reversalPresentation?.kind === "range" && offer.parrainioReward ? (
-                    <span> · Reversement Parrainio : {offer.parrainioReward}</span>
+                    <span> · Reversement Parrainio : <span data-public-field="parrainioReward">{offer.parrainioReward}</span></span>
                   ) : null}
                 </li>
               ))}

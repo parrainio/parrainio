@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { ComparatorLink, GuideLink } from "@/lib/editorialLinks";
 import styles from "./EditorialLinks.module.css";
 
@@ -28,7 +28,7 @@ export default function EditorialLinks({
   intro,
   eyebrow = "Ressources Parrainio",
   contained = false,
-  disablePrefetch = false,
+  disablePrefetch = true,
 }: EditorialLinksProps) {
   if (guides.length === 0 && !comparator && !categoryLink) return null;
   const linkPrefetch = disablePrefetch ? false : undefined;

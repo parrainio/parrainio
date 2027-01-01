@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicOriginAllowed, readJsonLimited } from "@/lib/apiGuard";
 import { getManagedOffer } from "@/data/managedOffers";
 import { getAlertsConfig, alertsUnavailableReason } from "@/lib/alertsConfig";
 import { hashEmail, signAlertToken } from "@/lib/alertTokens";
@@ -49,6 +50,9 @@ function clientIp(request: Request): string {
 }
 
 export async function POST(request: Request) {
+  if (!publicOriginAllowed(request)) {
+    return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
+  }
   const startedAt = performance.now();
   let offerMs = 0;
   let subscriptionMs = 0;
@@ -61,12 +65,11 @@ export async function POST(request: Request) {
       },
     });
 
-  let body: Record<string, unknown>;
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+  const guarded = await readJsonLimited(request);
+  if (!guarded.ok) {
+    return NextResponse.json({ error: guarded.error }, { status: guarded.status });
   }
+  const body = guarded.body;
 
   if (clean(body.website, 200)) return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
   if (rateLimited(clientIp(request))) {
@@ -134,7 +137,8 @@ export async function POST(request: Request) {
       ].join("\n"),
     });
     smtpMs = performance.now() - smtpStartedAt;
-    if (!result.accepted.some((recipient: unknown) => String(recipient).toLowerCase() === email)) {
+    const accepted = Array.isArray(result.accepted) ? result.accepted : [];
+    if (!accepted.some((recipient: unknown) => String(recipient).toLowerCase() === email)) {
       return timedJson({ error: "Le service mail n’a pas accepté votre adresse. Votre alerte n’est pas activée." }, 502);
     }
   } catch {

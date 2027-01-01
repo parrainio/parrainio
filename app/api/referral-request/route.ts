@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicOriginAllowed, readJsonLimited } from "@/lib/apiGuard";
 import { getEffectivePublicOffer } from "@/lib/publicOffers";
 import { createParrainioMailer, PARRAINIO_CONTACT_EMAIL } from "@/lib/parrainioMailer";
 
@@ -61,16 +62,14 @@ function clientIp(request: Request): string {
 }
 
 export async function POST(request: Request) {
-  let body: Record<string, unknown>;
-  try {
-    const parsed: unknown = await request.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
-    }
-    body = parsed as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+  if (!publicOriginAllowed(request)) {
+    return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
   }
+  const guarded = await readJsonLimited(request);
+  if (!guarded.ok) {
+    return NextResponse.json({ error: guarded.error }, { status: guarded.status });
+  }
+  const body = guarded.body;
 
   if (clean(body.website, 200)) {
     return NextResponse.json({ error: "Requête invalide." }, { status: 400 });

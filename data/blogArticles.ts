@@ -2297,17 +2297,23 @@ export const blogArticles: BlogArticle[] = [
     datePublished: "2026-10-30",
     category: "Bons plans",
     heroImage: {
-      src: "/images/blog/black-friday-parrainage-2026.png",
+      // Image optimisée : JPEG 169 Ko (OG/universel) + variantes WebP 22–71 Ko
+      // pour l'affichage (l'ancien PNG de 1,95 Mo n'est plus servi).
+      src: "/images/blog/black-friday-parrainage-2026.jpg",
       alt: "Sacs cadeaux, téléphone avec des offres, panier et réductions pour le Black Friday",
       width: 1672,
       height: 941,
       variant: "medium",
+      srcSet:
+        "/images/blog/black-friday-parrainage-2026-480.webp 480w, /images/blog/black-friday-parrainage-2026-720.webp 720w, /images/blog/black-friday-parrainage-2026-960.webp 960w, /images/blog/black-friday-parrainage-2026-1200.webp 1200w, /images/blog/black-friday-parrainage-2026.jpg 1672w",
+      sizes: "(max-width: 620px) calc(100vw - 34px), 600px",
+      priority: true,
     },
     thumbnail: {
-      src: "/images/blog/black-friday-parrainage-2026.png",
+      src: "/images/blog/black-friday-parrainage-2026-160.webp",
       alt: "Sacs cadeaux et offres Black Friday affichées sur un téléphone",
-      width: 1672,
-      height: 941,
+      width: 160,
+      height: 90,
     },
     body: [
       "Le Black Friday 2026 approche à grands pas. Prévu le vendredi 27 novembre, ce rendez-vous commercial est devenu une période incontournable pour réaliser des achats à prix réduit avant les fêtes de fin d'année.",
@@ -2442,11 +2448,21 @@ export const blogArticles: BlogArticle[] = [
     title: "Cumuler les réductions pour un Black Friday à prix mini",
     seoTitle: "Black Friday : cumuler les réductions à prix mini",
     heroImage: {
-      src: "/images/blog/black-friday-shopping-basket.png",
+      // Image optimisée : JPEG 77 Ko (OG/universel) + variantes WebP 15–36 Ko.
+      src: "/images/blog/black-friday-shopping-basket.jpg",
       alt: "Réveil, panier de courses et promotions du Black Friday",
       width: 1200,
       height: 800,
       variant: "medium",
+      srcSet:
+        "/images/blog/black-friday-shopping-basket-480.webp 480w, /images/blog/black-friday-shopping-basket-720.webp 720w, /images/blog/black-friday-shopping-basket-960.webp 960w, /images/blog/black-friday-shopping-basket.jpg 1200w",
+      sizes: "(max-width: 620px) calc(100vw - 34px), 600px",
+    },
+    thumbnail: {
+      src: "/images/blog/black-friday-shopping-basket-160.webp",
+      alt: "Réveil, panier de courses et promotions du Black Friday",
+      width: 160,
+      height: 107,
     },
     excerpt:
       "Découvrez comment utiliser ces précieux coupons pour un Black Friday à prix cassé.",

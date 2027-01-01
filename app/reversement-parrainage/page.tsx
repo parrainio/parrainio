@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
 import OfferLogo from "@/components/OfferLogo";
@@ -30,7 +30,8 @@ export const revalidate = 60;
 const TITLE = "Reversement de parrainage : le reverse Parrainio expliqué";
 const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
 const MAX_RATE = formatRate(REVERSAL_POLICY.boostedMaxRate);
-const DESCRIPTION = `${REVERSAL_COPY.main} ${REVERSAL_COPY.secondary} Montants, demande et conditions du reversement Parrainio.`;
+// 153 caractères (limite SERP : 160).
+const DESCRIPTION = `${REVERSAL_COPY.main} ${REVERSAL_COPY.secondary} Demande et conditions sur Parrainio.`;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -277,7 +278,7 @@ export default async function ReversementParrainagePage() {
   };
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <PublicHeaderServer active="how" />
 
@@ -475,7 +476,7 @@ export default async function ReversementParrainagePage() {
 
           <div className={styles.offerGrid}>
             {selection.map((offer) => (
-              <article key={offer.slug} className={styles.offerCard}>
+              <article key={offer.slug} className={styles.offerCard} data-public-offer={offer.slug}>
                 <div className={styles.offerHead}>
                   <OfferLogo
                     name={offer.name}
@@ -485,25 +486,25 @@ export default async function ReversementParrainagePage() {
                     size={44}
                   />
                   <div className={styles.offerIdentity}>
-                    <h3><Link href={`/offres/${offer.slug}`}>{offer.name}</Link></h3>
+                    <h3 data-public-field="name"><Link href={`/offres/${offer.slug}`}>{offer.name}</Link></h3>
                     <p>{offer.categoryGroup}</p>
                   </div>
                   {offer.isCampaignBoosted ? <span className={styles.boostBadge}>Boostée</span> : null}
                 </div>
                 <div className={styles.offerReverse}>
                   <span>Parrainio reverse</span>
-                  <strong>{formatReversalLabel(offer)}</strong>
+                  <strong data-public-field="parrainioReward">{formatReversalLabel(offer)}</strong>
                 </div>
                 {hasPartnerReward(offer) ? (
                   <p className={styles.offerPartner}>
                     <span>Prime partenaire</span>
-                    {offer.partnerReward}
+                    <span data-public-field="partnerReward">{offer.partnerReward}</span>
                   </p>
                 ) : null}
                 {getReversalCumulNote(offer.slug, offer.parrainioReward) ? (
                   <p className={styles.offerCumul}>{getReversalCumulNote(offer.slug, offer.parrainioReward)}</p>
                 ) : null}
-                <p className={styles.offerCondition}>{offer.conditions?.[0] ?? "Conditions détaillées sur la fiche."}</p>
+                <p className={styles.offerCondition} data-public-field="conditionSummary">{offer.conditions?.[0] ?? "Conditions détaillées sur la fiche."}</p>
                 <Link href={`/offres/${offer.slug}`} className={styles.offerCta}>
                   Voir la fiche <span aria-hidden="true">→</span>
                 </Link>
@@ -554,7 +555,7 @@ export default async function ReversementParrainagePage() {
               )}
               <ul className={styles.immoList}>
                 {immobilierOthers.map((offer) => (
-                  <li key={offer.slug} className={styles.immoItem}>
+                  <li key={offer.slug} className={styles.immoItem} data-public-offer={offer.slug}>
                     <OfferLogo
                       name={offer.name}
                       logo={offer.logo}
@@ -563,12 +564,12 @@ export default async function ReversementParrainagePage() {
                       size={38}
                     />
                     <div className={styles.immoBody}>
-                      <h4>
+                      <h4 data-public-field="name">
                         <Link href={`/offres/${offer.slug}`}>{offer.name}</Link>
                       </h4>
                       <p className={styles.immoReverse}>
                         <span>Parrainio reverse</span>
-                        <strong>{formatReversalLabel(offer)}</strong>
+                        <strong data-public-field="parrainioReward">{formatReversalLabel(offer)}</strong>
                       </p>
                       {getReversalCumulNote(offer.slug, offer.parrainioReward) ? (
                         <p className={styles.immoCumul}>
@@ -577,10 +578,10 @@ export default async function ReversementParrainagePage() {
                       ) : null}
                       {hasPartnerReward(offer) ? (
                         <p className={styles.immoPartner}>
-                          Prime partenaire : {offer.partnerReward}
+                          Prime partenaire : <span data-public-field="partnerReward">{offer.partnerReward}</span>
                         </p>
                       ) : null}
-                      <p className={styles.immoCondition}>
+                      <p className={styles.immoCondition} data-public-field="conditionSummary">
                         {offer.conditions?.[0] ?? "Conditions détaillées sur la fiche."}
                       </p>
                       <Link

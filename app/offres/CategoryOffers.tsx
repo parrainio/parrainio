@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Offer } from "@/data/offers";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import OfferSearch from "@/components/OfferSearch";
 import { filterOffers } from "@/lib/offerFilters";
 import OfferLogo from "@/components/OfferLogo";

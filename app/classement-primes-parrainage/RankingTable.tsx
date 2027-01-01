@@ -1,10 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import OfferLogo from "@/components/OfferLogo";
 import { formatProductNames } from "@/lib/productNames";
+import { getTotalBenefit, NON_PRIME_SLUGS } from "@/lib/offerFilters";
+import { resolveSnapshotOffers } from "@/lib/publicSnapshotMapper";
+import { usePublicSnapshot } from "@/lib/usePublicSnapshot";
 import { FAMILY_CATEGORIES, norm } from "./families";
 import styles from "./page.module.css";
 
@@ -41,8 +44,58 @@ const SHORT_LINK_LABELS: Record<string, string> = {
   wise: "Faire un transfert avec Wise",
 };
 
-export default function RankingTable({ rows, panelHeading, panelMedia, updated }: Props) {
+const EXCLUDED_REWARD = /^(voir l'offre|aucun)/i;
+const VARIABLE_REWARD = /(selon (la campagne|l'offre active|les paliers|le programme|le territoire|la campagne active)|variable|paliers|en bitcoin selon|btc selon)/i;
+const EXCLUDED_RANKING_SLUGS = new Set([
+  "bricks",
+  "la-premiere-brique-1",
+  "meilleurtaux-com",
+  "raizers",
+  "splint-invest",
+  "le-wagon",
+]);
+
+function buildLiveRow(offer: Awaited<ReturnType<typeof resolveSnapshotOffers>>[number], total: number): RankingRow {
+  return {
+    slug: offer.slug,
+    name: offer.name,
+    category: offer.category,
+    partnerReward: (offer.partnerReward ?? "").trim(),
+    parrainioReward: offer.parrainioReward,
+    conditions: (offer.conditions ?? []).filter(Boolean),
+    color: offer.color,
+    logo: offer.logo,
+    logoLetter: offer.logoLetter,
+    total,
+  };
+}
+
+export default function RankingTable({ rows: initialRows, panelHeading, panelMedia, updated }: Props) {
   const [activeFamily, setActiveFamily] = useState<string>("Toutes");
+  const snapshot = usePublicSnapshot();
+  /* Classement recalculé à chaud depuis le snapshot : une prime ou un
+     reversement modifié change le rang, une offre masquée sort, une offre
+     réactivée réintègre le classement. */
+  const rows = useMemo<RankingRow[]>(() => {
+    if (!snapshot) return initialRows;
+    const liveRows: RankingRow[] = [];
+    for (const offer of resolveSnapshotOffers(snapshot)) {
+      if (EXCLUDED_RANKING_SLUGS.has(offer.slug)) continue;
+      const category = norm(offer.category);
+      if (category === "immobilier" || category.includes("maison") || /^maisons?\b/.test(norm(offer.name))) continue;
+      if (NON_PRIME_SLUGS.has(offer.slug)) continue;
+      const reward = (offer.partnerReward ?? "").trim();
+      const reverse = (offer.parrainioReward ?? "").trim();
+      if ((!reward || EXCLUDED_REWARD.test(reward)) && (!reverse || EXCLUDED_REWARD.test(reverse))) continue;
+      if (offer.reversalPresentation?.kind === "range" || VARIABLE_REWARD.test(reward) || VARIABLE_REWARD.test(reverse)) continue;
+      const total = getTotalBenefit(offer);
+      if (total === null || total <= 0) continue;
+      liveRows.push(buildLiveRow(offer, total));
+    }
+    return liveRows.sort(
+      (a, b) => b.total - a.total || a.name.localeCompare(b.name, "fr"),
+    );
+  }, [snapshot, initialRows]);
   /** Ligne dont le popover de conditions est épinglé (clic/clavier). */
   const [openCond, setOpenCond] = useState<string | null>(null);
 
@@ -146,7 +199,7 @@ export default function RankingTable({ rows, panelHeading, panelMedia, updated }
           </div>
 
           {visible.map((row, index) => (
-            <div className={styles.rankRow} key={row.slug}>
+            <div className={styles.rankRow} key={row.slug} data-public-offer={row.slug}>
               <details className={styles.rankDetails}>
                 <summary className={styles.rankSummary}>
                   <span className={styles.rankNum} aria-label={`Rang ${rankBySlug.get(row.slug) ?? index + 1}`}>

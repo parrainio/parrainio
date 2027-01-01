@@ -35,6 +35,10 @@ import {
 } from "./offersLogic";
 import seed from "../data/seed.json";
 import campaignSeed from "../data/boosted-campaign.json";
+// Source unique des règles locales : les mêmes JSON que le site Next
+// (data/verified-offer-corrections.json, data/hello-bank-promotion.json).
+import correctionsSource from "../../../data/verified-offer-corrections.json";
+import helloBankSource from "../../../data/hello-bank-promotion.json";
 
 export const QSTASH_BATCH_COUNT = 18;
 export const ALERT_BATCH_MAX = QSTASH_BATCH_COUNT;
@@ -49,8 +53,8 @@ const SEED_FILE = seed as unknown as SeedFile;
 export const SEED_OFFERS = SEED_FILE.offers;
 /** Minimum de lots pour garder chaque lot sous 18 offres (CPU Workers Free). */
 export const ALERT_BATCH_MIN = Math.ceil(SEED_OFFERS.length / QSTASH_BATCH_COUNT);
-const CORRECTIONS = SEED_FILE.corrections;
-const HELLO_BANK = SEED_FILE.helloBank;
+export const CORRECTIONS = correctionsSource as unknown as CorrectionsMap;
+export const HELLO_BANK = helloBankSource as unknown as HelloBankPromotion;
 
 export type { SeedOffer, OfferOverride };
 
@@ -202,6 +206,8 @@ type Subscription = { email: string; slug: string; status: string; hash: string;
 
 async function loadOverrides(env: Env): Promise<Record<string, OfferOverride> | null> {
   const result = await kv(env, ["GET", "admin:offer-overrides"]);
+  if (!result.ok) return null;
+  if (result.result === null || result.result === undefined) return {};
   return parseKvJson<Record<string, OfferOverride>>(result);
 }
 

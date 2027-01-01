@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import Image from "next/image";
 import type { Metadata } from "next";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
@@ -56,7 +56,7 @@ export default async function BlogIndexPage() {
   const articles = await getBlogArticlesForDisplay();
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

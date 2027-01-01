@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="light">
+  <title>Parrainio — Administration (maquette)</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Aller au contenu principal</a>
+
+<svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.6l-5.8 3 1.1-6.4L2.6 9.6l6.5-.9L12 2.8Z"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2a8.4 8.4 0 1 1 16.1-4.3Z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.3 12.3 2.5 2.5 4.9-5.1"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><circle cx="12" cy="16.6" r=".7" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.6" r=".7" fill="currentColor"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M7 3v6h9V3"/><path d="M7 21v-7h10v7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2"/><path d="M6.6 6.6A17.6 17.6 0 0 0 2 12s3.5 7 10 7a10.7 10.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 16v4M17 18h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2.4 2.4a5 5 0 0 0 7.1 7.1L13 19"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9Z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L6 20"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1" fill="currentColor"/><circle cx="15" cy="6" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="18" r="1" fill="currentColor"/><circle cx="15" cy="18" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+</svg>
+
+<!-- ─────────────────────────── Connexion ─────────────────────────── -->
+<div id="loginScreen" class="login-screen">
+  <section class="login-brand" aria-hidden="true">
+    <div class="brand-lockup light">
+      <span class="logo-mark">P</span>
+      <div><strong>Parrainio</strong><small>Administration</small></div>
+    </div>
+    <div class="login-brand-copy">
+      <p class="eyebrow">Espace administrateur</p>
+      <h1>Pilotez Parrainio,<br>en toute sérénité.</h1>
+      <p class="login-lead">Chaque modification est enregistrée dans la base unique et publiée automatiquement sur le site public, sans redéploiement.</p>
+      <ul class="login-points">
+        <li><span class="check-bubble"><svg class="icon"><use href="#i-check"></use></svg></span>Offres, campagnes, avis et contenus au même endroit</li>
+        <li><span class="check-bubble"><svg class="icon"><use href="#i-check"></use></svg></span>Aperçu public en direct avant d’enregistrer</li>
+        <li><span class="check-bubble"><svg class="icon"><use href="#i-check"></use></svg></span>État de synchronisation visible en permanence</li>
+      </ul>
+    </div>
+    <p class="login-foot">Maquette locale — aucune donnée réelle n’est modifiée.</p>
+  </section>
+  <section class="login-panel">
+    <form id="loginForm" class="login-card" novalidate>
+      <div class="login-mobile-brand brand-lockup">
+        <span class="logo-mark">P</span>
+        <div><strong>Parrainio</strong><small>Administration</small></div>
+      </div>
+      <span class="pill demo">Maquette interactive</span>
+      <h2>Connexion administrateur</h2>
+      <p class="login-sub">Saisissez votre mot de passe pour accéder à la console.</p>
+      <div class="field">
+        <label for="loginPassword">Mot de passe</label>
+        <div class="input-affix">
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
+          <button type="button" class="affix-btn" id="togglePassword" aria-label="Afficher le mot de passe">
+            <svg class="icon"><use href="#i-eye"></use></svg>
+          </button>
+        </div>
+      </div>
+      <div id="loginError" class="inline-error hidden" role="alert"></div>
+      <button type="submit" id="loginSubmit" class="btn primary lg full">Se connecter</button>
+      <details class="login-advanced">
+        <summary>Options avancées</summary>
+        <div class="field">
+          <label for="apiBase">URL de l’API</label>
+          <input id="apiBase" type="url" placeholder="Vide = même origine (recommandé)">
+        </div>
+        <p class="hint">Champ conservé pour compatibilité avec la console actuelle. Aucune requête réseau n’est émise dans la maquette.</p>
+      </details>
+      <p class="login-secure"><svg class="icon"><use href="#i-shield"></use></svg> En production : cookie HttpOnly, protection CSRF et contrôle d’accès (ici, connexion factice sans réseau).</p>
+      <p class="login-demo-note">Maquette : saisissez n’importe quelle valeur non vide pour ouvrir la démonstration.</p>
+    </form>
+  </section>
+</div>
+
+<!-- ─────────────────────────── Application ─────────────────────────── -->
+<div id="appShell" class="app hidden">
+  <div id="sidebarOverlay" class="sidebar-overlay" hidden></div>
+
+  <aside id="sidebar" class="sidebar" aria-label="Navigation principale">
+    <div class="sidebar-head">
+      <div class="brand-lockup">
+        <span class="logo-mark">P</span>
+        <div><strong>Parrainio</strong><small>Administration</small></div>
+      </div>
+      <span class="pill demo">Maquette</span>
+    </div>
+
+    <nav class="nav" aria-label="Sections de l’administration">
+      <p class="nav-label">Pilotage</p>
+      <button type="button" class="nav-item" data-view="dashboard">
+        <svg class="icon"><use href="#i-dashboard"></use></svg><span>Tableau de bord</span>
+      </button>
+      <button type="button" class="nav-item" data-view="offers">
+        <svg class="icon"><use href="#i-tag"></use></svg><span>Offres</span>
+        <span class="nav-badge" id="navOffersCount">267</span>
+      </button>
+      <button type="button" class="nav-item" data-view="campaign">
+        <svg class="icon"><use href="#i-zap"></use></svg><span>Offres boostées</span>
+        <span class="nav-tag amber" id="navCampaignTag">Active</span>
+      </button>
+      <button type="button" class="nav-item" data-view="featured">
+        <svg class="icon"><use href="#i-sparkles"></use></svg><span>Mises en avant</span>
+      </button>
+
+      <p class="nav-label">Contenu</p>
+      <button type="button" class="nav-item" data-view="reviews">
+        <svg class="icon"><use href="#i-message"></use></svg><span>Avis clients</span>
+        <span class="nav-badge" id="navReviewsCount">11</span>
+      </button>
+      <button type="button" class="nav-item" data-view="export">
+        <svg class="icon"><use href="#i-download"></use></svg><span>Export</span>
+      </button>
+
+      <p class="nav-label">Système</p>
+      <button type="button" class="nav-item" data-view="sync">
+        <svg class="icon"><use href="#i-refresh"></use></svg><span>Synchronisation</span>
+        <span class="status-dot ok" id="navSyncDot" aria-hidden="true"></span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sidebar-sync" id="sidebarSync">
+        <div class="sidebar-sync-top">
+          <span class="status-dot ok" id="sidebarSyncDot" aria-hidden="true"></span>
+          <strong id="sidebarSyncTitle">Site public à jour (cible simulée)</strong>
+        </div>
+        <p id="sidebarSyncMeta">Version v42 · propagation &lt; 15 s</p>
+      </div>
+      <div class="sidebar-user">
+        <span class="avatar" aria-hidden="true">AD</span>
+        <div class="sidebar-user-text"><strong>Administrateur</strong><small>Session sécurisée</small></div>
+        <button type="button" id="logoutBtn" class="icon-btn" aria-label="Se déconnecter" title="Se déconnecter">
+          <svg class="icon"><use href="#i-logout"></use></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <button type="button" id="menuBtn" class="icon-btn mobile-only" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false">
+        <svg class="icon"><use href="#i-menu"></use></svg>
+      </button>
+      <div class="topbar-titles">
+        <h1 id="pageTitle">Tableau de bord</h1>
+        <p id="pageSubtitle"></p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="syncPill" class="sync-pill" title="Voir l’état de synchronisation">
+          <span class="pulse-dot" id="syncPillDot" aria-hidden="true"></span>
+          <span id="syncPillText" title="Maquette : simulation de l’état cible, aucun rebuild réel">Site public à jour</span>
+          <span class="sync-version" id="syncVersion">v42</span>
+        </button>
+        <a class="btn ghost sm hide-sm" href="https://www.parrainio.fr" target="_blank" rel="noopener">
+          Voir le site <svg class="icon"><use href="#i-external"></use></svg>
+        </a>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <div id="viewRoot"></div>
+    </main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" class="toast-root" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+<script src="./forms.js"></script>
+</body>
+</html>

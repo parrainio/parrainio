@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { ReactNode } from "react";
 import PublicHeaderServer from "./PublicHeaderServer";
 import CookieSettingsLink from "./CookieSettingsLink";
@@ -13,7 +13,7 @@ type LegalPageProps = {
 
 export default function LegalPage({ kicker, title, intro, children }: LegalPageProps) {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer />
 
       <section className={styles.hero}>

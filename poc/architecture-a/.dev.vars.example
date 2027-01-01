@@ -18,6 +18,17 @@ SMTP_PASSWORD=poc-test-password
 API_PUBLIC_URL=http://127.0.0.1:8789
 ADMIN_ORIGIN=http://127.0.0.1:8790
 PAGES_DEPLOY_HOOK_URL=http://127.0.0.1:8791/hook
+# Refonte admin / synchronisation publique — valeurs de test optionnelles.
+# En production, ces secrets sont posés dans le Worker (jamais dans le dépôt) :
+# BUILD_PIPELINE_TOKEN (POST /api/admin/publish-state), GITHUB_DISPATCH_TOKEN + GITHUB_REPO
+# (déclenchement GitHub Actions), REBUILD_DAILY_LIMIT (défaut 12),
+# REBUILD_MIN_INTERVAL_SECONDS (défaut 600), PUBLIC_VERSION_TTL (défaut 30, borné 15–60).
+# BUILD_PIPELINE_TOKEN=poc-test-pipeline-token
+# GITHUB_REPO=proprietaire/depot
+# GITHUB_DISPATCH_TOKEN=github_pat_test_uniquement
+# REBUILD_DAILY_LIMIT=12
+# REBUILD_MIN_INTERVAL_SECONDS=600
+# PUBLIC_VERSION_TTL=30
 # Numéro de contrat factice pour tester la demande Direct Assurance (jamais un vrai numéro).
 DIRECT_ASSURANCE_CONTRACT_NUMBER=CONTRAT-TEST-0000
 

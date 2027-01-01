@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./ReviewList.module.css";
+import { getLoadedPublicSnapshot, onPublicSnapshot } from "@/lib/publicSnapshotClient";
+import type { PublicSnapshot } from "@/lib/publicSnapshotTypes";
 
 export type ListReview = {
   id: string;
@@ -27,16 +29,47 @@ const INITIAL_VISIBLE = 3;
  * autres avis ». Aucun scroll horizontal, aucune flèche, aucune animation :
  * un simple affichage/masquage vertical.
  */
+function reviewsFromSnapshot(snapshot: PublicSnapshot): ListReview[] {
+  const names = new Map(snapshot.offers.map((offer) => [offer.slug, offer.name]));
+  return [...snapshot.reviews]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+    .map((review) => ({
+      id: review.id,
+      pseudo: review.pseudo,
+      rating: review.rating,
+      date: review.date,
+      text: review.text,
+      offerSlug: review.offerSlug,
+      offerName: review.offerSlug ? (names.get(review.offerSlug) ?? null) : null,
+    }));
+}
+
 export default function ReviewList({ reviews }: { reviews: ListReview[] }) {
   const [expanded, setExpanded] = useState(false);
-  if (reviews.length === 0) return null;
+  const [items, setItems] = useState<ListReview[]>(reviews);
 
-  const hasHidden = reviews.length > INITIAL_VISIBLE;
+  // Hydratation temps réel : dès que le runtime public a chargé un snapshot
+  // plus récent que le build, la liste affichée suit ce même snapshot.
+  useEffect(() => {
+    setItems(reviews);
+    const apply = (snapshot: PublicSnapshot) => setItems(reviewsFromSnapshot(snapshot));
+    const loaded = getLoadedPublicSnapshot();
+    if (loaded) apply(loaded);
+    return onPublicSnapshot(apply);
+  }, [reviews]);
+
+  if (items.length === 0) {
+    return (
+      <p className={styles.empty}>Aucun avis publié pour le moment. Soyez le premier à partager votre expérience.</p>
+    );
+  }
+
+  const hasHidden = items.length > INITIAL_VISIBLE;
 
   return (
-    <div className={styles.list}>
+    <div className={styles.list} data-public-reviews="1">
       <div className={styles.grid}>
-        {reviews.map((review, index) => (
+        {items.map((review, index) => (
           <article
             className={styles.card}
             key={review.id}

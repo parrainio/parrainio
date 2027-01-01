@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
 import { applyHelloBankReward } from "@/lib/helloBankPromotion";
 import { getEffectivePublicOffers } from "@/lib/publicOffers";
+import { getPublicSnapshot } from "@/lib/publicSnapshot";
+import { toClientManagedOffers } from "@/lib/clientOffers";
 import { OG_IMAGE } from "@/lib/ogImage";
 import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import PublicHeader from "@/components/PublicHeader";
@@ -25,13 +27,16 @@ export const metadata: Metadata = {
 };
 
 export default async function OffresPage() {
-  const [effectiveOffers, campaign] = await Promise.all([
+  const [effectiveOffers, campaign, snapshot] = await Promise.all([
     getEffectivePublicOffers(),
     getActiveBoostedCampaign(),
+    getPublicSnapshot(),
   ]);
   // Source effective unique (admin > campagne > politique), puis promotion
   // Hello bank! uniquement si l'administration n'a rien fixé.
   const offers = applyHelloBankReward(effectiveOffers);
+  // Payload RSC allégé : le catalogue client ne reçoit que les champs utiles.
+  const clientOffers = toClientManagedOffers(offers);
   const hubSlugByCategory = Object.fromEntries(
     CATEGORY_HUBS.map((hub) => [hub.group, hub.slug] as const)
   );
@@ -39,8 +44,9 @@ export default async function OffresPage() {
   return (
     <>
       <OffersCatalog
-        offers={offers}
+        offers={clientOffers}
         campaign={campaign}
+        featuredSlugs={snapshot?.featured ?? campaign?.offerSlugs ?? []}
         hubSlugByCategory={hubSlugByCategory}
         header={<PublicHeader active="offers" campaignActive={Boolean(campaign)} />}
       />

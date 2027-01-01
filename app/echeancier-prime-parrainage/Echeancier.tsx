@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import styles from "./page.module.css";
 import type { BaseDelai, OffreObservatoire } from "@/lib/observatoireConditions";
 import { echeanceAuPlusTard, formatDateFr } from "@/lib/observatoireEcheance.mjs";

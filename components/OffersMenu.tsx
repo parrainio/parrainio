@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./PublicHeader.module.css";
 
@@ -19,7 +19,7 @@ type OffersMenuProps = {
  * Mobile: the arrow is the explicit tap target (no long-press), « Offres »
  * remains a normal link.
  */
-export default function OffersMenu({ categories, hubSlugByCategory, active, disablePrefetch = false }: OffersMenuProps) {
+export default function OffersMenu({ categories, hubSlugByCategory, active, disablePrefetch = true }: OffersMenuProps) {
   const linkPrefetch = disablePrefetch ? false : undefined;
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

@@ -1,10 +1,22 @@
 # 18 — Guide de migration en production (15 étapes ordonnées)
 
-Statut : **guide préparé, aucune étape exécutée dans cette phase**. Ce guide est destiné
-au propriétaire du site (ou à la personne autorisée) pour une fenêtre de migration
-explicitement approuvée. Aucun push, déploiement, création de ressource Cloudflare, changement
-DNS, appel Vercel, e-mail réel, écriture Upstash ou dépense n'a été effectué pendant la
-phase 4.
+Statut (29/12/2026) : **guide de référence ; migration production commencée**.
+Le Worker de test optimisé est déployé, le projet Pages `parrainio` est en ligne sur
+`https://www.parrainio.fr` (domaine actif, certificat TLS actif ; bascule OVH faite par le
+propriétaire le 29/12/2026) et sur `parrainio.pages.dev`. L'incident SSL
+`ERR_SSL_VERSION_OR_CIPHER_MISMATCH` est résolu : voir l'état réel, les mesures et les
+limites dans [25-migration-production-2026-12-29.md](25-migration-production-2026-12-29.md)
+(§ 9).
+Décision du 29/12/2026 : le propriétaire accepte temporairement la base Upstash de test
+actuelle pour avancer. En soirée, elle a été sauvegardée puis alignée sur les JSON du dépôt :
+l'API live correspond à la résolution locale (267/267 offres, 0 écart) et ses slugs sont
+ceux du sitemap statique, mais ces données ne sont pas celles de la base de production : ne
+pas les présenter comme à jour. Les instructions OVH retenues (CNAME
+`www` + redirection OVH de l'apex, avec la limite HTTPS sans `www`) sont détaillées au § 3
+du journal 25 ; feuille de route courte et validation automatique :
+[26-finalisation-express.md](26-finalisation-express.md).
+Les règles de sécurité ci-dessous restent obligatoires : aucun secret dans le dépôt ou
+les logs, aucune écriture de test dans la base Upstash de production.
 
 Règles à respecter pendant toute la migration :
 
@@ -54,7 +66,7 @@ Où : terminal local + dashboard Cloudflare.
 ```bash
 # 1. Vérifier le bundle sans déployer
 npx wrangler deploy --dry-run -c poc/architecture-a/wrangler.jsonc --outdir /tmp/parrainio-dry-run
-# Attendu : Total Upload ~605,92 KiB brut / ~90,54 KiB gzip, seules les variables
+# Attendu (phase 5) : Total Upload ~611,03 KiB brut / ~91,69 KiB gzip, seules les variables
 # non sensibles PARRAINIO_CONTACT_EMAIL et SITE_URL dans les bindings
 
 # 2. Créer le Worker (nom provisoire : parrainio-api-poc)
@@ -78,7 +90,7 @@ Noter l'URL affichée : `https://parrainio-api-poc.<sous-domaine>.workers.dev`.
 
 Critères de validation :
 
-- [ ] `npx wrangler deploy --dry-run` sort en 0 (605,92 KiB brut / 90,54 KiB gzip),
+- [ ] `npx wrangler deploy --dry-run` sort en 0 (~611,03 KiB brut / ~91,69 KiB gzip en phase 5),
       sans binding inattendu.
 - [ ] `npx wrangler deploy` sort en 0 et affiche l'URL `workers.dev`.
 - [ ] `curl -sS -o /dev/null -w '%{http_code}\n' https://<worker>/health` renvoie `200`.
@@ -174,8 +186,10 @@ Variables de build (Pages → projet → Settings → Variables and Secrets, por
 
 Le build ne fait que des `GET` Redis (lecture seule). Sans `ALERTS_KV_REST_API_URL/TOKEN`,
 `build-static.mjs` utilise le mock local `127.0.0.1:4011` et échoue/diverge en production :
-les variables sont obligatoires. Sans `POC_API_PROXY_ORIGIN`, `_redirects` ne contient pas
-la règle `/api/*` : formulaires et console renvoient 404.
+les variables sont obligatoires. Sans `POC_API_PROXY_ORIGIN`, `_worker.js` et
+`_routes.json` ne sont pas générés : formulaires et console renvoient 404. Cloudflare
+Pages interdit les proxys externes dans `_redirects` : le proxy `/api/*` est une fonction
+Pages générée (`_worker.js` + `_routes.json`).
 
 Critères de validation :
 
@@ -184,9 +198,9 @@ Critères de validation :
       type Secret.
 - [ ] Le dernier build (même provisoire) contient `444 pages HTML` ; le log de build ne
       contient aucun secret (vérifier qu'aucune valeur n'est imprimée).
-- [ ] `_redirects` du déploiement contient une ligne
-      `/api/* <worker>/api/:splat 200` (visible via `curl https://<pages>/api/offers` une
-      fois le Worker configuré, ou dans les artefacts de build).
+- [ ] Le build contient `_worker.js` et `_routes.json` (include `/api/*`), et
+      `curl https://<pages>/api/offers` renvoie 200 avec 267 offres. `_redirects` ne contient
+      que les 3 redirections 301.
 
 ## Étape 5 — Configuration Upstash
 
@@ -551,9 +565,9 @@ pendant la phase 4). Le build doit utiliser `NODE_VERSION=24` et le lockfile (Ne
 **Alternative Direct Upload** (si le dépôt ne peut pas être connecté) : le Deploy Hook ne
 relance alors pas le build (sauter l'étape 11 ; le Worker répondra
 `rebuildConfigured:false` à la publication) ; chaque publication devra refaire build +
-upload manuellement. **Il faut reconstruire `site/` avec le proxy et les variables de
-build réelles** : le dossier `site/` laissé par les tests locaux a été construit avec le
-mock (`_redirects` sans `/api/*`), donc formulaires et console tomberaient en 404.
+upload manuellement. **Il faut reconstruire `site/` avec `POC_API_PROXY_ORIGIN` et les
+variables de build réelles** : un dossier `site/` construit sans proxy n'a ni `_worker.js`
+ni `_routes.json`, donc formulaires et console tombent en 404.
 
 ```bash
 # Alternative Direct Upload uniquement (à exécuter par la personne autorisée) :
@@ -561,7 +575,7 @@ mock (`_redirects` sans `/api/*`), donc formulaires et console tomberaient en 40
 set -a; . ~/parrainio-secrets/pages-build.env; set +a   # ALERTS_* + POC_API_PROXY_ORIGIN=https://<worker>
 node poc/architecture-a/scripts/build-static.mjs
 # Attendu dans le log : "apiProxy":true, 444 pages, 2 575 fichiers (Next 16.3.3)
-grep -q '^/api/\* https://' poc/architecture-a/site/_redirects && echo 'proxy /api/* OK'
+test -f poc/architecture-a/site/_worker.js && test -f poc/architecture-a/site/_routes.json && echo 'proxy Pages /api/* OK'
 grep -q 'Content-Security-Policy' poc/architecture-a/site/_headers && echo 'CSP OK'
 # 2. Créer le projet s'il n'existe pas déjà (étape 4), puis déployer
 #    (ignorer « project already exists » si le projet existe) :
@@ -576,8 +590,10 @@ unset ALERTS_KV_REST_API_URL ALERTS_KV_REST_API_TOKEN POC_API_PROXY_ORIGIN
 
 Vérifier le résultat du build dans les logs Pages :
 
-- 444 pages HTML, 2 575 fichiers, ~89,7 Mo (Next 16.3.3) ; aucun secret dans les logs ;
-- `_redirects` contient `/api/* <worker>/api/:splat 200` et les 3 redirections 301 ;
+- 444 pages HTML (2 575 fichiers / ~89,7 Mo avec Next 16.3.3 ; 2 133–2 135 fichiers /
+  ~71,4 Mo avec Next 16.5.3) ; aucun secret dans les logs ;
+- `_redirects` contient uniquement les 3 redirections 301 ; `_worker.js` et `_routes.json`
+  (include `/api/*`) portent le proxy vers le Worker ;
 - `_headers` contient la CSP et `X-Robots-Tag: noindex` sur `/admin/*`.
 
 Critères de validation :
@@ -652,7 +668,10 @@ Checklist de validation (tout doit être coché) :
 
 **Ne commencer qu'après validation complète des étapes 1 à 13 et accord écrit du
 propriétaire.** Le but est de basculer `www.parrainio.fr` (et l'apex) de Vercel vers
-Cloudflare Pages, sans supprimer Vercel.
+Cloudflare Pages, sans supprimer Vercel. **Procédure OVH retenue le 29/12/2026 :** voir le
+§ 3 du [journal 25](25-migration-production-2026-12-29.md) (CNAME `www` →
+`parrainio.pages.dev.` et redirection 301 OVH de l'apex ; la redirection OVH ne couvre que
+`http://`, donc `https://parrainio.fr` sans `www` n'est pas garanti).
 
 1. **Relever l'existant (T0)** :
 

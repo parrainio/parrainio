@@ -1,7 +1,9 @@
 /**
  * Test d'intégration runtime : administration → site public.
  *
- * Prérequis : `npm run build` (le test démarre `next start` sur le build local).
+ * Prérequis : lancer `npm run test:runtime`, qui construit Next avec le mock KV
+ * de test avant d'exécuter ce script (un build sans mock KV prérend les pages
+ * avec les JSON du dépôt, soit 15 % au lieu de 24 €).
  * Démarre un KV REST mocké (tests/mock-kv-server.mjs, BoursoBank enregistrée à
  * 24 € fixe + campagne locale active) et un serveur Next de production sur
  * des ports libres, puis exécute de vraies Server Actions signées et vérifie
@@ -27,7 +29,7 @@ const SECRET = "local-test-session-secret-0123456789abcdef0123456789abcdef";
 const TOKEN = crypto.createHmac("sha256", SECRET).update(PASSWORD).digest("hex");
 
 if (!fs.existsSync(path.join(ROOT, ".next", "BUILD_ID"))) {
-  console.error("Build Next absent : lancez `npm run build` avant `npm run test:runtime`.");
+  console.error("Build Next absent : lancez `npm run test:runtime` (build avec mock KV inclus).");
   process.exit(1);
 }
 
@@ -448,7 +450,15 @@ try {
   lacks(kastText, /15\s*% de sa commission/i, "fiche KAST 20 %");
   has(jsonLdText(kastRaw), "20 %", "JSON-LD KAST");
   lacks(jsonLdText(kastRaw), /15\s*%/, "JSON-LD KAST");
-  has(await getText("/offres?q=kast"), "20 % de la commission Parrainio", "/offres?q=kast");
+  // Catalogue /offres : page statique paginée, recherche et filtres appliqués
+  // côté client (useSearchParams) ; le HTML brut ne contient que la première
+  // page visible. On vérifie donc la donnée sérialisée du catalogue servie par
+  // le serveur (RSC), qui alimente la recherche client après hydratation.
+  const catalogRaw = await getRaw("/offres");
+  assert.ok(
+    /\\?"slug\\?":\\?"kast\\?"[\s\S]{0,800}?\\?"parrainioReward\\?":\\?"20 % de la commission Parrainio\\?"/.test(catalogRaw),
+    "/offres (données catalogue KAST 20 %) : valeur actualisée absente",
+  );
   has(await getText("/categories/banque-finance"), "20 % de la commission Parrainio", "catégorie KAST");
   console.log("✓ 5. KAST 20 % (mode auto) propagé fiche/carte/catégorie/FAQ JSON-LD");
 

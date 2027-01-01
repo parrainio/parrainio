@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useMemo, useState } from "react";
 import OfferLogo from "@/components/OfferLogo";
 import styles from "../../admin.module.css";
@@ -105,7 +105,7 @@ export default function OffersDashboard({
   }
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <div className={styles.hero}>
         <div>
           <p>Back-office</p>

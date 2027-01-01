@@ -105,6 +105,12 @@ export type OfferOverride = {
   lastVerifiedAt?: string;
   researchSource?: string;
   manualReview?: boolean;
+  /** Titre SEO éditable (≤ 70 caractères), prioritaire sur la génération locale. */
+  seoTitle?: string | null;
+  /** Description SEO éditable (≤ 170 caractères). */
+  seoDescription?: string | null;
+  /** Visibilité publique : "hidden" retire l'offre de toutes les surfaces publiques. */
+  publicVisibility?: "visible" | "hidden";
   [key: string]: unknown;
 };
 
@@ -122,7 +128,107 @@ export type CampaignConfig = {
 
 export type CorrectionsMap = Record<string, Record<string, { from?: unknown; whenAnyContains?: string; to: unknown }> | string>;
 
-export type HelloBankPromotion = { promotion: string; regular: string; promotionEnd: string };
+export type HelloBankPromotion = {
+  slug?: string;
+  referralLink?: string;
+  parrainioReward: { promotion: string; regular: string; promotionEnd: string; timezone?: string };
+  partnerOffers?: Record<string, number>;
+};
+
+/**
+ * Règles locales d'échéance de campagne (source unique : data/offer-campaign-rules
+ * côté Next, copiées ici pour le Worker — un test vérifie leur égalité).
+ */
+const CAMPAIGN_TEXT_RULES: Record<string, { end: string; replacements: { from: string; to: string }[] }> = {
+  bnp: {
+    end: "2026-11-26",
+    replacements: [
+      {
+        from: "L'annonce indique une validité jusqu'au 26 novembre 2026.",
+        to: "L'ancienne campagne se terminait le 26 novembre 2026 ; une nouvelle campagne BNP Paribas est en cours jusqu'au 4 janvier 2027, avec le même plafond de 160 €.",
+      },
+      {
+        from: "L'annonce du parrain indique une validité jusqu'au 26 novembre 2026.",
+        to: "L'ancienne campagne du parrain se terminait le 26 novembre 2026 ; une nouvelle campagne est en cours jusqu'au 4 janvier 2027, avec le même plafond de 160 €.",
+      },
+    ],
+  },
+  fortuneo: {
+    end: "2026-11-30",
+    replacements: [
+      { from: " — campagne du 1er au 30/11/2026", to: "" },
+      {
+        from: "campagne cartes en cours du 1er au 30 novembre 2026",
+        to: "campagne cartes du 1er au 30 novembre 2026, désormais terminée",
+      },
+      {
+        from: "La campagne cartes de novembre est valable jusqu’au 30 novembre 2026 ;",
+        to: "La campagne cartes publiée sur cette fiche court du 1er au 31 décembre 2026 ;",
+      },
+      {
+        from: "Les parcours Bourse, CTO et assurance-vie ont des conditions et calendriers distincts ; la campagne Bourse observée du 10 au 20 novembre est terminée.",
+        to: "Les parcours Bourse, CTO et assurance-vie ont des conditions et calendriers distincts et suivent leurs propres campagnes.",
+      },
+      {
+        from: "pendant la campagne du 1er au 30 novembre 2026",
+        to: "pendant la campagne du 1er au 30 novembre 2026, désormais terminée",
+      },
+      {
+        from: "La campagne court jusqu'au 30 novembre 2026",
+        to: "La campagne a couru jusqu'au 30 novembre 2026",
+      },
+    ],
+  },
+  "maisons-pierre": {
+    end: "2026-11-30",
+    replacements: [
+      {
+        from: "L'annonce indique une période d'enregistrement du 23 octobre au 30 novembre 2026.",
+        to: "L'annonce indiquait une période d'enregistrement du 23 octobre au 30 novembre 2026 ; cette période est terminée, vérifiez la campagne en cours avant de vous inscrire.",
+      },
+    ],
+  },
+};
+
+/** Prochaine échéance de campagne partenaire (timestamp ms), ou null. */
+export function nextCampaignRuleChangeAt(now: number = Date.now()): number | null {
+  let next: number | null = null;
+  for (const rule of Object.values(CAMPAIGN_TEXT_RULES)) {
+    const at = Date.parse(`${rule.end}T23:59:59+01:00`);
+    if (Number.isFinite(at) && at > now && (next === null || at < next)) next = at;
+  }
+  return next;
+}
+
+/** Vrai lorsque la campagne partenaire est terminée (fin incluse, heure de Paris). */
+export function isCampaignOver(slug: string, now: number = Date.now()): boolean {
+  const rule = CAMPAIGN_TEXT_RULES[slug];
+  if (!rule) return false;
+  return now >= Date.parse(`${rule.end}T23:59:59+01:00`);
+}
+
+/** Remplace les formulations devenues fausses après l'échéance. */
+export function adaptCampaignText(text: string, slug: string, now: number = Date.now()): string {
+  const rule = CAMPAIGN_TEXT_RULES[slug];
+  if (!rule || !isCampaignOver(slug, now)) return text;
+  return rule.replacements.reduce((value, { from, to }) => value.split(from).join(to), text);
+}
+
+/** Applique l'adaptation d'échéance à une structure publique (conditions, étapes…). */
+export function adaptCampaignDeep<T>(value: T, slug: string, now: number = Date.now()): T {
+  if (!isCampaignOver(slug, now)) return value;
+  const walk = (node: unknown): unknown => {
+    if (typeof node === "string") return adaptCampaignText(node, slug, now);
+    if (Array.isArray(node)) return node.map(walk);
+    if (node && typeof node === "object") {
+      return Object.fromEntries(
+        Object.entries(node as Record<string, unknown>).map(([key, child]) => [key, walk(child)]),
+      );
+    }
+    return node;
+  };
+  return walk(value) as T;
+}
 
 export type ResolvedOffer = {
   slug: string;
@@ -811,9 +917,14 @@ export function resolveOffer(
   }
   let helloPeriod = "";
   if (!context.raw && seed.slug === "hello-bank" && context.helloBank) {
-    helloPeriod = (context.now ?? Date.now()) < Date.parse(context.helloBank.promotionEnd) ? ":promo" : ":regular";
+    helloPeriod =
+      (context.now ?? Date.now()) < Date.parse(context.helloBank.parrainioReward.promotionEnd)
+        ? ":promo"
+        : ":regular";
   }
-  const key = `${context.raw ? "raw" : "eff"}${helloPeriod}`;
+  const rulePeriod =
+    !context.raw && isCampaignOver(seed.slug, context.now ?? Date.now()) ? ":over" : "";
+  const key = `${context.raw ? "raw" : "eff"}${helloPeriod}${rulePeriod}`;
   let entries = baseResolutionCache.entries.get(seed);
   if (!entries) {
     entries = new Map();
@@ -870,9 +981,14 @@ function resolveOfferUncached(
   };
   if (merged.publicationDate === "") merged.publicationDate = null;
 
-  const corrected = context.corrections
+  const correctedBase = context.corrections
     ? applyVerifiedCorrections(merged, context.corrections, seed.slug)
     : merged;
+  // Règles locales d'échéance (bnp, fortuneo, maisons-pierre) : jamais en mode
+  // brut admin, comme côté Next (adaptCampaignDeep sur l'offre gérée).
+  const corrected = context.raw
+    ? correctedBase
+    : adaptCampaignDeep(correctedBase, seed.slug, context.now ?? Date.now());
 
   const rawParrainioReward = has("parrainioReward")
     ? mergeRewardLabel(seed.parrainioReward ?? null, o.parrainioReward)
@@ -906,9 +1022,9 @@ function resolveOfferUncached(
     if (seed.slug === "hello-bank" && resolved.source !== "admin" && context.helloBank) {
       const now = context.now ?? Date.now();
       effectiveLabel =
-        now < Date.parse(context.helloBank.promotionEnd)
-          ? context.helloBank.promotion
-          : context.helloBank.regular;
+        now < Date.parse(context.helloBank.parrainioReward.promotionEnd)
+          ? context.helloBank.parrainioReward.promotion
+          : context.helloBank.parrainioReward.regular;
     }
 
     const campaign = context.ignoreCampaign ? null : context.campaign ?? null;

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import type { SVGProps } from "react";
 import styles from "./page.module.css";
@@ -9,8 +9,9 @@ import { REVERSAL_COPY, REVERSAL_POLICY, formatRate } from "@/lib/reversalPolicy
 
 export const metadata: Metadata = {
   title: "Pourquoi Parrainio ? Fonctionnement et transparence",
+  // 157 caractères (limite SERP : 160).
   description:
-    `Comment fonctionne Parrainio : les étapes d'un parrainage, les offres et codes, ${formatRate(REVERSAL_POLICY.standardRate)} de commission reversée sur les offres éligibles, jusqu'à ${formatRate(REVERSAL_POLICY.boostedMaxRate)} en boosté, et une information claire.`,
+    `Comment fonctionne Parrainio : les étapes d'un parrainage, les offres et codes, ${formatRate(REVERSAL_POLICY.standardRate)} de commission reversée sur les offres éligibles, jusqu'à ${formatRate(REVERSAL_POLICY.boostedMaxRate)} en boosté.`,
   alternates: { canonical: "https://www.parrainio.fr/pourquoi-parrainio" },
   openGraph: { url: "/pourquoi-parrainio", type: "website", siteName: "Parrainio", locale: "fr_FR", images: [OG_IMAGE] },
 };
@@ -71,7 +72,7 @@ const trustItems = [
 
 export default function PourquoiParrainioPage() {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="how" />
 
       {/* Hero */}

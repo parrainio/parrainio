@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import OfferLogo from "@/components/OfferLogo";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
@@ -182,7 +182,7 @@ export default async function ComparatifParrainageImmobilierPage() {
   };
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -327,7 +327,7 @@ export default async function ComparatifParrainageImmobilierPage() {
                     </th>
                   </tr>
                   {family.rows.map((row) => (
-                    <tr key={row.slug}>
+                    <tr key={row.slug} data-public-offer={row.slug}>
                       <td>
                         <div className={styles.offerCell}>
                           <OfferLogo
@@ -338,23 +338,19 @@ export default async function ComparatifParrainageImmobilierPage() {
                             size={38}
                           />
                           <span>
-                            <strong>{row.name}</strong>
+                            <strong data-public-field="name">{row.name}</strong>
                             <small>Immobilier</small>
                           </span>
                         </div>
                       </td>
                       <td className={styles.typeCol}>{row.type}</td>
                       <td className={styles.amountCol}>
-                        {row.partnerReward ?? (
-                          <span className={styles.noneValue}>
-                            Aucun avantage filleul annoncé
-                          </span>
-                        )}
+                        <span data-public-field="partnerReward">{row.partnerReward ?? "Aucun avantage filleul annoncé"}</span>
                       </td>
                       <td className={styles.reverseCol}>
                         {row.reversal ? (
                           <>
-                            <span className={styles.reverseBadge}>
+                            <span className={styles.reverseBadge} data-public-field="parrainioReward">
                               {row.reversal}
                             </span>
                             {row.cumulWarning && (
@@ -369,7 +365,7 @@ export default async function ComparatifParrainageImmobilierPage() {
                           </span>
                         )}
                       </td>
-                      <td className={styles.conditionsCol}>
+                      <td className={styles.conditionsCol} data-public-field="conditionsSummary">
                         {row.conditions.slice(0, 2).join(" ")}
                       </td>
                       <td className={styles.ctaCol}>
@@ -396,7 +392,7 @@ export default async function ComparatifParrainageImmobilierPage() {
                 </span>
                 <ul className={styles.cardList}>
                   {family.rows.map((row) => (
-                    <li key={row.slug} className={styles.offerCard}>
+                    <li key={row.slug} className={styles.offerCard} data-public-offer={row.slug}>
                       <div className={styles.offerCardTop}>
                         <OfferLogo
                           name={row.name}
@@ -406,14 +402,14 @@ export default async function ComparatifParrainageImmobilierPage() {
                           size={42}
                         />
                         <span>
-                          <strong>{row.name}</strong>
+                          <strong data-public-field="name">{row.name}</strong>
                           <small>{row.type}</small>
                         </span>
                       </div>
                       <dl className={styles.offerCardMeta}>
                         <div>
                           <dt>Avantage partenaire</dt>
-                          <dd>
+                          <dd data-public-field="partnerReward">
                             {row.partnerReward ?? "Aucun avantage filleul annoncé"}
                           </dd>
                         </div>
@@ -422,7 +418,7 @@ export default async function ComparatifParrainageImmobilierPage() {
                           <dd className={styles.cardReverse}>
                             {row.reversal ? (
                               <>
-                                <span className={styles.reverseBadge}>
+                                <span className={styles.reverseBadge} data-public-field="parrainioReward">
                                   {row.reversal}
                                 </span>
                                 {row.cumulWarning && (
@@ -440,7 +436,7 @@ export default async function ComparatifParrainageImmobilierPage() {
                         </div>
                         <div>
                           <dt>Conditions</dt>
-                          <dd>
+                          <dd data-public-field="conditionsSummary">
                             {row.conditions.slice(0, 2).join(" ") ||
                               "Détail sur la fiche."}
                           </dd>
@@ -692,17 +688,17 @@ export default async function ComparatifParrainageImmobilierPage() {
                   {family.rows.map((row) => {
                     const verified = formatVerifiedDate(row.verifiedAt);
                     return (
-                      <details key={row.slug} className={styles.analysisItem}>
+                      <details key={row.slug} className={styles.analysisItem} data-public-offer={row.slug}>
                         <summary className={styles.analysisSummary}>
                           <span>
-                            <strong className={styles.analysisName}>
+                            <strong className={styles.analysisName} data-public-field="name">
                               {row.name}
                             </strong>
                             <small className={styles.analysisType}>
                               {row.type}
                             </small>
                           </span>
-                          <span className={styles.analysisAmount}>
+                          <span className={styles.analysisAmount} data-public-field="parrainioReward">
                             {row.reversal ?? "Aucun reversement annoncé"}
                           </span>
                         </summary>
@@ -717,7 +713,7 @@ export default async function ComparatifParrainageImmobilierPage() {
                             <span className={styles.analysisLabel}>
                               Conditions publiées
                             </span>
-                            <ul className={styles.analysisListItems}>
+                            <ul className={styles.analysisListItems} data-public-offer={row.slug} data-public-conditions>
                               {row.conditions.map((condition) => (
                                 <li key={condition.slice(0, 60)}>
                                   {condition}

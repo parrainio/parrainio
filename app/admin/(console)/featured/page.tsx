@@ -15,7 +15,7 @@ export default async function FeaturedOffersPage() {
   const [featuredConfig, campaignConfig] = await Promise.all([getFeaturedOffersAdmin(), getBoostedCampaignConfig()]);
 
   return (
-    <main className="admin-page">
+    <main id="main" className="admin-page">
       <div className="admin-header">
         <h1>Offres boostées</h1>
         <p>Campagne temporaire et offres mises en avant sur l’accueil</p>

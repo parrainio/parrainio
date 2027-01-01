@@ -23,8 +23,8 @@ ou service payant. Le nom `parrainio-api-poc` et l'adresse `workers.dev` sont pr
 
 - Aucun package npm au runtime. Le Worker n'utilise que Web Crypto, `fetch`,
   `cloudflare:sockets` et les API standard Workers.
-- `wrangler deploy --dry-run` (phase 4, run final après correctifs) : **605,92 KiB brut,
-  90,54 KiB gzip** ; aucun autre binding que les variables non sensibles
+- `wrangler deploy --dry-run` (phase 5, 29/12/2026) : **611,03 KiB brut, 91,69 KiB gzip**
+  (605,92 / 90,54 en phase 4) ; aucun autre binding que les variables non sensibles
   `PARRAINIO_CONTACT_EMAIL` et `SITE_URL`.
   (Phase 3 : 597,48 KiB brut / 88,55 KiB gzip ; l'écart vient de la rétention, la
   révocation d'époque, du cache de clés et des correctifs d'audit.)

@@ -17,7 +17,7 @@
 
 .topbar p {
   margin: 0;
-  color: #ef873e;
+  color: #a94d0a;
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -27,7 +27,7 @@
 .topbar strong {
   display: block;
   color: #075846;
-  font-family: Manrope, Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1rem;
 }
 
@@ -69,7 +69,7 @@
 .hero h1 {
   margin: 6px 0 0;
   color: #075846;
-  font-family: Manrope, Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 2rem;
   letter-spacing: -0.05em;
 }
@@ -77,7 +77,7 @@
 .hero p,
 .muted {
   margin: 0;
-  color: #71807d;
+  color: #5b6b68;
   font-size: 0.86rem;
 }
 
@@ -106,7 +106,7 @@
   display: block;
   margin-top: 8px;
   color: #075846;
-  font-family: Manrope, Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.35rem;
 }
 
@@ -262,7 +262,7 @@
 .primary {
   border: 0;
   color: #fff;
-  background: #ef873e;
+  background: #a94d0a;
 }
 
 .primary:hover { background: #d9722f; }
@@ -293,7 +293,7 @@
 .section h2 {
   margin: 0 0 14px;
   color: #075846;
-  font-family: Manrope, Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1rem;
 }
 

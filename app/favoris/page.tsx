@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { SVGProps } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getFavorites,
   initFavorites,
@@ -11,6 +11,8 @@ import {
   subscribeFavorites,
 } from "@/lib/favorites";
 import { offers } from "@/data/offers";
+import { usePublicSnapshot } from "@/lib/usePublicSnapshot";
+import { shouldFetchFavoriteOffers } from "@/lib/favoritesLive";
 import OfferRewards from "@/components/OfferRewards";
 import OfferLogo from "@/components/OfferLogo";
 import FavoriteButton from "@/components/FavoriteButton";
@@ -71,6 +73,9 @@ function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
 export default function FavorisPage() {
   const [slugs, setSlugs] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const snapshot = usePublicSnapshot();
+  const liveRequested = useRef(false);
+  const [liveLoaded, setLiveLoaded] = useState(false);
   const [liveOffers, setLiveOffers] = useState<Record<string, {
     name?: string;
     categoryGroup?: string;
@@ -93,13 +98,26 @@ export default function FavorisPage() {
 
   /* Valeurs effectives relues à la demande : la page des favoris ne doit
      jamais afficher les montants statiques d'une offre modifiée dans
-     l'administration (ni ressusciter un reversement supprimé). */
+     l'administration (ni ressusciter un reversement supprimé).
+     Aucun appel API quand la liste de favoris est vide ou qu'un snapshot
+     public est déjà chargé ; revalidation conditionnelle (ETag) sinon. */
   useEffect(() => {
+    if (!shouldFetchFavoriteOffers({
+      favoriteCount: slugs.length,
+      hasSnapshot: Boolean(snapshot),
+      alreadyRequested: liveRequested.current,
+      loaded: liveLoaded,
+    })) return;
     let cancelled = false;
-    fetch("/api/public-offers", { cache: "no-store" })
+    liveRequested.current = true;
+    fetch("/api/public-offers", { cache: "no-cache" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { offers?: Array<{ slug: string; name?: string; categoryGroup?: string; description?: string; partnerReward?: string | null; parrainioReward?: string | null; logo?: string | null; color?: string; logoLetter?: string; isCampaignBoosted?: boolean; offerStatus?: (typeof offers)[number]["offerStatus"] }> } | null) => {
-        if (cancelled || !Array.isArray(data?.offers)) return;
+        if (cancelled) return;
+        if (!Array.isArray(data?.offers)) {
+          liveRequested.current = false;
+          return;
+        }
         setLiveOffers(
           Object.fromEntries(
             data.offers
@@ -121,22 +139,50 @@ export default function FavorisPage() {
               ]),
           ),
         );
+        setLiveLoaded(true);
       })
       .catch(() => {
         /* API indisponible : repli sur les données statiques, sans casser la page. */
+        if (!cancelled) liveRequested.current = false;
       });
     return () => {
       cancelled = true;
+      liveRequested.current = false;
     };
-  }, []);
+  }, [slugs.length, snapshot, liveLoaded]);
 
+  const snapshotOffers = useMemo(
+    () =>
+      snapshot
+        ? Object.fromEntries(
+            snapshot.offers.map((offer) => [
+              offer.slug,
+              {
+                name: offer.name,
+                categoryGroup: offer.categoryGroup,
+                description: offer.description,
+                partnerReward: offer.partnerReward,
+                parrainioReward: offer.parrainioReward,
+                logo: offer.logo,
+                color: offer.color,
+                logoLetter: offer.logoLetter,
+                isCampaignBoosted: offer.isCampaignBoosted,
+                offerStatus: offer.offerStatus,
+              },
+            ]),
+          )
+        : null,
+    [snapshot],
+  );
+  const currentLiveOffers = snapshotOffers ?? liveOffers;
+  const currentLiveLoaded = snapshotOffers ? true : liveLoaded;
   const favorites = useMemo(
     () =>
       slugs
         .map((slug) => {
           const base = offers.find((offer) => offer.slug === slug);
           if (!base) return undefined;
-          const live = liveOffers[slug];
+          const live = currentLiveOffers[slug];
           return live
             ? {
                 ...base,
@@ -156,12 +202,13 @@ export default function FavorisPage() {
               }
             : { ...base, parrainioReward: null };
         })
-        .filter((offer): offer is NonNullable<typeof offer> => Boolean(offer)),
-    [slugs, liveOffers]
+        .filter((offer): offer is NonNullable<typeof offer> => Boolean(offer))
+        .filter((offer) => !currentLiveLoaded || Boolean(currentLiveOffers[offer.slug])),
+    [slugs, currentLiveOffers, currentLiveLoaded]
   );
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <FavoritesDock />
 
       <section className={styles.hero}>
@@ -201,7 +248,7 @@ export default function FavorisPage() {
               <div className={styles.sectionHead}>
                 <div>
                   <p className={styles.kicker}>Offres enregistrées</p>
-                  <h2>
+                  <h2 data-public-favorites-count={favorites.length}>
                     {favorites.length === 1
                       ? "1 offre enregistrée"
                       : `${favorites.length} offres enregistrées`}
@@ -211,7 +258,7 @@ export default function FavorisPage() {
               <div className={styles.offersGrid}>
                 {favorites.map((offer) => {
                   return (
-                    <article className={styles.offerCard} key={offer.slug}>
+                    <article className={styles.offerCard} key={offer.slug} data-public-favorite-slug={offer.slug}>
                       <div className={styles.offerTop}>
                         <div className={styles.brand}>
                           <OfferLogo

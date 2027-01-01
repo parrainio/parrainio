@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import OfferLogo from "@/components/OfferLogo";
 import { OG_IMAGE } from "@/lib/ogImage";
@@ -151,7 +151,7 @@ export default async function ComparatifParrainageBancairePage() {
   };
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -273,7 +273,7 @@ export default async function ComparatifParrainageBancairePage() {
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.slug}>
+                  <tr key={row.slug} data-public-offer={row.slug}>
                     <td>
                       <div className={styles.offerCell}>
                         <OfferLogo
@@ -284,23 +284,23 @@ export default async function ComparatifParrainageBancairePage() {
                           size={38}
                         />
                         <span>
-                          <strong>{row.name}</strong>
+                          <strong data-public-field="name">{row.name}</strong>
                           <small>{row.category}</small>
                         </span>
                       </div>
                     </td>
                     <td className={styles.amountCol}>
-                      <strong>{row.partnerReward}</strong>
+                      <strong data-public-field="partnerReward">{row.partnerReward}</strong>
                     </td>
                     <td className={styles.reverseCol}>
-                      <span className={styles.reverseValue}>
+                      <span className={styles.reverseValue} data-public-field="parrainioReward">
                         {row.parrainioReward}
                       </span>
                       {row.parrainioRewardNote && (
                         <small>{row.parrainioRewardNote}</small>
                       )}
                     </td>
-                    <td className={styles.conditionsCol}>{row.conditions}</td>
+                    <td className={styles.conditionsCol} data-public-field="conditionsSummary">{row.conditions}</td>
                     <td className={styles.ctaCol}>
                       <Link href={`/offres/${row.slug}`} className={styles.ctaLink}>
                         Voir la fiche détaillée
@@ -315,7 +315,7 @@ export default async function ComparatifParrainageBancairePage() {
           {/* CARTES — mobile */}
           <ul className={styles.bankCards}>
             {rows.map((row) => (
-              <li key={row.slug} className={styles.bankCard}>
+              <li key={row.slug} className={styles.bankCard} data-public-offer={row.slug}>
                 <div className={styles.bankCardTop}>
                   <OfferLogo
                     name={row.name}
@@ -325,18 +325,18 @@ export default async function ComparatifParrainageBancairePage() {
                     size={42}
                   />
                   <span>
-                    <strong>{row.name}</strong>
+                    <strong data-public-field="name">{row.name}</strong>
                     <small>{row.category}</small>
                   </span>
                 </div>
                 <dl className={styles.bankCardMeta}>
                   <div>
                     <dt>Prime filleul</dt>
-                    <dd>{row.partnerReward}</dd>
+                    <dd data-public-field="partnerReward">{row.partnerReward}</dd>
                   </div>
                   <div>
                     <dt>Reversement Parrainio</dt>
-                    <dd>
+                    <dd data-public-field="parrainioReward">
                       {row.parrainioReward}
                       {row.parrainioRewardNote && (
                         <small>{row.parrainioRewardNote}</small>
@@ -345,7 +345,7 @@ export default async function ComparatifParrainageBancairePage() {
                   </div>
                   <div>
                     <dt>Résumé des principales conditions</dt>
-                    <dd>{row.conditions}</dd>
+                    <dd data-public-field="conditionsSummary">{row.conditions}</dd>
                   </div>
                 </dl>
                 <Link href={`/offres/${row.slug}`} className={styles.cardLink}>

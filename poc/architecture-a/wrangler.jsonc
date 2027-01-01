@@ -1,10 +1,17 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // PoC Architecture A — Worker API (admin, e-mail, alertes, crons).
-  // Aucune ressource payante : pas de KV Workers, pas de DO, pas de queue.
-  // La donnée vit dans Upstash Redis (REST) et la config dans les secrets.
-  // Déploiement de test uniquement : `npx wrangler deploy -c poc/architecture-a/wrangler.jsonc`
-  // (crée une adresse workers.dev de test ; aucun cron Cloudflare déclaré).
+  // Worker API de PRODUCTION Parrainio (nom historique conservé : parrainio-api-poc).
+  // La préproduction utilise un Worker et une configuration distincts
+  // (`wrangler.preprod.jsonc`, `parrainio-api-preprod`, KV isolé).
+  //
+  // Stockage : base Upstash de production `parrainio-poc-kv` (UPSTASH_REDIS_REST_*).
+  // Aucune liaison de service ni Durable Object n'est déclarée ici : le code
+  // Worker utilise Upstash REST automatiquement quand PREPROD_KV est absent.
+  //
+  // Exposition : l'API de production est joignable par son URL Workers.dev
+  // existante, cible du proxy Pages `/api/*` (ne pas la désactiver). Aucune
+  // route personnalisée (api.parrainio.fr n'existe pas dans le DNS) et pas
+  // d'URL de prévisualisation aléatoire.
   "name": "parrainio-api-poc",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
@@ -12,21 +19,32 @@
   "observability": {
     "enabled": true
   },
-  // Variables NON secrètes (les secrets se posent via `wrangler secret put` ou
-  // le dashboard, jamais dans ce fichier) :
-  //   ALERTS_KV_REST_API_URL / ALERTS_KV_REST_API_TOKEN (ou UPSTASH_REDIS_REST_*)
+  // Variables NON secrètes uniquement. Les secrets se posent via
+  // `wrangler secret put` ou le dashboard Cloudflare, jamais dans ce fichier :
+  //   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
   //   PARRAINIO_ADMIN_PASSWORD, PARRAINIO_ADMIN_SESSION_SECRET
   //   ALERTS_SIGNING_SECRET (conserver la valeur de production pour les liens existants)
   //   CRON_SECRET, QSTASH_CURRENT_SIGNING_KEY, QSTASH_NEXT_SIGNING_KEY
-  //   SMTP_HOST=ssl0.ovh.net, SMTP_PORT=465, SMTP_USER, SMTP_PASSWORD
-  //   API_PUBLIC_URL, ADMIN_ORIGIN, PAGES_DEPLOY_HOOK_URL
+  //   SMTP_USER, SMTP_PASSWORD (SMTP_HOST/SMTP_PORT sont des variables ci-dessous)
+  //   BUILD_PIPELINE_TOKEN (même valeur que le secret GitHub du pipeline)
+  //   GITHUB_DISPATCH_TOKEN (requis : projet Pages parrainio en Direct Upload ;
+//   un Deploy Hook ne déclenche pas rebuild-pages.yml)
   //   DIRECT_ASSURANCE_CONTRACT_NUMBER (optionnel)
-  // Contrôle local des noms/formats sans afficher les valeurs :
-  //   node poc/architecture-a/scripts/preflight-deploy.mjs --worker-env <fichier> --build-env <fichier>
+  //   REBUILD_DAILY_LIMIT=12, REBUILD_MIN_INTERVAL_SECONDS=600, PUBLIC_VERSION_TTL=30 (optionnels)
+  // Contrôle local sans afficher les valeurs :
+  //   node poc/architecture-a/scripts/preflight-production.mjs --worker-env <fichier> --build-env <fichier>
   "vars": {
     "PARRAINIO_CONTACT_EMAIL": "parrainage@parrainio.fr",
-    "SITE_URL": "https://www.parrainio.fr"
+    "SITE_URL": "https://www.parrainio.fr",
+    "ADMIN_ORIGIN": "https://www.parrainio.fr",
+    "API_PUBLIC_URL": "https://parrainio-api-poc.bidouche045.workers.dev",
+    "SMTP_HOST": "ssl0.ovh.net",
+    "SMTP_PORT": "465",
+    "GITHUB_REPO": "parrainio/parrainio"
   },
+  // workers_dev doit rester true : le proxy Pages de production appelle
+  // https://parrainio-api-poc.bidouche045.workers.dev. preview_urls=false
+  // supprime les URL de prévisualisation aléatoires du Worker.
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": false
 }

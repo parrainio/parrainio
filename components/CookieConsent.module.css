@@ -3,43 +3,43 @@
   z-index: 200;
   right: 20px;
   bottom: 20px;
-  width: min(760px, calc(100vw - 40px));
+  width: min(620px, calc(100vw - 40px));
   max-height: min(85vh, 720px);
   overflow: auto;
-  padding: 24px;
+  padding: 18px 20px;
   border: 1px solid #d5e4d9;
-  border-radius: 20px;
+  border-radius: 16px;
   background: #fffdfa;
   box-shadow: 0 18px 60px rgba(4, 63, 52, .23);
   color: #173d35;
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: var(--font-dm-sans), Arial, sans-serif;
 }
 
 .content {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
+  gap: 18px;
 }
 
 .copy {
-  max-width: 470px;
+  max-width: 390px;
 }
 
 .eyebrow {
-  margin: 0 0 7px;
+  margin: 0 0 5px;
   color: #55766a;
-  font-size: .72rem;
+  font-size: .64rem;
   font-weight: 800;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 
 .copy h2 {
-  margin: 0 0 9px;
+  margin: 0 0 6px;
   color: #075846;
-  font-family: "Manrope", Arial, sans-serif;
-  font-size: 1.15rem;
+  font-family: var(--font-manrope), Arial, sans-serif;
+  font-size: 1.04rem;
   font-weight: 800;
   letter-spacing: -.03em;
 }
@@ -47,22 +47,22 @@
 .copy p:not(.eyebrow) {
   margin: 0;
   color: #405c53;
-  font-size: .9rem;
-  line-height: 1.55;
+  font-size: .84rem;
+  line-height: 1.5;
 }
 
 .actions {
   display: flex;
-  flex: 0 0 196px;
+  flex: 0 0 158px;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .choiceButton,
 .withdrawButton,
 .closeButton,
 .detailsButton {
-  min-height: 42px;
+  min-height: 40px;
   border-radius: 10px;
   cursor: pointer;
   font: inherit;
@@ -72,7 +72,7 @@
   border: 1px solid #075846;
   background: #075846;
   color: #fff;
-  font-size: .9rem;
+  font-size: .86rem;
   font-weight: 800;
 }
 
@@ -80,20 +80,28 @@
   background: #043f34;
 }
 
+.choiceButton:focus-visible,
+.detailsButton:focus-visible,
+.withdrawButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 3px solid #efa05f;
+  outline-offset: 2px;
+}
+
 .detailsButton,
 .withdrawButton,
 .closeButton {
-  padding: 8px 11px;
+  padding: 7px 10px;
   border: 1px solid #bbcec1;
   background: #fff;
   color: #075846;
-  font-size: .82rem;
+  font-size: .8rem;
   font-weight: 700;
 }
 
 .detailsButton {
   min-height: 0;
-  margin-top: 12px;
+  margin-top: 7px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -104,22 +112,22 @@
 
 .withdrawButton,
 .closeButton {
-  min-height: 38px;
+  min-height: 36px;
 }
 
 .details {
-  margin-top: 19px;
-  padding-top: 17px;
+  margin-top: 14px;
+  padding-top: 13px;
   border-top: 1px solid #e1ebe4;
   color: #405c53;
-  font-size: .86rem;
+  font-size: .84rem;
   line-height: 1.55;
 }
 
 .details h3 {
-  margin: 0 0 9px;
+  margin: 0 0 8px;
   color: #075846;
-  font-size: .94rem;
+  font-size: .92rem;
 }
 
 .details ul {
@@ -128,15 +136,15 @@
 }
 
 .details li {
-  margin: 0 0 8px;
+  margin: 0 0 7px;
 }
 
 .details p {
-  margin: 10px 0;
+  margin: 9px 0;
 }
 
 .details code {
-  font-size: .82rem;
+  font-size: .8rem;
 }
 
 .details a {
@@ -153,17 +161,41 @@
 
 @media (max-width: 620px) {
   .panel {
-    right: 10px;
-    bottom: 10px;
-    width: calc(100vw - 20px);
-    max-height: 88vh;
-    padding: 19px;
-    border-radius: 16px;
+    right: 8px;
+    bottom: 8px;
+    width: calc(100vw - 16px);
+    max-height: 82vh;
+    padding: 14px;
+    border-radius: 15px;
   }
 
   .content {
     flex-direction: column;
-    gap: 18px;
+    gap: 10px;
+  }
+
+  .copy {
+    max-width: none;
+  }
+
+  .eyebrow {
+    margin-bottom: 3px;
+    font-size: .6rem;
+  }
+
+  .copy h2 {
+    margin-bottom: 4px;
+    font-size: .98rem;
+  }
+
+  .copy p:not(.eyebrow) {
+    font-size: .8rem;
+    line-height: 1.42;
+  }
+
+  .detailsButton {
+    margin-top: 5px;
+    font-size: .76rem;
   }
 
   .actions {
@@ -171,6 +203,11 @@
     width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .choiceButton {
+    min-height: 42px;
   }
 
   .withdrawButton,

@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import type { Offer } from "@/data/offers";
+import Link from "@/components/AppLink";
+import type { ManagedOffer } from "@/data/managedOffers";
 import PublicHeader from "@/components/PublicHeader";
 import FavoritesDock from "@/components/FavoritesDock";
 import OfferSearch from "@/components/OfferSearch";
@@ -19,11 +19,13 @@ import type { EditorialSelection } from "@/lib/editorialLinks";
 import EditorialLinks from "@/components/EditorialLinks";
 import CategoryComparisonTable from "@/components/CategoryComparisonTable";
 import { SITE_URL } from "@/lib/siteUrl";
+import { applySnapshotToManagedOffers, sortByFeatured } from "@/lib/publicSnapshotMapper";
+import { activeSnapshotCampaign, usePublicSnapshot } from "@/lib/usePublicSnapshot";
 import styles from "../page.module.css";
 
 type CategoryHubProps = {
   hub: CategoryHubContent;
-  offers: Offer[];
+  offers: ManagedOffer[];
   editorial: EditorialSelection;
   campaignActive: boolean;
 };
@@ -77,11 +79,24 @@ function EditorialParagraph({ text }: { text: string }) {
 
 export default function CategoryHub({
   hub,
-  offers,
+  offers: initialOffers,
   editorial,
   campaignActive,
 }: CategoryHubProps) {
   const [search, setSearch] = useState("");
+  const snapshot = usePublicSnapshot();
+  /* Hydratation snapshot : le hub suit les offres modifiées, masquées ou
+     réactivées et l'ordre des mises en avant, sans attendre le rebuild. */
+  const offers = useMemo(() => {
+    if (!snapshot) return initialOffers;
+    const groupOffers = applySnapshotToManagedOffers(initialOffers, snapshot).filter(
+      (offer) => offer.categoryGroup === hub.group,
+    );
+    return snapshot.featured.length > 0
+      ? sortByFeatured(groupOffers, snapshot.featured)
+      : groupOffers;
+  }, [initialOffers, snapshot, hub.group]);
+  const liveCampaignActive = snapshot ? Boolean(activeSnapshotCampaign(snapshot)) : campaignActive;
   const filteredOffers = useMemo(
     () => filterOffers(offers, { search, primeThreshold: null, condition: null }),
     [offers, search],
@@ -123,9 +138,9 @@ export default function CategoryHub({
   const illustration = HUB_ILLUSTRATIONS[hub.slug];
 
   return (
-    <main className={styles.page}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <PublicHeader active="offers" campaignActive={campaignActive} />
+    <main id="main" className={styles.page}>
+      <script type="application/ld+json" data-public-jsonld="hub" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <PublicHeader active="offers" campaignActive={liveCampaignActive} />
       <FavoritesDock />
 
       {/* HERO compact */}
@@ -191,15 +206,16 @@ export default function CategoryHub({
               className={styles.hubSearch}
             />
 
-            <p className={styles.offersCount}>
+            <p className={styles.offersCount} data-public-hub-count={filteredOffers.length}>
               {filteredOffers.length} {filteredOffers.length > 1 ? "offres" : "offre"}
             </p>
           </div>
 
+          <h2 className={styles.srOnly}>Offres de la catégorie</h2>
           {filteredOffers.length > 0 ? (
             <div className={styles.offersGrid}>
               {filteredOffers.map((offer) => (
-              <article className={styles.offerCard} key={offer.slug}>
+              <article className={styles.offerCard} key={offer.slug} data-public-offer={offer.slug}>
                 <div className={styles.offerTop}>
                   <div className={styles.brand}>
                     <OfferLogo
@@ -211,7 +227,7 @@ export default function CategoryHub({
                     />
                     <div>
                       <small>{offer.category}</small>
-                      <h3>{offer.name}</h3>
+                      <h3 data-public-field="name">{offer.name}</h3>
                     </div>
                   </div>
 
@@ -224,7 +240,7 @@ export default function CategoryHub({
                 </div>
               </div>
 
-                <p className={styles.cardDescription}>{offer.description}</p>
+                <p className={styles.cardDescription} data-public-field="description">{offer.description}</p>
 
                 <div className={styles.cardRewards}>
                   <OfferRewards offer={offer} compact />

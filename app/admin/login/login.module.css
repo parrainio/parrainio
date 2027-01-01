@@ -21,7 +21,7 @@
 
 .kicker {
   margin: 0;
-  color: #ef873e;
+  color: #a94d0a;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -31,7 +31,7 @@
 .card h1 {
   margin: 0;
   color: #075846;
-  font-family: Manrope, Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.8rem;
   letter-spacing: -0.05em;
 }
@@ -40,7 +40,7 @@
 .setup,
 .error {
   margin: 0;
-  color: #71807d;
+  color: #5b6b68;
   font-size: 0.88rem;
   line-height: 1.55;
 }
@@ -67,7 +67,7 @@
 
 .card input:focus {
   outline: 0;
-  border-color: #ef873e;
+  border-color: #a94d0a;
   box-shadow: 0 0 0 3px rgba(239, 135, 62, 0.16);
 }
 

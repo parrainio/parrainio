@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { publicOriginAllowed, readJsonLimited } from "@/lib/apiGuard";
 import {
   addPendingReview,
   cleanReviewInput,
@@ -15,9 +16,15 @@ import { getManagedOffer } from "@/data/managedOffers";
  * status and only appear on /avis-clients once approved from the admin console.
  */
 export async function POST(request: Request) {
+  if (!publicOriginAllowed(request)) {
+    return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
+  }
   try {
-    const body = await request.json().catch(() => null);
-    const validated = validateReviewSubmission(body);
+    const guarded = await readJsonLimited(request);
+    if (!guarded.ok) {
+      return NextResponse.json({ error: guarded.error }, { status: guarded.status });
+    }
+    const validated = validateReviewSubmission(guarded.body);
     if (!validated.ok) {
       return NextResponse.json({ error: validated.error }, { status: 400 });
     }

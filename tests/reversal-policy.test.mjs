@@ -545,6 +545,58 @@ test("SMTP : classification des erreurs (connexion, authentification, destinatai
   assert.equal(failure.detail, "EAUTH");
 });
 
+test("SMTP : envoi réel via Nodemailer 11 sur serveur local, rejet RCPT classé sans fuite", async () => {
+  const { startSmtpMock } = await import("./helpers/smtp-mock-server.mjs");
+  const { createParrainioMailer, classifyParrainioMailError } = await import("../lib/parrainioMailer.ts");
+  const smtp = await startSmtpMock({ port: 0, user: "user@example.test", password: "secret-test-password" });
+  const keys = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  let mailer = null;
+  try {
+    Object.assign(process.env, {
+      SMTP_HOST: smtp.host,
+      SMTP_PORT: String(smtp.port),
+      SMTP_USER: "user@example.test",
+      SMTP_PASSWORD: "secret-test-password",
+    });
+    mailer = createParrainioMailer();
+    assert.ok(mailer, "transport SMTP non construit");
+    const result = await mailer.transporter.sendMail({
+      from: mailer.from,
+      to: "destinataire@example.test",
+      subject: "Test Nodemailer 11",
+      text: "Message de test local.",
+    });
+    assert.deepEqual(result.accepted.map(String), ["destinataire@example.test"]);
+    assert.equal(smtp.messages.length, 1);
+    assert.match(String(smtp.messages[0].raw), /Test Nodemailer 11/);
+
+    smtp.setMode("reject-rcpt");
+    await assert.rejects(
+      () => mailer.transporter.sendMail({
+        from: mailer.from,
+        to: "destinataire@example.test",
+        subject: "Test rejet",
+        text: "Message rejeté.",
+      }),
+      (error) => {
+        const failure = classifyParrainioMailError(error);
+        assert.equal(failure.code, "MAIL_RECIPIENT_REJECTED");
+        assert.equal(failure.detail, "EENVELOPE");
+        assert.equal(JSON.stringify(failure).includes("secret-test-password"), false);
+        return true;
+      },
+    );
+  } finally {
+    if (mailer) mailer.transporter.close();
+    await smtp.close();
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
 test("campagne boostée : 5 offres, libellés 30 % actifs à la date de contrôle et identifiés", () => {
   const campaign = JSON.parse(fs.readFileSync(new URL("../data/boosted-campaign.json", import.meta.url), "utf8"));
   assert.equal(campaign.offers && Object.keys(campaign.offers).length, 5);

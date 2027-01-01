@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  */
 export default function MesFavorisPage() {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="favorites" />
       <section className={styles.hero}>
         <div className={styles.container}>

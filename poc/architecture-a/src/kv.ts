@@ -12,9 +12,30 @@ export type KvEnv = {
   ALERTS_KV_REST_API_TOKEN?: string;
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
+  // Liaison de service Cloudflare (préproduction uniquement) vers le Worker
+  // KV isolé. Si elle est présente, les commandes KV passent par le réseau
+  // interne Cloudflare ; les tests Node/le mock local utilisent l'URL HTTP.
+  PREPROD_KV?: { fetch(input: string, init?: RequestInit): Promise<Response> };
 };
 
 export type KvResult = { ok: true; result: unknown } | { ok: false; error: string };
+
+type KvFetchInit = { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal };
+
+async function kvTransport(
+  env: KvEnv,
+  cfg: { url: string; token: string },
+  pathname: string,
+  init: KvFetchInit,
+): Promise<Response> {
+  const binding = env.PREPROD_KV;
+  if (binding && typeof binding.fetch === "function") {
+    // Même chemin ("" ou "/pipeline") et mêmes en-têtes (jeton Bearer) qu'en
+    // HTTP public ; l'hôte interne n'est jamais résolu : liaison de service.
+    return binding.fetch(`https://parrainio-preprod-kv.internal${pathname}`, init);
+  }
+  return fetch(`${cfg.url}${pathname}`, init);
+}
 
 function kvEnv(env: KvEnv): { url: string; token: string } | null {
   // Priorité aux noms historiques de production ; les noms du projet Freebuff
@@ -34,13 +55,16 @@ export async function kv(env: KvEnv, command: (string | number)[]): Promise<KvRe
   const cfg = kvEnv(env);
   if (!cfg) return { ok: false, error: "kv-not-configured" };
   try {
-    const response = await fetch(cfg.url, {
+    const response = await kvTransport(env, cfg, "", {
       method: "POST",
       headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(command),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) return { ok: false, error: `kv-http-${response.status}` };
+    if (!response.ok) {
+      console.error("[kv] reponse http non ok", response.status);
+      return { ok: false, error: `kv-http-${response.status}` };
+    }
     const payload = (await response.json()) as { result?: unknown; error?: string };
     if (payload.error) return { ok: false, error: payload.error };
     return { ok: true, result: payload.result };
@@ -49,18 +73,36 @@ export async function kv(env: KvEnv, command: (string | number)[]): Promise<KvRe
   }
 }
 
+/**
+ * Lecture de plusieurs clés en une seule commande MGET (un aller-retour,
+ * une commande facturée). Retourne un tableau de valeurs dans l'ordre des
+ * clés, `null` pour une clé absente.
+ */
+export async function kvMGet(env: KvEnv, keys: string[]): Promise<KvResult> {
+  if (keys.length === 0) return { ok: true, result: [] };
+  const result = await kv(env, ["MGET", ...keys]);
+  if (!result.ok) return result;
+  if (!Array.isArray(result.result) || result.result.length !== keys.length) {
+    return { ok: false, error: "kv-invalid-mget-response" };
+  }
+  return result;
+}
+
 /** Plusieurs commandes en un seul aller-retour (POST /pipeline). */
 export async function kvPipeline(env: KvEnv, commands: (string | number)[][]): Promise<KvResult> {
   const cfg = kvEnv(env);
   if (!cfg) return { ok: false, error: "kv-not-configured" };
   try {
-    const response = await fetch(`${cfg.url}/pipeline`, {
+    const response = await kvTransport(env, cfg, "/pipeline", {
       method: "POST",
       headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
       body: JSON.stringify(commands),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) return { ok: false, error: `kv-http-${response.status}` };
+    if (!response.ok) {
+      console.error("[kv] reponse pipeline http non ok", response.status);
+      return { ok: false, error: `kv-http-${response.status}` };
+    }
     const payload = (await response.json()) as unknown;
     let items: { result?: unknown; error?: string }[];
     if (Array.isArray(payload)) items = payload as { result?: unknown; error?: string }[];
@@ -77,6 +119,7 @@ export async function kvPipeline(env: KvEnv, commands: (string | number)[][]): P
     }
     return { ok: true, result: results };
   } catch (error) {
+    console.error("[kv] echec pipeline", error instanceof Error ? error.message : String(error));
     return { ok: false, error: error instanceof Error ? error.message : "kv-network-error" };
   }
 }

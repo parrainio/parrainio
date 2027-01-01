@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
 import { getOfferReferralUrl, offers as seedOffers } from "@/data/offers";
 import { getPublicOffer, getPublicOffers } from "@/lib/publicOffers";
@@ -36,12 +36,14 @@ import { SITE_URL } from "@/lib/siteUrl";
 import { getFeaturedOfferSlugsServer } from "@/lib/featuredOffersServer";
 import { classifyReferralMechanism, getHubLinkAnchor } from "@/lib/referralMechanism";
 import { buildOfferSeoRewrite } from "@/lib/offerSeoRewrite";
+import { getPublicSnapshotOffer } from "@/lib/publicSnapshot";
 import { getBemoveCopyTrackingUrl } from "@/lib/bemoveTracking";
 import { getVerifiedOfficialDestination } from "@/data/verifiedOfficialDestinations";
 import CopyTextButton from "@/components/CopyTextButton";
 import OfferLogo from "@/components/OfferLogo";
 import ReferralRequestForm from "@/components/ReferralRequestForm";
 import PublicHeader from "@/components/PublicHeader";
+import OfferUnavailableFallback from "@/components/OfferUnavailableFallback";
 import FavoritesDock from "@/components/FavoritesDock";
 import SiteFooter from "@/components/SiteFooter";
 import VerificationBadge from "@/components/VerificationBadge";
@@ -80,14 +82,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const baseOffer = applyHelloBankReward([managedOffer], new Date())[0];
   const offer = applyVerifiedCorrections(baseOffer);
   const seoRewrite = buildOfferSeoRewrite(offer);
+  // Champs SEO administrables : prioritaires sur la génération locale ; le
+  // repli utilise le reversement effectif du snapshot (ex. BoursoBank 24 €).
+  const snapshotOffer = await getPublicSnapshotOffer(slug);
+  const customTitle = snapshotOffer?.seo.title?.trim();
+  const customDescription = snapshotOffer?.seo.description?.trim();
+  const title = customTitle || seoRewrite.title;
+  const description = customDescription || seoRewrite.description;
 
   return {
-    title: seoRewrite.title,
-    description: seoRewrite.description,
+    title,
+    description,
     alternates: { canonical: `/offres/${slug}` },
     openGraph: {
-      title: seoRewrite.title,
-      description: seoRewrite.description,
+      title,
+      description,
       url: `/offres/${slug}`,
       type: "website",
       siteName: "Parrainio",
@@ -293,7 +302,8 @@ export default async function OfferPage({
     offer.contactNote?.trim() || seoProfile?.referralContact?.note || null;
 
   return (
-    <main className={styles.page}>
+    <>
+    <main id="main" className={styles.page} data-public-offer={offer.slug} data-public-seo-slug={offer.slug}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <PublicHeader campaignActive={Boolean(campaign)} />
       <FavoritesDock />
@@ -311,12 +321,12 @@ export default async function OfferPage({
                 <span aria-hidden="true">→</span>
               </>
             )}
-            <strong>{offer.name}</strong>
+            <strong data-public-field="name">{offer.name}</strong>
           </nav>
           <div className={styles.compactLayout}>
             {/* Left: Main offer information */}
             <div className={styles.mainContent}>
-              <div className={styles.offerHeader}>
+              <div className={`${styles.offerHeader}${seoProfile ? ` ${styles.offerHeaderWithOverview}` : ""}`}>
                 {offer.isCampaignBoosted && campaign ? (
                   <Link className={styles.campaignBadge} href="/offres-boostees">
                     {campaign.headline} · {campaign.durationLabel}
@@ -333,52 +343,29 @@ export default async function OfferPage({
                     name={offer.name}
                     size={40}
                   />
-                  {(referralUrl || (offer.officialWebsiteUrl && !officialOnlyDestination)) && (
+                  {!referralUrl && offer.officialWebsiteUrl && !officialOnlyDestination && (
                     <a
-                      href={referralUrl ?? offer.officialWebsiteUrl ?? undefined}
+                      href={offer.officialWebsiteUrl}
                       className={styles.officialLink}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       <GlobeIcon />
-                      Accéder au site web →
+                      Site officiel ↗
                     </a>
                   )}
                   <span className={styles.categoryPill}>{offer.categoryGroup}</span>
-                  <VerificationBadge />
+                  <VerificationBadge verifiedAt={seoProfile?.researchedAt ?? offer.lastVerifiedAt} />
                   <FavoriteButton slug={offer.slug} variant="full" />
                 </div>
                 {/* Le H1 reste seul, pleine largeur, pour rester l'élément
                     visuel principal du bloc supérieur. */}
                 <h1 className={styles.offerTitle}>{seoRewrite.h1}</h1>
-                {seoProfile?.introduction && <p className={styles.headerIntro}>{seoRewrite.lead} {seoProfile.introduction}</p>}
                 </div>
-                {seoProfile && !isTerminated && <div className={styles.headerActionSummary}>
-                  <span className={styles.stepsLabel}>COMMENT EN PROFITER ?</span>
-                  <ol className={styles.headerSteps}>
-                    <li><b>01</b><span><strong>{offer.referralCodeBlock ? offer.referralCodeBlock.stepTitle : referralUrl ? "OUVREZ LE LIEN" : offer.referralCode ? "COPIEZ LE CODE" : "DEMANDEZ LE LIEN"}</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.stepHint : referralUrl ? "Commencez le parcours depuis le lien de cette fiche." : offer.referralCode ? "Utilisez le code indiqué dans le parcours du partenaire." : "Demandez les modalités avant de commencer."}</small></span></li>
-                    <li><b>02</b><span><strong>INSCRIVEZ-VOUS</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.signupHint : offer.referralCode ? "Suivez le parcours et saisissez le code demandé par le partenaire." : "Continuez le parcours commencé depuis le lien."}</small></span></li>
-                    <li><b>03</b><span><strong>VALIDEZ VOTRE COMPTE</strong><small>Réalisez les conditions de l&apos;offre.</small></span></li>
-                    <li><b>04</b><span><strong>{requestableReverse ? (reversalPayerPending(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : (offer.actionSummaryFinalStep ?? "ATTENDEZ LE VERSEMENT PARTENAIRE")}</strong></span></li>
-                  </ol>
-                </div>}
               </div>
 
-              {offer.verificationNote ? (
-                <aside className={styles.verificationNote} role="note" aria-label="Note de vérification">
-                  <strong>Note de vérification</strong>
-                  <p>{offer.verificationNote}</p>
-                </aside>
-              ) : null}
-
+              {/* Mobile : le bloc gain + lien + action passe avant le texte long. */}
               <div className={styles.mobileActionSlot}>
-                <OfferIllustration
-                  offerSlug={offer.slug}
-                  parrainioReward={offer.parrainioReward}
-                  categoryHubSlug={categoryHub?.slug ?? null}
-                  boosted={Boolean(offer.isCampaignBoosted)}
-                  variant="mobile"
-                />
                 <div className={styles.actionCard}>
                   <div className={styles.rewardsSection}>
                     <OfferRewards offer={offer} />
@@ -392,17 +379,17 @@ export default async function OfferPage({
                       </aside>
                     )}
                   </div>
-                  <div className={styles.referralSection}>
-                    {referralUrl ? <div className={styles.referralValue}><span>Votre lien de parrainage</span><div className={styles.referralValueRow}><a href={referralUrl} target="_blank" rel="noreferrer">{referralDisplayLabel}</a><CopyTextButton value={referralUrl} label="Copier le lien" copiedLabel="Lien copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} /></div></div> : null}
+                  <div className={styles.referralSection} data-public-offer={offer.slug}>
+                    {referralUrl ? <div className={styles.referralValue} data-public-offer={offer.slug}><span>Votre lien de parrainage</span><div className={styles.referralValueRow}><a href={referralUrl} target="_blank" rel="noreferrer" data-public-field="referralLink" data-public-attr="href">{referralDisplayLabel}</a><CopyTextButton value={referralUrl} liveField="referralLink" label="Copier le lien" copiedLabel="Lien copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} /></div></div> : null}
                     {!isTerminated && offer.referralCodeBlock ? (
                       <p className={styles.referralCodeNote}>{offer.referralCodeBlock.note.intro} <strong>{offer.referralCodeBlock.note.emphasis}</strong>{offer.referralCodeBlock.note.rest}</p>
                     ) : null}
                     {!isTerminated && !referralUrl && offer.referralCode && (offer.officialWebsiteUrl || offer.referralCodeBlock) ? (
                       <div className={`${styles.codeActionsRow}${officialOnlyDestination ? ` ${styles.officialCodeActions}` : ""}`}>
                         <div className={styles.codeRow}>
-                          <div><span>{offer.referralCodeBlock?.codeLabel ?? "Votre code de parrainage"}</span><strong>{offer.referralCode}</strong></div>
+                          <div><span>{offer.referralCodeBlock?.codeLabel ?? "Votre code de parrainage"}</span><strong data-public-field="referralCode">{offer.referralCode}</strong></div>
                           <div className={styles.codeActionColumn}>
-                            <CopyTextButton value={offer.referralCode} label={offer.referralCodeBlock?.codeCopyLabel ?? "Copier le code"} copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
+                            <CopyTextButton value={offer.referralCode} liveField="referralCode" label={offer.referralCodeBlock?.codeCopyLabel ?? "Copier le code"} copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
                           </div>
                         </div>
                         {offer.referralCodeBlock ? (
@@ -419,8 +406,8 @@ export default async function OfferPage({
                       </div>
                     ) : !isTerminated && offer.referralCode ? (
                       <div className={`${styles.codeRow}${officialOnlyDestination ? ` ${styles.officialCodeRow}` : ""}`}>
-                        <div><span>Votre code de parrainage</span><strong>{offer.referralCode}</strong></div>
-                        <CopyTextButton value={offer.referralCode} label="Copier le code" copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
+                        <div><span>Votre code de parrainage</span><strong data-public-field="referralCode">{offer.referralCode}</strong></div>
+                        <CopyTextButton value={offer.referralCode} liveField="referralCode" label="Copier le code" copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
                       </div>
                     ) : null}
                     {codeDestinationUrl ? (
@@ -453,7 +440,7 @@ export default async function OfferPage({
                     {(referralUrl || offer.referralCode || offer.referralOptions?.length) && seoProfile?.referralContact ? (
                       <div className={styles.referralContact}>
                         <strong>{seoProfile.referralContact.heading}</strong>
-                        <small>{contactNote ?? seoProfile.referralContact.note}</small>
+                        <small data-public-field="contactNote">{contactNote ?? seoProfile.referralContact.note}</small>
                       </div>
                     ) : null}
                     {officialOnlyDestination ? (
@@ -474,7 +461,7 @@ export default async function OfferPage({
                         ) : null}
                       </div>
                     ) : null}
-                    {referralUrl ? <a className={styles.primaryButton} href={referralUrl} rel="noreferrer" target="_blank">{offer.referralCtaLabel ?? "En profiter"} <ArrowIcon /></a> : codeDestinationUrl ? <a className={styles.primaryButton} href={codeDestinationUrl} rel="noreferrer" target="_blank">Consulter le programme et saisir le code <ArrowIcon /></a> : null}
+                    {referralUrl ? <a className={styles.primaryButton} href={referralUrl} rel="noreferrer" target="_blank" data-public-field="referralLink" data-public-attr="href" data-analytics-event="referral_click" data-analytics-offer={offer.slug} data-analytics-location="offer_primary"><span data-public-field="referralCtaLabel">{offer.referralCtaLabel ?? "En profiter"}</span> <ArrowIcon /></a> : codeDestinationUrl ? <a className={styles.primaryButton} href={codeDestinationUrl} rel="noreferrer" target="_blank" data-analytics-event="referral_code_click" data-analytics-offer={offer.slug} data-analytics-location="offer_primary">Consulter le programme et saisir le code <ArrowIcon /></a> : null}
                     {!isTerminated && (offer.referralContractRequest || (!offer.referralCode && !referralUrl && !offer.referralOptions?.length)) ? (
                       <>
                         {seoProfile?.referralContact && (
@@ -502,11 +489,33 @@ export default async function OfferPage({
                 </div>
               </div>
 
+              {seoProfile && (
+                <div className={styles.offerOverview}>
+                  {seoProfile.introduction && <p className={styles.headerIntro}>{seoRewrite.lead} {seoProfile.introduction}</p>}
+                  {!isTerminated && <div className={styles.headerActionSummary}>
+                    <span className={styles.stepsLabel}>COMMENT EN PROFITER ?</span>
+                    <ol className={styles.headerSteps}>
+                      <li><b>01</b><span><strong>{offer.referralCodeBlock ? offer.referralCodeBlock.stepTitle : referralUrl ? "OUVREZ LE LIEN" : offer.referralCode ? "COPIEZ LE CODE" : "DEMANDEZ LE LIEN"}</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.stepHint : referralUrl ? "Commencez le parcours depuis le lien de cette fiche." : offer.referralCode ? "Utilisez le code indiqué dans le parcours du partenaire." : "Demandez les modalités avant de commencer."}</small></span></li>
+                      <li><b>02</b><span><strong>INSCRIVEZ-VOUS</strong><small>{offer.referralCodeBlock ? offer.referralCodeBlock.signupHint : offer.referralCode ? "Suivez le parcours et saisissez le code demandé par le partenaire." : "Continuez le parcours commencé depuis le lien."}</small></span></li>
+                      <li><b>03</b><span><strong>VALIDEZ VOTRE COMPTE</strong><small>Réalisez les conditions de l&apos;offre.</small></span></li>
+                      <li><b>04</b><span><strong>{requestableReverse ? (reversalPayerPending(offer.slug) ? (h1NamesParrainio(offer.slug) ? "CONFIRMEZ AVEC PARRAINIO" : "CONFIRMEZ AVEC LE PARRAIN") : "DEMANDEZ VOTRE VERSEMENT") : parrainOnlyReward ? "LE PARRAIN REÇOIT L'AVANTAGE" : (offer.actionSummaryFinalStep ?? "ATTENDEZ LE VERSEMENT PARTENAIRE")}</strong></span></li>
+                    </ol>
+                  </div>}
+                </div>
+              )}
+
+              {offer.verificationNote ? (
+                <aside className={styles.verificationNote} role="note" aria-label="Note de vérification">
+                  <strong>Note de vérification</strong>
+                  <p>{offer.verificationNote}</p>
+                </aside>
+              ) : null}
+
               {!seoProfile && (offer.conditions?.length ?? 0) > 0 && (
                 <section className={styles.seoContent} aria-label={`Conditions de ${offer.name}`}>
                   <section className={styles.seoEssential} aria-labelledby={`${offer.slug}-essential`}>
                     <h2 id={`${offer.slug}-essential`}>Conditions essentielles</h2>
-                    <ul className={styles.seoList}>
+                    <ul className={styles.seoList} data-public-offer={offer.slug} data-public-conditions>
                       {offer.conditions.slice(0, 6).map((item) => <li key={item}>{payerWording(item, offer.slug)}</li>)}
                     </ul>
                   </section>
@@ -517,7 +526,7 @@ export default async function OfferPage({
                   {seoProfile.conditions?.length ? (
                     <section className={styles.seoEssential} aria-labelledby={`${offer.slug}-essential`}>
                       <h2 id={`${offer.slug}-essential`}>Conditions essentielles</h2>
-                      <ul className={styles.seoList}>{seoProfile.conditions.slice(0, 6).map((item) => <li key={item}>{payerWording(item, offer.slug)}</li>)}</ul>
+                      <ul className={styles.seoList} data-public-offer={offer.slug} data-public-conditions>{seoProfile.conditions.slice(0, 6).map((item) => <li key={item}>{payerWording(item, offer.slug)}</li>)}</ul>
                     </section>
                   ) : null}
                   {(() => {
@@ -757,8 +766,8 @@ export default async function OfferPage({
                       ))}
                     </aside>
                   )}
-                </div><div className={styles.referralSection}>
-                    {referralUrl ? <div className={styles.referralValue}><span>Votre lien de parrainage</span><div className={styles.referralValueRow}><a href={referralUrl} target="_blank" rel="noreferrer">{referralDisplayLabel}</a><CopyTextButton value={referralUrl} label="Copier le lien" copiedLabel="Lien copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} /></div></div> : null}
+                </div><div className={styles.referralSection} data-public-offer={offer.slug}>
+                    {referralUrl ? <div className={styles.referralValue}><span>Votre lien de parrainage</span><div className={styles.referralValueRow}><a href={referralUrl} target="_blank" rel="noreferrer" data-public-field="referralLink" data-public-attr="href">{referralDisplayLabel}</a><CopyTextButton value={referralUrl} liveField="referralLink" label="Copier le lien" copiedLabel="Lien copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} /></div></div> : null}
                     {!isTerminated && offer.referralCodeBlock ? (
                     <p className={styles.referralCodeNote}>{offer.referralCodeBlock.note.intro} <strong>{offer.referralCodeBlock.note.emphasis}</strong>{offer.referralCodeBlock.note.rest}</p>
                   ) : null}
@@ -767,10 +776,10 @@ export default async function OfferPage({
                       <div className={styles.codeRow}>
                         <div>
                           <span>{offer.referralCodeBlock?.codeLabel ?? "Votre code de parrainage"}</span>
-                          <strong>{offer.referralCode}</strong>
+                          <strong data-public-field="referralCode">{offer.referralCode}</strong>
                         </div>
                         <div className={styles.codeActionColumn}>
-                          <CopyTextButton value={offer.referralCode} label={offer.referralCodeBlock?.codeCopyLabel ?? "Copier le code"} copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
+                          <CopyTextButton value={offer.referralCode} liveField="referralCode" label={offer.referralCodeBlock?.codeCopyLabel ?? "Copier le code"} copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
                         </div>
                       </div>
                       {offer.referralCodeBlock ? (
@@ -792,9 +801,9 @@ export default async function OfferPage({
                     <div className={`${styles.codeRow}${officialOnlyDestination ? ` ${styles.officialCodeRow}` : ""}`}>
                       <div>
                         <span>Votre code de parrainage</span>
-                        <strong>{offer.referralCode}</strong>
+                        <strong data-public-field="referralCode">{offer.referralCode}</strong>
                       </div>
-                      <CopyTextButton value={offer.referralCode} label="Copier le code" copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
+                      <CopyTextButton value={offer.referralCode} liveField="referralCode" label="Copier le code" copiedLabel="Code copié ✓" openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)} />
                     </div>
                   ) : null}
 
@@ -866,8 +875,13 @@ export default async function OfferPage({
                       href={referralUrl}
                       rel="noreferrer"
                       target="_blank"
+                      data-public-field="referralLink"
+                      data-public-attr="href"
+                      data-analytics-event="referral_click"
+                      data-analytics-offer={offer.slug}
+                      data-analytics-location="offer_primary"
                     >
-                      {offer.referralCtaLabel ?? "En profiter"} <ArrowIcon />
+                      <span data-public-field="referralCtaLabel">{offer.referralCtaLabel ?? "En profiter"}</span> <ArrowIcon />
                     </a>
                   ) : codeDestinationUrl ? (
                     <a
@@ -875,6 +889,9 @@ export default async function OfferPage({
                       href={codeDestinationUrl}
                       rel="noreferrer"
                       target="_blank"
+                      data-analytics-event="referral_code_click"
+                      data-analytics-offer={offer.slug}
+                      data-analytics-location="offer_primary"
                     >
                       Consulter le programme et saisir le code <ArrowIcon />
                     </a>
@@ -885,7 +902,7 @@ export default async function OfferPage({
                       {seoProfile?.referralContact && (
                         <div className={styles.referralContact}>
                           <strong>{seoProfile.referralContact.heading}</strong>
-                          {contactNote && <small>{contactNote}</small>}
+                          {contactNote && <small data-public-field="contactNote">{contactNote}</small>}
                         </div>
                       )}
                       <ReferralRequestForm
@@ -908,7 +925,7 @@ export default async function OfferPage({
 
                 {/* Featured offers in sidebar */}
                 {featuredOffers.length > 0 && (
-                  <div className={styles.sidebarFeatured}>
+                  <div className={styles.sidebarFeatured} data-public-campaign-section>
                     <span className={styles.sidebarFeaturedLabel}>🔥 Offres boostées</span>
                     <div className={styles.sidebarFeaturedList}>
                       {campaign ? <Link href="/offres-boostees" className={styles.campaignLandingLink}>Découvrir les {campaign.offerSlugs.length} offres · {campaign.durationLabel} →</Link> : null}
@@ -934,5 +951,9 @@ export default async function OfferPage({
       </section>
       <SiteFooter />
     </main>
+    {/* Repli affiché par le runtime si l'offre est masquée avant le rebuild :
+        la fiche préconstruite n'est plus lisible ni indexable. */}
+    <OfferUnavailableFallback slug={offer.slug} />
+    </>
   );
 }

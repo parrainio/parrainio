@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Offer } from "@/data/offers";
 import styles from "./CategoryComparisonTable.module.css";
 

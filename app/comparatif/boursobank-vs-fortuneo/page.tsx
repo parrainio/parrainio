@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import OfferLogo from "@/components/OfferLogo";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
@@ -444,7 +444,7 @@ export default async function BoursobankVsFortuneoPage() {
   };
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -513,7 +513,7 @@ export default async function BoursobankVsFortuneoPage() {
           </div>
 
           <div className={styles.summaryGrid}>
-            <article className={`${styles.summaryCard} ${styles.summaryBourso}`}>
+            <article className={`${styles.summaryCard} ${styles.summaryBourso}`} data-public-offer="boursobank">
               <div className={styles.summaryBrand}>
                 <OfferLogo
                   name="BoursoBank"
@@ -545,7 +545,7 @@ export default async function BoursobankVsFortuneoPage() {
                 </div>
                 <div>
                   <dt>Reversement Parrainio</dt>
-                  <dd className={styles.reverseAmount}>{boursoReverse}</dd>
+                  <dd className={styles.reverseAmount} data-public-field="parrainioReward">{boursoReverse}</dd>
                   <small>Financé par Parrainio, séparé de la prime bancaire</small>
                 </div>
                 <div>
@@ -559,7 +559,7 @@ export default async function BoursobankVsFortuneoPage() {
               </Link>
             </article>
 
-            <article className={`${styles.summaryCard} ${styles.summaryFortuneo}`}>
+            <article className={`${styles.summaryCard} ${styles.summaryFortuneo}`} data-public-offer="fortuneo">
               <div className={styles.summaryBrand}>
                 <OfferLogo
                   name="Fortuneo"
@@ -593,7 +593,7 @@ export default async function BoursobankVsFortuneoPage() {
                 </div>
                 <div>
                   <dt>Reversement Parrainio</dt>
-                  <dd className={styles.reverseAmount}>{fortuneoReverse}</dd>
+                  <dd className={styles.reverseAmount} data-public-field="parrainioReward">{fortuneoReverse}</dd>
                   <small>Financé par Parrainio, séparé de la prime bancaire</small>
                 </div>
                 <div>
@@ -696,7 +696,7 @@ export default async function BoursobankVsFortuneoPage() {
           </div>
 
           <div className={styles.parrainioGrid}>
-            <article className={styles.parrainioCard}>
+            <article className={styles.parrainioCard} data-public-offer="boursobank">
               <div className={styles.parrainioHead}>
                 <OfferLogo
                   name="BoursoBank"
@@ -721,7 +721,7 @@ export default async function BoursobankVsFortuneoPage() {
                 )}
               </p>
               <p className={styles.parrainioReverse}>
-                Reversement Parrainio : <strong>{boursoReverse}</strong> au filleul.
+                Reversement Parrainio : <strong data-public-field="parrainioReward">{boursoReverse}</strong> au filleul.
               </p>
               <ul>
                 <li>Utiliser le lien de parrainage Parrainio dès le début du parcours.</li>
@@ -733,7 +733,7 @@ export default async function BoursobankVsFortuneoPage() {
               </Link>
             </article>
 
-            <article className={styles.parrainioCard}>
+            <article className={styles.parrainioCard} data-public-offer="fortuneo">
               <div className={styles.parrainioHead}>
                 <OfferLogo
                   name="Fortuneo"
@@ -759,7 +759,7 @@ export default async function BoursobankVsFortuneoPage() {
                 )}
               </p>
               <p className={styles.parrainioReverse}>
-                Parrainio reverse <strong>{fortuneoReverse}</strong>.
+                Parrainio reverse <strong data-public-field="parrainioReward">{fortuneoReverse}</strong>.
               </p>
               <ul>
                 <li>Saisir le code Parrainio dans le dossier d&apos;ouverture.</li>

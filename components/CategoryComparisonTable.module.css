@@ -13,7 +13,7 @@
 
 .kicker {
   margin: 0 0 4px;
-  color: #4d7b6b;
+  color: #3f6a5b;
   font-size: 0.6rem;
   font-weight: 800;
   letter-spacing: 0.11em;
@@ -24,7 +24,7 @@
 .title {
   margin: 0;
   color: #075846;
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.18rem;
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -34,7 +34,7 @@
 .intro {
   max-width: 74ch;
   margin: 6px 0 12px;
-  color: #637870;
+  color: #4f625b;
   font-size: 0.75rem;
   line-height: 1.5;
 }
@@ -64,7 +64,7 @@
 .table th {
   padding: 0 10px 8px;
   border-bottom: 1px solid #dfe9e1;
-  color: #789087;
+  color: #5b6b68;
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -113,7 +113,7 @@
 .offerName small {
   display: block;
   margin-top: 2px;
-  color: #8a9892;
+  color: #5b6b68;
   font-size: 0.6rem;
 }
 
@@ -124,7 +124,7 @@
 
 .reverseReward strong {
   display: block;
-  color: #b05c1f;
+  color: #9a4306;
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -138,7 +138,7 @@
 
 .condition {
   max-width: 260px;
-  color: #71807d;
+  color: #5b6b68;
 }
 
 .ctaCell {
@@ -174,7 +174,7 @@
 
 .note {
   margin: 10px 0 0;
-  color: #8a9892;
+  color: #5b6b68;
   font-size: 0.64rem;
   line-height: 1.45;
 }
@@ -226,14 +226,14 @@
 
   .cardName {
     color: #075846;
-    font-family: "Manrope", Arial, sans-serif;
+    font-family: var(--font-manrope), Arial, sans-serif;
     font-size: 0.86rem;
     font-weight: 800;
     text-decoration: none;
   }
 
   .cardCategory {
-    color: #8a9892;
+    color: #5b6b68;
     font-size: 0.58rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -247,7 +247,7 @@
   }
 
   .cardMeta dt {
-    color: #8a9892;
+    color: #5b6b68;
     font-size: 0.55rem;
     font-weight: 800;
     letter-spacing: 0.04em;
@@ -263,7 +263,7 @@
   }
 
   .cardMeta dd.reverseReward {
-    color: #b05c1f;
+    color: #9a4306;
     font-weight: 800;
   }
 
@@ -271,7 +271,7 @@
     display: -webkit-box;
     overflow: hidden;
     margin: 8px 0 0;
-    color: #71807d;
+    color: #5b6b68;
     font-size: 0.66rem;
     line-height: 1.4;
     -webkit-box-orient: vertical;

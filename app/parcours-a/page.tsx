@@ -6,8 +6,9 @@ import { OG_IMAGE } from "@/lib/ogImage";
 
 export const metadata: Metadata = {
   title: "Parcours A – Le parcours classique de parrainage",
+  // 151 caractères (limite SERP : 160).
   description:
-    "Onze étapes indicatives de parrainage : dépôts, délais, offres Parrainio liées et montants actuellement publiés sur chaque fiche, sans total de reversement garanti.",
+    "Onze étapes indicatives de parrainage : dépôts, délais, offres Parrainio liées et montants publiés sur chaque fiche, sans total de reversement garanti.",
   alternates: { canonical: `${SITE_URL}/parcours-a` },
   openGraph: {
     title: "Parcours A – Le parcours classique | Parrainio",

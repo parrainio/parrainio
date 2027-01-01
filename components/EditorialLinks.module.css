@@ -24,7 +24,7 @@
 .kicker,
 .label {
   margin: 0 0 4px;
-  color: #4d7b6b;
+  color: #3f6a5b;
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.11em;
@@ -35,7 +35,7 @@
 .title {
   margin: 0;
   color: #075846;
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 1.32rem;
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -45,7 +45,7 @@
 .intro {
   max-width: 70ch;
   margin: 7px 0 0;
-  color: #637870;
+  color: #4f625b;
   font-size: 0.78rem;
   line-height: 1.5;
 }
@@ -82,7 +82,7 @@
 }
 
 .guide:hover strong {
-  color: #d5722b;
+  color: #9a4306;
 }
 
 .guideText {
@@ -101,20 +101,20 @@
 .guideText small {
   display: block;
   margin-top: 2px;
-  color: #8a9892;
+  color: #5b6b68;
   font-size: 0.62rem;
 }
 
 .arrow {
   flex: none;
-  color: #ef873e;
+  color: #a94d0a;
   font-weight: 800;
 }
 
 .categoryLink {
   display: inline-block;
   margin-top: 9px;
-  color: #4d7b6b;
+  color: #3f6a5b;
   font-size: 0.72rem;
   font-weight: 800;
   text-decoration: none;
@@ -140,12 +140,12 @@
 }
 
 .comparator:hover {
-  border-color: #ef873e;
+  border-color: #a94d0a;
   transform: translateY(-1px);
 }
 
 .comparatorKicker {
-  color: #a3763f;
+  color: #7a551f;
   font-size: 0.58rem;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -155,7 +155,7 @@
 .comparator strong {
   margin-top: 4px;
   color: #075846;
-  font-family: "Manrope", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   font-size: 0.94rem;
   line-height: 1.25;
 }
@@ -169,7 +169,7 @@
 
 .comparatorCta {
   margin-top: 10px;
-  color: #b05c1f;
+  color: #9a4306;
   font-size: 0.7rem;
   font-weight: 800;
 }

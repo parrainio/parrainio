@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
@@ -169,7 +169,7 @@ const jsonLd = {
 
 export default function ChiffresParrainage2026Page() {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="how" />
       <script
         type="application/ld+json"

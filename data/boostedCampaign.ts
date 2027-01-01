@@ -18,6 +18,7 @@ import {
   type ReversalPresentation,
 } from "@/lib/effectiveReversal";
 import { REVERSAL_COPY, assertReversalLabelWithinPolicy } from "@/lib/reversalPolicy";
+import { getPublicSnapshot, snapshotCampaignToConfig } from "@/lib/publicSnapshot";
 
 export const BOOSTED_CAMPAIGN_PATH = "/offres-boostees";
 
@@ -180,7 +181,13 @@ export function isBoostedCampaignActive(
   return config.active && now >= start && (end === null || now < end);
 }
 
-export async function getActiveBoostedCampaign(now = Date.now()) {
+export async function getActiveBoostedCampaign(now = Date.now()): Promise<BoostedCampaignConfig | null> {
+  // Snapshot public versionné = source finale (campagne active ou absente).
+  const snapshot = await getPublicSnapshot();
+  if (snapshot) {
+    const config = snapshotCampaignToConfig(snapshot) as BoostedCampaignConfig | null;
+    return config && isBoostedCampaignActive(config, now) ? config : null;
+  }
   const config = await getBoostedCampaignConfig();
   // Never publish a boost until the habitual rewards have been snapshotted
   // from the current overrides store (including an existing production KV).
@@ -195,6 +202,12 @@ export async function getActiveBoostedCampaign(now = Date.now()) {
  */
 export async function getBoostedCampaignSelection(): Promise<string[] | null> {
   try {
+    const snapshot = await getPublicSnapshot();
+    if (snapshot) {
+      const config = snapshotCampaignToConfig(snapshot) as BoostedCampaignConfig | null;
+      if (!config || !isBoostedCampaignActive(config, Date.now())) return null;
+      return snapshot.featured.length > 0 ? [...snapshot.featured] : null;
+    }
     const config = await getBoostedCampaignConfig();
     return config.offerSlugs.length === BOOSTED_CAMPAIGN_OFFER_COUNT
       ? config.offerSlugs

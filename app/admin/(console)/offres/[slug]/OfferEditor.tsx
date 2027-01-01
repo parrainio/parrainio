@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import OfferLogo from "@/components/OfferLogo";
@@ -145,13 +145,13 @@ export default function OfferEditor({ offer }: { offer: EditorOffer }) {
   }
 
   return (
-    <main className={styles.editorPage}>
+    <main id="main" className={styles.editorPage}>
       <div className={styles.editorHeader}>
         <div>
           <Link href="/admin/offres" className={styles.muted}>
             ← Toutes les offres
           </Link>
-          <h1 style={{ margin: "8px 0 0", color: "#075846", fontFamily: "Manrope, Arial, sans-serif" }}>
+          <h1 style={{ margin: "8px 0 0", color: "#075846", fontFamily: "var(--font-manrope), Arial, sans-serif" }}>
             {offer.name}
           </h1>
         </div>

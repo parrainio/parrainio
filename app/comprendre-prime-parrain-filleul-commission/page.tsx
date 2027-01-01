@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
@@ -37,18 +37,21 @@ function buildExemples(
   };
   return [
     {
+      slug: "boursobank",
       offre: "BoursoBank",
       primeFilleul: "Jusqu’à 150 €",
       primePartenaire: "Jusqu’à 160 € annoncés pour le parrain",
       reversement: reversalOf("boursobank"),
     },
     {
+      slug: "fortuneo",
       offre: "Fortuneo",
       primeFilleul: "90 € (Fosfo) ou 150 € (Gold) pendant la campagne de décembre 2026",
       primePartenaire: "90 € (Fosfo) ou 150 € (Gold), selon la carte",
       reversement: reversalOf("fortuneo"),
     },
     {
+      slug: "hello-bank",
       offre: "Hello bank!",
       primeFilleul: "Jusqu’à 130 € (Hello Prime)",
       primePartenaire: "Prime parrain de l’opération en cours",
@@ -134,7 +137,7 @@ const jsonLd = {
 export default async function ComprendreTroisMontantsPage() {
   const exemples = buildExemples(await getEffectivePublicOffers());
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="how" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
@@ -207,11 +210,11 @@ export default async function ComprendreTroisMontantsPage() {
               </thead>
               <tbody>
                 {exemples.map((e) => (
-                  <tr key={e.offre}>
-                    <th scope="row">{e.offre}</th>
+                  <tr key={e.offre} data-public-offer={e.slug}>
+                    <th scope="row" data-public-field="name">{e.offre}</th>
                     <td data-label="Prime filleul">{e.primeFilleul}</td>
                     <td data-label="Prime parrain">{e.primePartenaire}</td>
-                    <td data-label="Reversement Parrainio">{e.reversement}</td>
+                    <td data-label="Reversement Parrainio" data-public-field="parrainioReward">{e.reversement}</td>
                   </tr>
                 ))}
               </tbody>

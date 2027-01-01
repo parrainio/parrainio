@@ -1,0 +1,77 @@
+name: Préproduction Parrainio — build, déploiement et tests
+
+# Pipeline de PRÉPRODUCTION uniquement. Ne déploie jamais la production et
+# n'utilise aucun secret Upstash de production.
+#
+# Secrets / variables GitHub à configurer dans l'environnement `preprod` :
+#   secrets : CLOUDFLARE_API_TOKEN (jeton Workers + Pages), CLOUDFLARE_ACCOUNT_ID,
+#             PREPROD_KV_TOKEN (jeton Bearer du Worker KV isolé)
+#   variables : PREPROD_KV_URL (défaut Worker KV préprod), PREPROD_API_ORIGIN
+#               (défaut Worker API préprod). Aucune variable n'est obligatoire :
+#               les URL par défaut sont celles de la préproduction réelle.
+#
+# Chemin futur vers la production : voir docs/migration/38-preproduction-parrainio.md
+# §16 et le workflow manuel `.github/workflows/production.yml` (déclenchement
+# manuel avec confirmation, environnement `production` protégé).
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - integration/admin-securite
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parrainio-preprod
+  cancel-in-progress: false
+
+jobs:
+  preprod:
+    name: Construire, vérifier, déployer et tester la préproduction
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: preprod
+      url: https://parrainio-preprod.pages.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PAGES_PROJECT: parrainio-preprod
+      CLOUDFLARE_PAGES_BRANCH: main
+      # Stockage isolé de préproduction (jamais les secrets UPSTASH_* de prod).
+      ALERTS_KV_REST_API_URL: ${{ vars.PREPROD_KV_URL || 'https://parrainio-preprod-kv.bidouche045.workers.dev' }}
+      ALERTS_KV_REST_API_TOKEN: ${{ secrets.PREPROD_KV_TOKEN }}
+      # API préproduction réelle (Workers.dev dédié, aucun DNS de production).
+      POC_API_PROXY_ORIGIN: ${{ vars.PREPROD_API_ORIGIN || 'https://parrainio-api-preprod.bidouche045.workers.dev' }}
+      POC_PREPROD: "1"
+      POC_VERSION_EDGE_TTL_SECONDS: "30"
+      POC_VISIBILITY_TTL_SECONDS: "30"
+      PREPROD_SITE_URL: https://parrainio-preprod.pages.dev
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Installer les dépendances (lockfile)
+        run: npm ci
+
+      - name: Construire, vérifier, déployer et tester la préproduction
+        env:
+          PREPROD_DEPLOY_LOG_DIR: ${{ runner.temp }}/parrainio-preprod
+        run: node poc/architecture-a/scripts/preprod-deploy.mjs
+
+      - name: Conserver les journaux du pipeline
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preprod-pipeline-logs
+          path: ${{ runner.temp }}/parrainio-preprod
+          if-no-files-found: warning
+          retention-days: 14

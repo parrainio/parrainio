@@ -3,4 +3,7 @@
 site/
 .wrangler/
 .dev.vars
+preprod/*.env
+preprod/*.local
+!preprod/*.example
 *.log

@@ -50,8 +50,8 @@ const groupSlugs = (prefix) => htmlFiles
   .sort();
 const generatedCategorySlugs = groupSlugs("categories");
 const generatedComparatifSlugs = groupSlugs("comparatif");
-// Nombre attendu pour le jeu de données du 28/12/2026 (articles programmés inclus).
-const expectedBlogCount = 32;
+// Nombre attendu pour le jeu de données du 30/12/2026 (articles programmés inclus).
+const expectedBlogCount = 33;
 const requiredPages = [
   "index.html", "offres.html", "parcours-a.html", "parcours-b.html", "favoris.html", "mes-favoris.html",
   "404.html", "avis-clients.html", "classement-primes-parrainage.html", "codes-parrainage.html",
@@ -207,13 +207,21 @@ for (const loc of sitemapLocs) {
   const folderIndex = path.join(SITE, pathname.slice(1), "index.html");
   if (!fs.existsSync(path.join(SITE, rel)) && !fs.existsSync(folderIndex)) issues.sitemapMissingFile.push(loc);
 }
-const expectedSitemapLocs = new Set([...sitemapPages].map((page) => (page === "/" ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${page}`)));
+// L'accueil est accepté avec ou sans slash final : le canonical et le sitemap
+// utilisent désormais `${SITE_ORIGIN}` (sans slash), l'ancienne forme restant
+// tolérée pour ne pas casser un build antérieur.
+const expectedLoc = (page) => (page === "/" ? SITE_ORIGIN : `${SITE_ORIGIN}${page}`);
+const expectedSitemapLocs = new Set([...sitemapPages].map(expectedLoc));
 for (const page of sitemapPages) {
-  if (!locSet.has(page === "/" ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${page}`) && !locSet.has(`${SITE_ORIGIN}${page}`)) {
+  const candidates = page === "/" ? [SITE_ORIGIN, `${SITE_ORIGIN}/`] : [expectedLoc(page)];
+  if (!candidates.some((candidate) => locSet.has(candidate))) {
     issues.sitemapNotInSitemap.push(page);
   }
 }
-for (const loc of locSet) if (!expectedSitemapLocs.has(loc)) issues.sitemapUnexpected.push(loc);
+for (const loc of locSet) {
+  const accepted = expectedSitemapLocs.has(loc) || (loc === `${SITE_ORIGIN}/` && expectedSitemapLocs.has(SITE_ORIGIN));
+  if (!accepted) issues.sitemapUnexpected.push(loc);
+}
 
 const redirects = fs.readFileSync(path.join(SITE, "_redirects"), "utf8").trim().split("\n").filter(Boolean);
 const headers = fs.readFileSync(path.join(SITE, "_headers"), "utf8");

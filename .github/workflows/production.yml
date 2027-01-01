@@ -1,0 +1,172 @@
+name: Production Parrainio — promotion manuelle
+
+# PROMOTION MANUELLE UNIQUEMENT — aucun déclencheur automatique (pas de push,
+# pas de schedule, pas de repository_dispatch). Exige :
+#   1. un lancement depuis la branche master ;
+#   2. la saisie exacte de « DEPLOY_PRODUCTION » dans l'entrée `confirm` ;
+#   3. l'approbation de l'environnement GitHub `production` (reviewers
+#      obligatoires dans Settings → Environments).
+# Par défaut `dry_run` vaut true : même avec la confirmation et l'approbation,
+# seules les vérifications en lecture seule (préflight, état pipeline, plan de
+# migration) sont exécutées ; aucun build, aucune écriture KV, aucun déploiement.
+#
+# Déroulé réel (dry_run=false) :
+#   1. préflight production (config wrangler.jsonc + secrets Worker vérifiés
+#      par noms via l'API Cloudflare, sans lire les valeurs) ;
+#   2. sauvegarde fraîche de la base Upstash prod puis migration sélective des
+#      seules clés admin:offer-overrides / admin:boosted-campaign / admin:reviews
+#      (script production-data-migration.mjs, restauration auto en cas d'échec) ;
+#   3. contrôle du bundle puis déploiement du Worker `parrainio-api-poc` ;
+#   4. contrôle Worker seul (santé, endpoints publics, N26/BoursoBank) ;
+#   5. build statique de production (snapshot public s'il existe, sinon lecture
+#      KV prod en lecture seule), vérification des artefacts ;
+#   6. déploiement Cloudflare Pages `parrainio` branche `master` ;
+#   7. tests HTTP production complets, sans écriture KV.
+#
+# Secrets/variables attendus (voir docs/migration/39-preparation-production-parrainio.md) :
+#   secrets dépôt/environnement production :
+#     CLOUDFLARE_API_TOKEN (Workers Scripts Edit + Pages Edit), CLOUDFLARE_ACCOUNT_ID,
+#     UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN (base prod existante),
+#     BUILD_PIPELINE_TOKEN (même valeur que le secret Worker),
+#     PREPROD_KV_TOKEN (lecture seule du KV préprod, source de la migration)
+#   variables optionnelles :
+#     CLOUDFLARE_PAGES_PROJECT (défaut parrainio), CLOUDFLARE_PAGES_BRANCH (défaut master),
+#     PARRAINIO_API_ORIGIN (défaut Worker prod), PREPROD_KV_URL (défaut KV préprod),
+#     POC_VERSION_EDGE_TTL_SECONDS (défaut 45), POC_VISIBILITY_TTL_SECONDS (défaut 30)
+#   secrets Worker à poser séparément (wrangler secret put) : voir
+#     poc/architecture-a/production/worker.env.example et le préflight.
+# Aucun secret n'est écrit dans ce fichier.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Saisir DEPLOY_PRODUCTION pour autoriser une promotion production"
+        required: true
+        default: ""
+        type: string
+      dry_run:
+        description: "Simulation à blanc (lecture seule, aucun build, aucune écriture, aucun déploiement)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parrainio-production-promotion
+  cancel-in-progress: false
+
+jobs:
+  production:
+    name: Promouvoir en production (après approbation)
+    if: github.ref == 'refs/heads/master' && inputs.confirm == 'DEPLOY_PRODUCTION'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://www.parrainio.fr
+    env:
+      UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+      # Source de la migration : KV préprod en lecture seule (même base isolée que la préprod).
+      PREPROD_KV_URL: ${{ vars.PREPROD_KV_URL || 'https://parrainio-preprod-kv.bidouche045.workers.dev' }}
+      MIGRATION_SOURCE_URL: ${{ vars.PREPROD_KV_URL || 'https://parrainio-preprod-kv.bidouche045.workers.dev' }}
+      MIGRATION_SOURCE_TOKEN: ${{ secrets.PREPROD_KV_TOKEN }}
+      MIGRATION_TARGET_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+      MIGRATION_TARGET_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+      PARRAINIO_API_BASE: ${{ secrets.PARRAINIO_API_BASE || vars.PARRAINIO_API_ORIGIN || 'https://parrainio-api-poc.bidouche045.workers.dev' }}
+      BUILD_PIPELINE_TOKEN: ${{ secrets.BUILD_PIPELINE_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'parrainio' }}
+      CLOUDFLARE_PAGES_BRANCH: ${{ vars.CLOUDFLARE_PAGES_BRANCH || 'master' }}
+      PARRAINIO_API_ORIGIN: ${{ vars.PARRAINIO_API_ORIGIN || 'https://parrainio-api-poc.bidouche045.workers.dev' }}
+      POC_API_PROXY_ORIGIN: ${{ vars.PARRAINIO_API_ORIGIN || 'https://parrainio-api-poc.bidouche045.workers.dev' }}
+      POC_BUILD_USE_REMOTE_KV: "1"
+      POC_VERSION_EDGE_TTL_SECONDS: ${{ vars.POC_VERSION_EDGE_TTL_SECONDS || '45' }}
+      POC_VISIBILITY_TTL_SECONDS: ${{ vars.POC_VISIBILITY_TTL_SECONDS || '30' }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Installer les dépendances (lockfile)
+        run: npm ci
+
+      - name: Préparer le dossier de rapports
+        run: mkdir -p "${RUNNER_TEMP}/parrainio-production"
+
+      - name: Préflight production (config, build, secrets Worker par noms)
+        run: node poc/architecture-a/scripts/preflight-production.mjs --check-cloudflare --print-commands --report "${RUNNER_TEMP}/parrainio-production/preflight.json"
+
+      - name: État du pipeline et des snapshots (lecture seule)
+        run: node poc/architecture-a/scripts/pipeline-publish.mjs dry-run
+
+      - name: Plan de migration des données (lecture seule)
+        run: node poc/architecture-a/scripts/production-data-migration.mjs plan --report "${RUNNER_TEMP}/parrainio-production/data-migration-plan.json"
+
+      - name: Sauvegarde fraîche et migration sélective des données
+        if: env.DRY_RUN != 'true'
+        run: node poc/architecture-a/scripts/production-data-migration.mjs apply --confirm MIGRATE_PRODUCTION --backup-dir "${RUNNER_TEMP}/parrainio-production/backup" --report "${RUNNER_TEMP}/parrainio-production/data-migration-apply.json"
+
+      - name: Contrôler le bundle Worker sans déployer
+        if: env.DRY_RUN != 'true'
+        run: npx --yes wrangler@4.177.0 deploy -c poc/architecture-a/wrangler.jsonc --dry-run --outdir "${RUNNER_TEMP}/parrainio-production/worker-dry-run"
+
+      - name: Déployer le Worker API production
+        if: env.DRY_RUN != 'true'
+        run: npx --yes wrangler@4.177.0 deploy -c poc/architecture-a/wrangler.jsonc
+
+      - name: Vérifier le Worker après déploiement (santé, endpoints, données)
+        if: env.DRY_RUN != 'true'
+        run: node poc/architecture-a/scripts/production-postdeploy-tests.mjs --worker-only --worker-url "${PARRAINIO_API_ORIGIN}" --report "${RUNNER_TEMP}/parrainio-production/worker-postdeploy.json"
+
+      - name: Construire le site statique de production
+        if: env.DRY_RUN != 'true'
+        env:
+          POC_BUILD_LOG_FILE: ${{ runner.temp }}/parrainio-production/next-build.log
+        run: node poc/architecture-a/scripts/build-static.mjs
+
+      - name: Vérifier les artefacts (Pages Function, routes, en-têtes, SEO)
+        if: env.DRY_RUN != 'true'
+        run: node poc/architecture-a/scripts/verify-build-artifacts.mjs
+
+      - name: Déployer sur Cloudflare Pages production
+        id: deploy
+        if: env.DRY_RUN != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="${RUNNER_TEMP}/parrainio-production/wrangler-pages-deploy.log"
+          npx --yes wrangler@4.177.0 pages deploy poc/architecture-a/site \
+            --project-name "${CLOUDFLARE_PAGES_PROJECT}" \
+            --branch "${CLOUDFLARE_PAGES_BRANCH}" \
+            --commit-dirty=true 2>&1 | tee "${LOG_FILE}"
+          URL="$(grep -Eo 'https://[A-Za-z0-9._-]+\.pages\.dev' "${LOG_FILE}" | tail -n 1 || true)"
+          echo "deployment_url=${URL}" >> "${GITHUB_OUTPUT}"
+          echo "URL déployée : ${URL:-non détectée}"
+
+      - name: Attendre la propagation Pages
+        if: env.DRY_RUN != 'true'
+        run: sleep 10
+
+      - name: Vérifier la production après déploiement (lecture seule)
+        if: env.DRY_RUN != 'true'
+        run: node poc/architecture-a/scripts/production-postdeploy-tests.mjs --base https://www.parrainio.fr --worker-url "${PARRAINIO_API_ORIGIN}" --report "${RUNNER_TEMP}/parrainio-production/postdeploy-tests.json"
+
+      - name: Conserver rapports et sauvegarde pré-migration (7 jours)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-run-${{ github.run_id }}
+          path: ${{ runner.temp }}/parrainio-production
+          if-no-files-found: warning
+          retention-days: 7

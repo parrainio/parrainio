@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import PublicHeaderServer from "@/components/PublicHeaderServer";
 import SiteFooter from "@/components/SiteFooter";
@@ -11,8 +11,9 @@ import styles from "@/components/ParcoursGagner1000Pages.module.css";
 const TITLE = "Parcours de parrainage : 2 parcours pour cumuler les primes";
 const STD_RATE = formatRate(REVERSAL_POLICY.standardRate);
 const MAX_RATE = formatRate(REVERSAL_POLICY.boostedMaxRate);
+// 160 caractères exactement (limite SERP).
 const DESCRIPTION =
-  "Deux parcours détaillés pour cumuler les primes de bienvenue des banques en ligne, courtiers et applications, avec les montants et reversements actuellement publiés sur chaque fiche.";
+  "Deux parcours détaillés pour cumuler les primes de bienvenue des banques, courtiers et applications, avec les montants et reversements publiés sur chaque fiche.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -106,7 +107,7 @@ const jsonLd = {
 
 export default function Gagner1000Page() {
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}

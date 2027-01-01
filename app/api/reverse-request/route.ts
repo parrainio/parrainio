@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicOriginAllowed, readJsonLimited } from "@/lib/apiGuard";
 import { getEffectivePublicOffer } from "@/lib/publicOffers";
 import {
   classifyParrainioMailError,
@@ -13,6 +14,9 @@ const PAYMENT_METHODS = ["RIB", "PayPal", "Autre"];
 const clean = (value: unknown, max = 2000) => String(value ?? "").trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
 
 export async function POST(request: Request) {
+  if (!publicOriginAllowed(request)) {
+    return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
+  }
   const startedAt = performance.now();
   let offerMs = 0;
   let smtpMs = 0;
@@ -25,7 +29,9 @@ export async function POST(request: Request) {
     });
 
   try {
-    const body = await request.json();
+    const guarded = await readJsonLimited(request);
+    if (!guarded.ok) return timedJson({ error: guarded.error }, guarded.status);
+    const body = guarded.body;
     if (clean(body.website, 200)) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 
     const slug = clean(body.slug, 120);

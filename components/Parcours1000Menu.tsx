@@ -1,19 +1,18 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./PublicHeader.module.css";
 
-type Parcours1000MenuProps = { active?: boolean; disablePrefetch?: boolean };
+type Parcours1000MenuProps = { active?: boolean; disablePrefetch?: boolean; menuId?: string };
 
-export default function Parcours1000Menu({ active, disablePrefetch = false }: Parcours1000MenuProps) {
+export default function Parcours1000Menu({ active, disablePrefetch = true, menuId = "parcours-1000-menu" }: Parcours1000MenuProps) {
   const linkPrefetch = disablePrefetch ? false : undefined;
   const rootRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [open, setOpen] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState<CSSProperties>({});
-  const menuId = "parcours-1000-menu";
 
   const cancelClose = () => {
     if (closeTimer.current) {

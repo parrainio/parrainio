@@ -6,6 +6,7 @@ import {
   getAdminReviewsCached,
   writeAdminKvJson,
 } from "@/lib/adminKv";
+import { getPublicSnapshot } from "@/lib/publicSnapshot";
 
 export { REVIEW_PSEUDO_MAX_LENGTH, REVIEW_TEXT_MAX_LENGTH };
 
@@ -275,6 +276,20 @@ export type PublicReview = {
 
 /** Approved reviews only, newest first. */
 export async function getApprovedReviews(): Promise<PublicReview[]> {
+  // Snapshot public versionné : seuls les avis approuvés y figurent déjà.
+  const snapshot = await getPublicSnapshot();
+  if (snapshot) {
+    return [...snapshot.reviews]
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+      .map(({ id, pseudo, rating, text, offerSlug, date }) => ({
+        id,
+        pseudo,
+        rating,
+        text,
+        offerSlug,
+        date,
+      }));
+  }
   return (await readAllReviews())
     .filter((review) => review.status === "approved")
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
@@ -296,7 +311,10 @@ export type ReviewsStats = {
 
 /** Dynamic stats from actual published (approved) reviews — no invented numbers. */
 export async function getReviewsStats(): Promise<ReviewsStats> {
-  const approved = (await readAllReviews()).filter((review) => review.status === "approved");
+  const snapshot = await getPublicSnapshot();
+  const approved = snapshot
+    ? snapshot.reviews
+    : (await readAllReviews()).filter((review) => review.status === "approved");
   if (approved.length === 0) return { count: 0, average: "—" };
   const total = approved.reduce((sum, review) => sum + review.rating, 0);
   const average = total / approved.length;

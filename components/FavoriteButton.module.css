@@ -6,7 +6,7 @@
   gap: 6px;
   border: 0;
   background: none;
-  color: #7b8d85;
+  color: #5b6b68;
   font: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -36,7 +36,7 @@
 .label { white-space: nowrap; }
 
 /* État actif : cœur plein orange Parrainio, visible sans ambiguïté. */
-.active { color: #ef873e; }
+.active { color: #a94d0a; }
 .active .heart { text-shadow: 0 1px 4px rgba(239, 135, 62, .35); }
 .full.active { border-color: rgba(239, 135, 62, .4); background: #fff6ee; }
 

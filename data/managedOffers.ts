@@ -53,6 +53,12 @@ export type OfferOverride = {
   lastVerifiedAt?: string;
   researchSource?: string;
   manualReview?: boolean;
+  /** Titre SEO éditable (≤ 70 caractères), prioritaire sur la génération locale. */
+  seoTitle?: string | null;
+  /** Description SEO éditable (≤ 170 caractères). */
+  seoDescription?: string | null;
+  /** Visibilité publique : "hidden" retire l'offre des surfaces publiques. */
+  publicVisibility?: "visible" | "hidden";
 };
 
 export type OfferOverrides = Record<string, OfferOverride>;
@@ -65,6 +71,10 @@ export type ManagedOffer = Offer & {
   completeness: OfferCompleteness;
   /** Règles de résolution effective (admin > campagne > politique). */
   reversalPresentation?: ReversalPresentation;
+  /** Champs SEO et visibilité (issus de l'override ou du snapshot public). */
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  publicVisibility?: "visible" | "hidden";
 };
 
 export type OfferExportRecord = {
@@ -230,6 +240,9 @@ export function mergeOfferRecord(
     lastVerifiedAt: override.lastVerifiedAt ?? null,
     researchSource: override.researchSource ?? null,
     manualReview,
+    seoTitle: override.seoTitle ?? null,
+    seoDescription: override.seoDescription ?? null,
+    publicVisibility: override.publicVisibility === "hidden" ? "hidden" : "visible",
     completeness: getOfferCompleteness(merged, manualReview),
   };
 }

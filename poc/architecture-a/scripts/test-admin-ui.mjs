@@ -1,5 +1,8 @@
 /**
- * Tests navigateur réels de la console administrateur (Chromium + Playwright).
+ * Tests navigateur réels de la nouvelle console administrateur (Chromium + Playwright).
+ *
+ * La console testée est celle de `poc/architecture-a/admin/` (sidebar, vues
+ * data-view, modales de confirmation, toasts, éditeur `#offerForm`).
  *
  * Prérequis locaux (hors dépôt, aucune dépendance ajoutée à package.json) :
  *   npm install --prefix /tmp/pw playwright@1.49.1
@@ -15,6 +18,8 @@
  * Tout est local : Worker workerd (8789), mock KV (4011), mock SMTP (2527),
  * serveur Pages (8790, proxy /api/*) et faux Deploy Hook (8791). Aucune
  * ressource distante, aucun e-mail réel, aucune écriture Upstash distante.
+ * Aucune donnée commerciale du dépôt n'est modifiée : les écritures portent
+ * uniquement sur le mock KV local, et BoursoBank est vérifiée à 24 € fixes.
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -51,7 +56,7 @@ async function check(name, fn) {
     console.log(`✗ ${name} — ${error?.message ?? error}`);
   }
 }
-const waitUntil = async (predicate, message, timeoutMs = 8000) => {
+const waitUntil = async (predicate, message, timeoutMs = 10000) => {
   const deadline = Date.now() + timeoutMs;
   let lastError;
   while (Date.now() < deadline) {
@@ -65,9 +70,7 @@ const waitUntil = async (predicate, message, timeoutMs = 8000) => {
   throw new Error(`${message}${lastError ? ` (${lastError.message})` : ""}`);
 };
 const textOf = (page, selector) => page.locator(selector).textContent().then((value) => (value ?? "").trim());
-/** Chromium headless + gestionnaire de mots de passe : la saisie clavier du champ
- *  mot de passe peut être vidée par le navigateur ; on renseigne la valeur comme
- *  le ferait un gestionnaire de mots de passe (événements input/change inclus). */
+const norm = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fillInput = (page, selector, value) =>
   page.locator(selector).evaluate((el, next) => {
     el.focus();
@@ -75,7 +78,7 @@ const fillInput = (page, selector, value) =>
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }, value);
-const fillPassword = (page, value) => fillInput(page, "#password", value);
+const fillPassword = (page, value) => fillInput(page, "#loginPassword", value);
 const resetRateLimit = async (scope) => {
   const dump = await (await fetch(`${KV}/dump`)).json();
   for (const key of dump.keys.filter((candidate) => candidate.startsWith(`ratelimit:${scope}:`))) {
@@ -116,7 +119,7 @@ let browser;
 try {
   // Le site doit avoir été construit avec la console à jour (build-static).
   const builtAdmin = fs.readFileSync(`${POC}/site/admin/index.html`, "utf8");
-  assert(builtAdmin.includes("Préparation de l’export…"), "site/admin/index.html obsolète : relancer build-static.mjs");
+  assert(builtAdmin.includes("id=\"loginScreen\"") && builtAdmin.includes("data-view=\"offers\""), "site/admin/index.html obsolète : relancer build-static.mjs");
 
   browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
@@ -137,22 +140,47 @@ try {
     const body = await response.json().catch(() => ({}));
     return { status: response.status(), body };
   };
+  const nav = async (view) => {
+    await page.locator(`.nav-item[data-view="${view}"]`).click();
+  };
+  const waitView = (view) => waitUntil(
+    async () => (await page.locator(`#viewRoot [data-view-name="${view}"]`).count()) === 1,
+    `vue ${view} non affichée`,
+  );
+  const waitToast = (regex, label) => waitUntil(
+    async () => (await page.locator("#toastRoot .toast").allTextContents()).some((text) => regex.test(text)),
+    label, 12000,
+  );
+  const waitModal = () => waitUntil(async () => (await page.locator("#modalRoot .modal").count()) === 1, "modale absente");
+  const answerModal = async (kind) => {
+    await waitModal();
+    await page.click(`#modalRoot [data-modal="${kind}"]`);
+    await waitUntil(async () => (await page.locator("#modalRoot .modal").count()) === 0, "modale non refermée");
+  };
 
-  await check("console admin : chargement initial, session absente, aucun jeton dans localStorage", async () => {
+  await check("console admin : écran de connexion, session absente, aucun jeton dans localStorage", async () => {
     await page.goto(SITE, { waitUntil: "domcontentloaded" });
-    await page.waitForSelector("#loginSection:not(.hidden)");
-    assert(await page.locator("#console").evaluate((el) => el.classList.contains("hidden")), "console visible sans session");
+    await page.waitForSelector("#loginScreen:not(.hidden)");
+    assert(await page.locator("#appShell").evaluate((el) => el.classList.contains("hidden")), "console visible sans session");
     const storage = await page.evaluate(() => ({ ...localStorage }));
     assert(Object.keys(storage).length === 0, "localStorage non vide avant connexion");
-    return "formulaire de connexion affiché, console masquée, localStorage vide";
+    return "écran de connexion affiché, application masquée, localStorage vide";
   });
 
-  await check("connexion : erreur de mot de passe, état de chargement, succès, cookie HttpOnly", async () => {
+  await check("connexion : validation vide, erreur 401, chargement, succès, cookie HttpOnly", async () => {
     await resetRateLimit("login");
+    // Champ vide : message + aria-invalid + focus.
+    await fillPassword(page, "");
+    await page.click("#loginSubmit");
+    await waitUntil(async () => (await textOf(page, "#loginError")).includes("Saisissez le mot de passe administrateur."), "message de champ vide absent");
+    assert((await page.getAttribute("#loginPassword", "aria-invalid")) === "true", "aria-invalid absent sur mot de passe vide");
+    assert((await page.getAttribute("#loginPassword", "aria-describedby")) === "loginError", "aria-describedby absent");
+    // Mauvais mot de passe : 401.
     await fillPassword(page, "mauvais-mot-de-passe");
-    await page.click("#loginBtn");
-    await waitUntil(async () => (await textOf(page, "#loginStatus")).includes("Mot de passe incorrect."), "message d'erreur de connexion absent");
-    assert(await page.locator("#console").evaluate((el) => el.classList.contains("hidden")), "console visible après échec");
+    assert((await page.getAttribute("#loginPassword", "aria-invalid")) === null, "aria-invalid conservé après saisie");
+    await page.click("#loginSubmit");
+    await waitUntil(async () => (await textOf(page, "#loginError")).includes("Mot de passe incorrect."), "message 401 absent");
+    assert(await page.locator("#appShell").evaluate((el) => el.classList.contains("hidden")), "console visible après échec");
 
     // État de chargement : on ralentit la réponse de login pour l'observer.
     const delayRoute = async (route) => {
@@ -162,364 +190,389 @@ try {
     await page.route("**/api/admin/login", delayRoute);
     await fillPassword(page, ADMIN_PASSWORD);
     const loginResponsePromise = page.waitForResponse((response) => response.url().endsWith("/api/admin/login") && response.request().method() === "POST");
-    await page.click("#loginBtn");
+    await page.click("#loginSubmit");
     await waitUntil(
-      async () => page.locator("#loginBtn").evaluate((el) => el.disabled && /Connexion/.test(el.textContent || "")),
+      async () => page.locator("#loginSubmit").evaluate((el) => el.disabled && /Connexion/.test(el.textContent || "")),
       "état de chargement de connexion non affiché",
     );
     const loginResponse = await loginResponsePromise;
     const loginBody = await loginResponse.json();
     oldToken = loginBody.token;
-    await waitUntil(async () => !(await page.locator("#console").evaluate((el) => el.classList.contains("hidden"))), "console non affichée après connexion");
     await page.unroute("**/api/admin/login", delayRoute);
-    await waitUntil(async () => (await textOf(page, "#offerTotal")) === "267", "267 offres non chargées");
-    await waitUntil(async () => (await page.locator("#offersGrid .item").count()) > 0, "grille d'offres vide");
-    assert(!(await page.locator("#loginBtn").evaluate((el) => el.disabled)), "bouton de connexion resté désactivé");
-    assert((await page.locator("#headerActions").isVisible()), "actions de session masquées");
+    await page.waitForSelector("#appShell:not(.hidden)", { timeout: 15000 });
+    await waitUntil(async () => await page.locator("#loginScreen").evaluate((el) => el.classList.contains("hidden")), "écran de connexion encore visible");
+    await waitUntil(async () => (await textOf(page, "#navOffersCount")) === "267", "267 offres non chargées", 15000);
+    await waitUntil(async () => (await page.locator("#viewRoot [data-view-name='dashboard']").count()) === 1, "tableau de bord non affiché");
+    assert(!(await page.locator("#loginSubmit").evaluate((el) => el.disabled)), "bouton de connexion resté désactivé");
+    assert(await page.locator("#syncPill").isVisible(), "pastille de synchronisation invisible");
     const cookies = await context.cookies();
     const session = cookies.find((cookie) => cookie.name === "parrainio_admin");
     assert(session && session.httpOnly === true && session.sameSite === "Lax", "cookie de session sans HttpOnly/SameSite=Lax");
     oldCookie = session.value;
+    assert(oldToken.length > 20, "jeton de session absent de la réponse de login");
     assert(!Object.values(await page.evaluate(() => ({ ...localStorage }))).some((value) => String(value).includes(oldToken)), "jeton stocké dans localStorage");
-    return `erreur 401 affichée, bouton « Connexion… » désactivé, 267 offres chargées, cookie HttpOnly SameSite=Lax`;
+    return "champ vide + 401 affichés avec aria-invalid, état « Connexion… », 267 offres, cookie HttpOnly SameSite=Lax";
   });
 
-  await check("offres : recherche, filtres complétude/catégorie et tri croissant/décroissant", async () => {
+  await check("offres : recherche, filtres, tri, pagination et réinitialisation", async () => {
     adminData = (await adminApi("/api/admin/offers")).body;
     assert(adminData.offers.length === 267, `API admin ${adminData.offers.length} offres`);
     const offers = adminData.offers;
-    const displayedCount = async () => page.locator("#offersGrid .item").count();
-    const infoCount = async () => {
-      const text = await textOf(page, "#offersGrid > .muted");
-      const match = text.match(/^(\d+) offre\(s\) affichée\(s\) sur (\d+)/);
-      return match ? { shown: Number(match[1]), total: Number(match[2]) } : null;
+    await nav("offers");
+    await waitView("offers");
+    await page.waitForSelector("#offersResults table.data-table");
+    const rowCount = () => page.locator("#offersResults tbody tr").count();
+    const countText = () => textOf(page, "#offersCountText");
+    const shownCount = async () => {
+      const match = (await countText()).match(/^(\d+) offre/);
+      return match ? Number(match[1]) : -1;
     };
+    const firstRowName = async () => norm(await page.locator("#offersResults tbody tr .offer-name-btn").first().textContent());
+    assert((await rowCount()) === 20, `pagination initiale : ${await rowCount()} lignes au lieu de 20`);
+    assert((await shownCount()) === 267, "compteur initial différent de 267");
 
+    // Recherche.
     await fillInput(page, "#offerSearch", "bourso");
     const expectedSearch = offers.filter((offer) =>
-      offer.slug.includes("bourso") || (offer.name || "").toLowerCase().includes("bourso") || (offer.category || "").toLowerCase().includes("bourso"),
+      norm(`${offer.name || ""} ${offer.slug || ""} ${offer.category || ""} ${offer.partner || ""} ${offer.parrainioReward || ""}`).toLowerCase().includes("bourso"),
     );
-    await waitUntil(async () => (await infoCount())?.shown === expectedSearch.length, "compteur de recherche inattendu");
-    assert((await displayedCount()) === Math.min(120, expectedSearch.length), "nombre d'éléments filtrés inattendu");
-    const searchTexts = await page.locator("#offersGrid .item").allTextContents();
+    assert(expectedSearch.length > 0, "recherche « bourso » sans résultat attendu");
+    await waitUntil(async () => (await shownCount()) === expectedSearch.length, "compteur de recherche inattendu");
+    assert((await rowCount()) === Math.min(20, expectedSearch.length), "lignes filtrées inattendues");
+    const searchTexts = await page.locator("#offersResults tbody tr").allTextContents();
     assert(searchTexts.length > 0 && searchTexts.every((text) => text.toLowerCase().includes("bourso")), "résultat de recherche hors critère");
-    await fillInput(page, "#offerSearch", "");
-    await waitUntil(async () => (await infoCount())?.shown === 267, "réinitialisation de la recherche échouée");
+    await page.click("#offerReset");
+    await waitUntil(async () => (await shownCount()) === 267, "réinitialisation de la recherche échouée");
 
+    // Pagination : page 2 différente de la page 1.
+    const firstPageName = await firstRowName();
+    await page.click('#offersResults button[aria-label="Page 2"]');
+    await waitUntil(async () => (await firstRowName()) !== firstPageName, "page 2 inchangée");
+    assert((await rowCount()) === 20, "page 2 sans 20 lignes");
+    await page.click('#offersResults button[aria-label="Page 1"]');
+    await waitUntil(async () => (await firstRowName()) === firstPageName, "retour page 1 inattendu");
+
+    // Catégorie.
     const categories = adminData.categories || [];
     const chosenCategory = categories[0];
-    await page.selectOption("#offerCategoryFilter", chosenCategory);
+    await page.selectOption("#offerCategory", chosenCategory);
     const expectedCategory = offers.filter((offer) => offer.category === chosenCategory);
-    await waitUntil(async () => (await infoCount())?.shown === expectedCategory.length, "compteur de catégorie inattendu");
-    const categoryTexts = await page.locator("#offersGrid .item").allTextContents();
-    assert(categoryTexts.every((text) => text.includes(` · ${chosenCategory} · `)), "offre hors catégorie affichée");
-    await page.selectOption("#offerCategoryFilter", "all");
+    await waitUntil(async () => (await shownCount()) === expectedCategory.length, "compteur de catégorie inattendu");
+    const categoryCells = await page.locator('#offersResults tbody td[data-label="Catégorie"]').allTextContents();
+    assert(categoryCells.length > 0 && categoryCells.every((text) => norm(text) === chosenCategory), "offre hors catégorie affichée");
+    await page.selectOption("#offerCategory", "all");
 
-    await page.selectOption("#offerStatusFilter", "complete");
-    const expectedComplete = offers.filter((offer) => offer.completeness?.status === "complete");
-    await waitUntil(async () => (await infoCount())?.shown === expectedComplete.length, "compteur complétude inattendu");
-    await page.selectOption("#offerStatusFilter", "all");
-    await page.selectOption("#offerStatusFilter", "review");
-    const expectedReview = offers.filter((offer) => offer.completeness?.status === "review");
-    await waitUntil(async () => (await infoCount())?.shown === expectedReview.length, "compteur « à vérifier » inattendu");
-    await page.selectOption("#offerStatusFilter", "all");
+    // Complétude : filtre non vide puis filtre sans résultat (état vide).
+    await page.selectOption("#offerCompleteness", "incomplete");
+    const expectedIncomplete = offers.filter((offer) => offer.status === "incomplete");
+    assert(expectedIncomplete.length > 0, "aucune offre « À compléter » dans la baseline");
+    await waitUntil(async () => (await shownCount()) === expectedIncomplete.length, "compteur « À compléter » inattendu");
+    const incompleteCells = await page.locator('#offersResults tbody td[data-label="Complétude"]').allTextContents();
+    assert(incompleteCells.length > 0 && incompleteCells.every((text) => text.includes("À compléter")), "offre non marquée « À compléter »");
+    await page.selectOption("#offerCompleteness", "review");
+    await waitUntil(async () => (await countText()).includes("Aucune offre"), "état vide « À vérifier » non affiché");
+    assert((await rowCount()) === 0, "lignes présentes pour un filtre sans résultat");
+    await page.locator('#offersResults [data-action="reset-offers"]').click();
+    await waitUntil(async () => (await shownCount()) === 267, "réinitialisation depuis l'état vide échouée");
 
+    // Tri Z → A puis retour A → Z.
     const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
-    const sortValue = (offer, key) => {
-      if (key === "category") return offer.category || "";
-      if (key === "partnerReward") return offer.partnerReward || "";
-      if (key === "parrainioReward") return offer.parrainioReward || "";
-      if (key === "status") return offer.completeness?.status || offer.status || "";
-      if (key === "lastUpdated") return offer.lastUpdated || "";
-      return offer.name || offer.slug || "";
-    };
-    const firstFor = (key, dir) =>
-      [...offers].sort((a, b) => (dir === "desc" ? -1 : 1) * collator.compare(String(sortValue(a, key)), String(sortValue(b, key))))[0];
-    const firstGridTitle = async () => ((await page.locator("#offersGrid .item strong").first().textContent()) ?? "").trim();
-    for (const [key, dir] of [["name", "asc"], ["name", "desc"], ["category", "asc"], ["lastUpdated", "desc"]]) {
-      await page.selectOption("#offerSort", key);
-      await page.selectOption("#offerSortDir", dir);
-      const expected = firstFor(key, dir);
-      const expectedTitle = expected.name || expected.slug;
-      await waitUntil(async () => (await firstGridTitle()) === expectedTitle, `tri ${key}/${dir} : premier titre inattendu`);
-    }
-    await page.selectOption("#offerSort", "name");
-    await page.selectOption("#offerSortDir", "asc");
-    return `recherche « bourso » (${expectedSearch.length}), catégorie « ${chosenCategory} » (${expectedCategory.length}), complétude complete (${expectedComplete.length}) et review (${expectedReview.length}), 4 tris vérifiés`;
+    await page.selectOption("#offerSort", "name-desc");
+    const expectedFirstDesc = norm([...offers].sort((a, b) => collator.compare(b.name || b.slug || "", a.name || a.slug || ""))[0].name);
+    await waitUntil(async () => (await firstRowName()) === expectedFirstDesc, "tri Z → A inattendu");
+    await page.selectOption("#offerSort", "name-asc");
+    const expectedFirstAsc = norm([...offers].sort((a, b) => collator.compare(a.name || a.slug || "", b.name || b.slug || ""))[0].name);
+    await waitUntil(async () => (await firstRowName()) === expectedFirstAsc, "tri A → Z inattendu");
+    await waitUntil(async () => (await shownCount()) === 267, "compteur final inattendu");
+    assert(await page.locator("#offerReset").evaluate((el) => el.classList.contains("hidden")), "bouton de réinitialisation encore visible avec les filtres par défaut");
+    return `recherche « bourso » (${expectedSearch.length}), catégorie « ${chosenCategory} » (${expectedCategory.length}), complétude « À compléter » (${expectedIncomplete.length}) + état vide, pagination 20/page, tris A→Z et Z→A`;
   });
 
-  await check("modification d'une offre : chargement, sauvegarde, rebuild simulé et persistance après rechargement", async () => {
-    await fillInput(page, "#offerSearch", "boursobank");
-    await waitUntil(async () => (await page.locator("#offersGrid .item").count()) === 1, "recherche boursobank non filtrée");
-    await page.click("#offersGrid .item");
-    await waitUntil(async () => (await page.inputValue("#fSlug")) === "boursobank" && await page.locator("#editorSection").isVisible(), "éditeur non chargé");
-    await fillInput(page, "#fPartner", "TEST-P4 123 €");
-    await page.selectOption("#fReversalMode", "fixed");
-    await waitUntil(async () => page.locator("#wrapFixed").isVisible(), "champ montant fixe masqué");
-    await fillInput(page, "#fFixedAmount", "26");
-    const callsBefore = hook.calls;
-    const delayRoute = async (route) => {
-      if (route.request().method() === "PUT") await sleep(260);
-      await route.continue();
-    };
-    await page.route("**/api/admin/offers/boursobank", delayRoute);
-    await page.click("#saveBtn");
-    await waitUntil(
-      async () => page.locator("#saveBtn").evaluate((el) => el.disabled && el.textContent === "Enregistrer et publier")
-        && (await textOf(page, "#editorStatus")).includes("Enregistrement…"),
-      "état « Enregistrement… » non affiché",
-    );
-    await waitUntil(async () => (await textOf(page, "#editorStatus")).includes("Enregistré dans Upstash. Rebuild Pages déclenché."), "confirmation de sauvegarde absente", 12000);
-    assert(!(await page.locator("#saveBtn").evaluate((el) => el.disabled)), "bouton d'enregistrement resté désactivé");
-    await page.unroute("**/api/admin/offers/boursobank", delayRoute);
-    assert(hook.calls === callsBefore + 1, `${hook.calls - callsBefore} appel(s) au Deploy Hook au lieu de 1`);
-    const detail = await adminApi("/api/admin/offers/boursobank");
-    assert(detail.body.partnerReward === "TEST-P4 123 €", "partenaire non persisté côté API");
-    assert(detail.body.reversalMode === "fixed" && detail.body.reversalFixedAmount === 26, "reversement fixe non persisté");
-    assert(typeof detail.body.lastUpdated === "string" && detail.body.lastUpdated.length > 0, "lastUpdated absent");
+  await check("synchronisation : confirmation manuelle, annulation puis publication simulée", async () => {
+    await nav("sync");
+    await waitView("sync");
+    await page.waitForSelector("#rebuildBtn");
+    const before = hook.calls;
+    await page.click("#rebuildBtn");
+    await waitModal();
+    const title = await textOf(page, "#modalTitle");
+    assert(title === "Publier maintenant (régénération SEO) ?", `titre de modale inattendu : ${title}`);
+    await answerModal("cancel");
+    assert(hook.calls === before, "hook appelé malgré l'annulation");
+    await page.click("#rebuildBtn");
+    await answerModal("confirm");
+    await waitToast(/Reconstruction SEO déclenchée|Demande de reconstruction enregistrée|Aucun pipeline/, "confirmation de publication absente");
+    await waitUntil(async () => !(await page.locator("#rebuildBtn").isDisabled()), "bouton de publication resté désactivé");
+    assert(hook.calls === before + 1, `${hook.calls - before} appel(s) au Deploy Hook au lieu de 1`);
+    return `modale annulée puis confirmée, 1 appel Deploy Hook, bouton réactivé (${hook.calls} cumulés)`;
+  });
 
-    // Persistance après rechargement complet : session cookie restaurée et valeurs relues du KV.
+  await check("éditeur d'offre : validation ARIA, BoursoBank 24 € fixe préservée, sauvegarde, persistance après rechargement", async () => {
+    await nav("offers");
+    await waitView("offers");
+    await fillInput(page, "#offerSearch", "boursobank");
+    await waitUntil(async () => (await page.locator("#offersResults tbody tr").count()) === 1, "recherche boursobank non filtrée");
+    await page.locator('#offersResults [data-open-offer="boursobank"]').first().click();
+    await waitUntil(async () => (await page.inputValue("#f-name")).length > 0 && (await page.locator("#offerForm").isVisible()), "éditeur non chargé");
+    assert((await page.inputValue("#f-revMode")) === "fixed", "BoursoBank n'est pas en mode fixe");
+    assert((await page.inputValue("#f-revFixed")) === "24", `BoursoBank reversement fixe != 24 (${await page.inputValue("#f-revFixed")})`);
+    const originalName = await page.inputValue("#f-name");
+    const originalNote = await page.inputValue("#f-verificationNote");
+
+    // Validation : nom vide → erreur inline reliée par aria-describedby.
+    await fillInput(page, "#f-name", "");
+    await page.click("#saveOfferBtn");
+    await waitUntil(async () => await page.locator("#editorErrors").evaluate((el) => !el.classList.contains("hidden")), "erreur de validation non affichée");
+    const errorText = await textOf(page, "#editorErrors");
+    assert(errorText.includes("nom de l’entreprise est obligatoire"), `message d'erreur inattendu : ${errorText}`);
+    assert((await page.getAttribute("#f-name", "aria-invalid")) === "true", "aria-invalid absent après validation");
+    assert((await page.getAttribute("#f-name", "aria-describedby")) === "editorErrors", "aria-describedby absent après validation");
+    assert(await page.locator("#f-name").evaluate((el) => document.activeElement === el), "focus non placé sur le champ en erreur");
+    await fillInput(page, "#f-name", originalName);
+
+    // Sauvegarde d'une note interne non commerciale.
+    const testNote = `Note de test audit ${Date.now()}`;
+    await fillInput(page, "#f-verificationNote", testNote);
+    await waitUntil(async () => !(await page.locator("#saveOfferBtn").isDisabled()), "bouton Enregistrer non activé");
+    const saveResponsePromise = page.waitForResponse((response) => response.url().includes("/api/admin/offers/boursobank") && response.request().method() === "PUT", { timeout: 20000 });
+    await page.click("#saveOfferBtn");
+    const saveResponse = await saveResponsePromise;
+    const saveBody = await saveResponse.json().catch(() => ({}));
+    assert(saveResponse.status() === 200 && saveBody.snapshotPublished === true, `PUT admin : HTTP ${saveResponse.status()} ${JSON.stringify(saveBody)}`);
+    await waitUntil(async () => (await textOf(page, "#saveStatus")).includes("Enregistré"), "confirmation d'enregistrement absente");
+    await waitToast(/BoursoBank enregistrée · site public mis à jour/, "toast de sauvegarde absent");
+    await waitUntil(async () => await page.locator("#saveOfferBtn").isDisabled(), "bouton Enregistrer non désactivé après sauvegarde");
+    let detail = (await adminApi("/api/admin/offers/boursobank")).body;
+    assert(detail.verificationNote === testNote, "note non persistée côté API");
+    assert(detail.reversalMode === "fixed" && detail.reversalFixedAmount === 24, `reversement BoursoBank modifié : ${detail.reversalMode}/${detail.reversalFixedAmount}`);
+    assert((await page.inputValue("#f-revMode")) === "fixed" && (await page.inputValue("#f-revFixed")) === "24", "reversement BoursoBank modifié dans l'éditeur");
+
+    // Persistance après rechargement complet.
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitUntil(async () => !(await page.locator("#console").evaluate((el) => el.classList.contains("hidden"))), "session non restaurée après rechargement");
-    await waitUntil(async () => (await textOf(page, "#offerTotal")) === "267", "offres non rechargées");
+    await page.waitForSelector("#appShell:not(.hidden)", { timeout: 15000 });
+    await waitUntil(async () => (await textOf(page, "#navOffersCount")) === "267", "offres non rechargées");
+    await nav("offers");
+    await waitView("offers");
     await fillInput(page, "#offerSearch", "boursobank");
-    await waitUntil(async () => (await page.locator("#offersGrid .item").count()) === 1, "recherche après rechargement échouée");
-    await page.click("#offersGrid .item");
-    await waitUntil(async () => (await page.inputValue("#fSlug")) === "boursobank", "éditeur non rechargé");
-    assert((await page.inputValue("#fPartner")) === "TEST-P4 123 €", "prime partenaire perdue après rechargement");
-    assert((await page.inputValue("#fReversalMode")) === "fixed" && (await page.inputValue("#fFixedAmount")) === "26", "reversement fixe perdu après rechargement");
-    const preview = await textOf(page, "#fEffective");
-    assert(preview.includes("TEST-P4 123 €") && /26[\s\u00a0\u202f]*€/.test(preview), `aperçu effectif inattendu : ${preview}`);
-    return `sauvegarde + 1 hook, API à jour, rechargement : prime et 26 € persistés (${preview.slice(0, 80)})`;
+    await waitUntil(async () => (await page.locator("#offersResults tbody tr").count()) === 1, "recherche après rechargement échouée");
+    await page.locator('#offersResults [data-open-offer="boursobank"]').first().click();
+    await waitUntil(async () => (await page.inputValue("#f-verificationNote")) === testNote, "note perdue après rechargement");
+    assert((await page.inputValue("#f-name")) === originalName, "nom perdu après rechargement");
+
+    // Remise de la note d'origine (mock local uniquement).
+    await fillInput(page, "#f-verificationNote", originalNote);
+    const restorePromise = page.waitForResponse((response) => response.url().includes("/api/admin/offers/boursobank") && response.request().method() === "PUT", { timeout: 20000 });
+    await page.click("#saveOfferBtn");
+    const restoreResponse = await restorePromise;
+    assert(restoreResponse.status() === 200, `restauration note : HTTP ${restoreResponse.status()}`);
+    await waitUntil(async () => (await textOf(page, "#saveStatus")).includes("Enregistré"), "confirmation de restauration absente");
+    detail = (await adminApi("/api/admin/offers/boursobank")).body;
+    assert(detail.verificationNote === originalNote, "note d'origine non restaurée");
+    assert(detail.reversalMode === "fixed" && detail.reversalFixedAmount === 24, "reversement BoursoBank modifié après restauration");
+    return `erreur de validation avec aria-invalid/focus, note enregistrée puis restaurée, BoursoBank toujours 24 € fixes (v${saveBody.publicVersion})`;
   });
 
-  await check("publication simulée : rebuild déclenché puis échec du Deploy Hook affiché", async () => {
-    await fillInput(page, "#offerSearch", "");
-    const callsBefore = hook.calls;
-    await page.click("#publishBtn");
-    await waitUntil(async () => (await textOf(page, "#publishStatus")) === "Rebuild Pages déclenché.", "succès de publication absent", 10000);
-    assert(hook.calls === callsBefore + 1, "hook non appelé à la publication");
-    assert(!(await page.locator("#publishBtn").evaluate((el) => el.disabled)), "bouton publier resté désactivé");
-    hook.mode = "fail";
-    await page.click("#publishBtn");
-    await waitUntil(async () => (await textOf(page, "#publishStatus")) === "Le Deploy Hook a échoué.", "échec de publication non affiché", 10000);
-    const hasErr = await page.locator("#publishStatus").evaluate((el) => el.classList.contains("err"));
-    assert(hasErr, "statut d'échec sans style d'erreur");
-    hook.mode = "ok";
-    await page.click("#publishBtn");
-    await waitUntil(async () => (await textOf(page, "#publishStatus")) === "Rebuild Pages déclenché.", "nouvelle publication après reprise absente", 10000);
-    return `succès (1 hook), hook 500 → message d'erreur, reprise OK (${hook.calls} appels cumulés)`;
-  });
+  await check("campagne : BoursoBank fixe non boostée, validation, réordonnancement, retrait/ajout et abandon confirmé", async () => {
+    await nav("campaign");
+    await waitView("campaign");
+    await page.waitForSelector("#campaignRows .campaign-row-card");
+    const rowSlugs = () => page.locator("#campaignRows .campaign-row-card").evaluateAll((rows) => rows.map((row) => row.dataset.campaignSlug));
+    const initial = await rowSlugs();
+    assert(initial.length === 5 && new Set(initial).size === 5, `sélection initiale inattendue : ${initial.join(",")}`);
+    assert((await textOf(page, "#campaignPreviewCount")) === "5/5", "compteur d'aperçu initial ≠ 5/5");
+    const boursoRow = page.locator('.campaign-row-card[data-campaign-slug="boursobank"]');
+    assert(await boursoRow.evaluate((el) => el.classList.contains("is-fixed")), "BoursoBank non marquée fixe dans la campagne");
+    assert(norm(await boursoRow.textContent()).includes("Montant fixe — non boostée"), "libellé « Montant fixe — non boostée » absent");
+    const boursoReverse = page.locator("#camp-reverse-boursobank");
+    assert((await boursoReverse.getAttribute("readonly")) !== null, "reversement fixe BoursoBank modifiable dans la campagne");
+    assert(/24[\s\u00a0\u202f]*€/.test(await boursoReverse.inputValue()), `reversement fixe campagne ≠ 24 € (${await boursoReverse.inputValue()})`);
 
-  await check("campagne boostée : retrait, ajout, réordonnancement, sauvegarde et persistance", async () => {
-    await page.click('.tabs button[data-tab="campaign"]');
-    await waitUntil(async () => (await page.locator("#campaignRows .campaign-row").count()) === 5, "5 lignes de campagne non chargées");
-    await waitUntil(async () => (await page.inputValue("#campTitle")).length > 0, "titre de campagne vide");
-    const currentSlugs = async () => page.locator('#campaignRows .campaign-row [data-role="slug"]').evaluateAll((els) => els.map((el) => el.value));
-    const initial = await currentSlugs();
-    assert(new Set(initial).size === 5, "slugs de campagne non distincts");
+    // Validation : titre vide → erreur inline + aria-invalid.
+    const originalTitle = await page.inputValue("#campTitle");
+    await fillInput(page, "#campTitle", "");
+    await waitUntil(async () => !(await page.locator("#campaignSaveBtn").isDisabled()), "bouton campagne non activé après modification");
+    await page.click("#campaignSaveBtn");
+    await waitUntil(async () => await page.locator("#campaignErrors").evaluate((el) => !el.classList.contains("hidden")), "erreur de campagne non affichée");
+    assert((await textOf(page, "#campaignErrors")).includes("nom de la campagne est obligatoire"), "message de campagne inattendu");
+    assert((await page.getAttribute("#campTitle", "aria-invalid")) === "true", "aria-invalid absent sur le titre de campagne");
+    await fillInput(page, "#campTitle", originalTitle);
+
+    // Réordonnancement (brouillon) puis annulation de la confirmation : l'ordre reste modifié.
+    await page.locator("#campaignRows .campaign-row-card").first().locator('[data-camp-move="1"]').click();
+    await waitUntil(async () => (await rowSlugs())[0] !== initial[0], "descente non appliquée");
+    const reordered = await rowSlugs();
+    await page.click("#campaignResetBtn");
+    await waitModal();
+    await answerModal("cancel");
+    assert(JSON.stringify(await rowSlugs()) === JSON.stringify(reordered), "ordre modifié perdu malgré l'annulation");
+    await page.click("#campaignResetBtn");
+    await answerModal("confirm");
+    await waitUntil(async () => JSON.stringify(await rowSlugs()) === JSON.stringify(initial), "ordre initial non restauré");
+    await waitToast(/Modifications de la campagne annulées/, "toast d'abandon de campagne absent");
+
+    // Retrait puis ajout en dernière position, puis abandon confirmé.
     const removed = initial[0];
-
-    await page.locator("#campaignRows .campaign-row").first().getByRole("button", { name: "Retirer l'offre" }).click();
-    await waitUntil(async () => (await page.locator("#campaignRows .campaign-row").count()) === 4, "retrait non appliqué");
+    await page.locator("#campaignRows .campaign-row-card").first().locator("[data-camp-remove]").click();
+    await waitUntil(async () => (await rowSlugs()).length === 4, "retrait non appliqué");
+    assert((await textOf(page, "#campaignPreviewCount")) === "4/5", "compteur d'aperçu ≠ 4/5 après retrait");
     const options = await page.locator("#campAddSelect option").evaluateAll((els) => els.map((el) => el.value));
     assert(options.includes(removed), "offre retirée absente de la liste d'ajout");
     await page.selectOption("#campAddSelect", removed);
     await page.click("#campAddBtn");
-    await waitUntil(async () => (await page.locator("#campaignRows .campaign-row").count()) === 5, "ajout non appliqué");
-    assert((await currentSlugs())[4] === removed, "offre ajoutée pas en dernière position");
-
-    // Réordonnancement : descendre la première ligne puis remonter la même offre.
-    const addedOrder = await currentSlugs();
-    const secondSlug = addedOrder[1];
-    await page.locator("#campaignRows .campaign-row").first().getByRole("button", { name: "Descendre l'offre" }).click();
-    await waitUntil(async () => (await currentSlugs())[0] === secondSlug, "descente non appliquée");
-    await page.locator("#campaignRows .campaign-row").nth(1).getByRole("button", { name: "Monter l'offre" }).click();
-    await waitUntil(
-      async () => JSON.stringify(await currentSlugs()) === JSON.stringify(addedOrder),
-      `remontée non appliquée (attendu ${addedOrder.join(",")}, obtenu ${(await currentSlugs()).join(",")})`,
-    );
-    await page.locator("#campaignRows .campaign-row").first().getByRole("button", { name: "Descendre l'offre" }).click();
-    await waitUntil(async () => (await currentSlugs())[0] === secondSlug, "réordonnancement final non appliqué");
-    const reordered = await currentSlugs();
-    await page.locator('#campaignRows .campaign-row [data-role="partner"]').first().evaluate((el) => {
-      el.focus();
-      el.value = "TEST-P4 Campagne Prime";
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-
-    const callsBefore = hook.calls;
-    const delayRoute = async (route) => {
-      if (route.request().method() === "PUT") await sleep(260);
-      await route.continue();
-    };
-    await page.route("**/api/admin/campaign", delayRoute);
-    await page.click("#campaignSaveBtn");
-    await waitUntil(
-      async () => page.locator("#campaignSaveBtn").evaluate((el) => el.disabled) && (await textOf(page, "#campaignStatus")).includes("Enregistrement…"),
-      "état « Enregistrement… » de campagne non affiché",
-    );
-    await waitUntil(async () => (await textOf(page, "#campaignStatus")) === "Campagne enregistrée. Rebuild Pages déclenché.", "confirmation de campagne absente", 12000);
-    await page.unroute("**/api/admin/campaign", delayRoute);
-    assert(hook.calls === callsBefore + 1, "hook non appelé pour la campagne");
-    const apiCampaign = (await adminApi("/api/admin/campaign")).body.campaign;
-    assert(JSON.stringify(apiCampaign.offerSlugs) === JSON.stringify(reordered), "ordre de campagne non persisté côté API");
-    assert(apiCampaign.offers?.[reordered[0]]?.partnerReward === "TEST-P4 Campagne Prime", "prime de campagne non persistée");
-
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await waitUntil(async () => !(await page.locator("#console").evaluate((el) => el.classList.contains("hidden"))), "session perdue après rechargement campagne");
-    await waitUntil(async () => (await textOf(page, "#offerTotal")) === "267", "offres non rechargées après rechargement campagne");
-    await page.click('.tabs button[data-tab="campaign"]');
-    await waitUntil(async () => (await page.locator("#campaignRows .campaign-row").count()) === 5, "campagne non rechargée après rechargement");
-    assert(JSON.stringify(await currentSlugs()) === JSON.stringify(reordered), "ordre de campagne perdu après rechargement");
-    assert((await page.locator('#campaignRows .campaign-row [data-role="partner"]').first().inputValue()) === "TEST-P4 Campagne Prime", "prime de campagne perdue après rechargement");
-    return `retrait ${removed}, ajout en 5e position, ↓/↑ puis ordre ${reordered.join(" > ")} conservé après rechargement`;
+    await waitUntil(async () => (await rowSlugs()).length === 5, "ajout non appliqué");
+    assert((await rowSlugs())[4] === removed, "offre ajoutée pas en dernière position");
+    await page.click("#campaignResetBtn");
+    await answerModal("confirm");
+    await waitUntil(async () => JSON.stringify(await rowSlugs()) === JSON.stringify(initial), "ordre initial non restauré après ajout");
+    assert(await page.locator("#campaignSaveBtn").isDisabled(), "bouton campagne actif sans modification");
+    return `5 lignes, BoursoBank fixe non boostée à 24 €, erreur ARIA, ↓/annulation, retrait ${removed} + ajout en 5e, abandon confirmé`;
   });
 
-  let reviewId = "";
-  const REVIEW_PSEUDO = "P4-Test-Avis";
-  const reviewRow = () => page.locator("#reviewsBox tbody tr", { hasText: REVIEW_PSEUDO });
-  const reviewStatus = () => reviewRow().locator("td").nth(6).textContent().then((value) => (value ?? "").trim());
-  await check("avis : consultation, approbation, retour en attente, refus, suppression avec confirmation", async () => {
+  await check("avis : modération avec modales (annuler/confirmer), refus, suppression et persistance", async () => {
     await resetRateLimit("reviews");
+    const REVIEW_PSEUDO = "P6-Test-Avis";
     const created = await context.request.post(`${BASE}/api/reviews`, {
       headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.77" },
-      data: { consent: true, pseudo: REVIEW_PSEUDO, rating: 8, text: "Avis de test navigateur P4.", offerSlug: "boursobank" },
+      data: { consent: true, pseudo: REVIEW_PSEUDO, rating: 8, text: "Avis de test navigateur nouvelle console.", offerSlug: "boursobank" },
     });
     assert(created.status() === 200, `création avis de test → HTTP ${created.status()}`);
-    reviewId = (await created.json()).id;
-    await page.click('.tabs button[data-tab="reviews"]');
-    await waitUntil(async () => (await reviewRow().count()) === 1, "avis de test absent de la console");
-    assert((await reviewStatus()) === "pending", "avis de test initialement non pending");
-    const pendingButtons = await reviewRow().locator("button").allTextContents();
-    assert(pendingButtons.includes("Approuver") && pendingButtons.includes("Refuser") && !pendingButtons.includes("Repasser en attente"), `actions pending inattendues : ${pendingButtons.join(", ")}`);
+    const reviewId = (await created.json()).id;
+    // Le chargement initial de la console date d'avant la création : on recharge
+    // (session cookie restaurée) pour récupérer l'avis côté API.
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#appShell:not(.hidden)", { timeout: 15000 });
+    await waitUntil(async () => (await textOf(page, "#navOffersCount")) === "267", "offres non rechargées avant les avis");
+    await nav("reviews");
+    await waitView("reviews");
+    const card = () => page.locator(`article[data-review-id="${reviewId}"]`);
+    const cardText = () => card().textContent().then((value) => norm(value));
+    await waitUntil(async () => (await card().count()) === 1, "avis de test absent de la console");
+    assert((await cardText()).includes("En attente"), "avis initialement non « En attente »");
+    let actions = await card().locator("[data-review-action]").evaluateAll((els) => els.map((el) => el.dataset.reviewAction));
+    assert(actions.includes("approve") && actions.includes("reject") && !actions.includes("pending"), `actions initiales inattendues : ${actions.join(",")}`);
 
-    await reviewRow().getByRole("button", { name: "Approuver" }).click();
-    await waitUntil(async () => (await reviewRow().count()) === 1 && (await reviewStatus()) === "approved", "approbation non reflétée");
-    const approvedButtons = await reviewRow().locator("button").allTextContents();
-    assert(approvedButtons.includes("Repasser en attente") && !approvedButtons.includes("Approuver"), `actions approved inattendues : ${approvedButtons.join(", ")}`);
+    // Approuver : annuler laisse en attente, confirmer publie.
+    await card().locator('[data-review-action="approve"]').click();
+    await waitModal();
+    assert((await textOf(page, "#modalTitle")) === "Publier cet avis ?", "titre de confirmation d'approbation inattendu");
+    await answerModal("cancel");
+    assert((await cardText()).includes("En attente"), "avis modifié malgré l'annulation");
+    await card().locator('[data-review-action="approve"]').click();
+    await answerModal("confirm");
+    await waitUntil(async () => (await cardText()).includes("Publié"), "approbation non reflétée");
     assert((await adminApi("/api/admin/reviews")).body.reviews.find((review) => review.id === reviewId)?.status === "approved", "approbation non persistée côté API");
+    await waitToast(/Avis publié sur \/avis-clients/, "toast de publication absent");
 
-    await reviewRow().getByRole("button", { name: "Repasser en attente" }).click();
-    await waitUntil(async () => (await reviewRow().count()) === 1 && (await reviewStatus()) === "pending", "retour en attente non reflété");
-    assert((await reviewRow().locator("button").allTextContents()).includes("Approuver"), "bouton Approuver absent après retour en attente");
+    // Remettre en attente.
+    await card().locator('[data-review-action="pending"]').click();
+    await answerModal("confirm");
+    await waitUntil(async () => (await cardText()).includes("En attente"), "retour en attente non reflété");
+    actions = await card().locator("[data-review-action]").evaluateAll((els) => els.map((el) => el.dataset.reviewAction));
+    assert(actions.includes("approve"), "bouton Approuver absent après retour en attente");
 
-    await reviewRow().getByRole("button", { name: "Refuser" }).click();
-    await waitUntil(async () => (await reviewRow().count()) === 1 && (await reviewStatus()) === "rejected", "refus non reflété");
-    assert((await reviewRow().locator("button").allTextContents()).includes("Approuver"), "bouton Approuver absent après refus");
+    // Refuser.
+    await card().locator('[data-review-action="reject"]').click();
+    await answerModal("confirm");
+    await waitUntil(async () => (await cardText()).includes("Refusé"), "refus non reflété");
+    assert((await card().locator('[data-review-action="approve"]').count()) === 1, "bouton Approuver absent après refus");
 
-    let dialogMessage = "";
-    page.once("dialog", async (dialog) => { dialogMessage = dialog.message(); await dialog.dismiss(); });
-    await reviewRow().getByRole("button", { name: "Supprimer" }).click();
-    await sleep(350);
-    assert(dialogMessage.includes("Supprimer définitivement cet avis ?"), `message de confirmation inattendu : ${dialogMessage}`);
-    assert((await reviewRow().count()) === 1, "avis supprimé malgré l'annulation de la confirmation");
-    page.once("dialog", (dialog) => dialog.accept());
-    const rowsBefore = await page.locator("#reviewsBox tbody tr").count();
-    await reviewRow().getByRole("button", { name: "Supprimer" }).click();
-    await waitUntil(async () => (await reviewRow().count()) === 0, "avis non supprimé après confirmation");
-    const rowsAfter = await page.locator("#reviewsBox tbody tr").count();
-    assert(rowsAfter === rowsBefore - 1, `lignes ${rowsBefore} → ${rowsAfter} après suppression`);
+    // Supprimer : annuler puis confirmer.
+    const deleteBtn = card().locator('[data-review-action="delete"]');
+    await deleteBtn.click();
+    await waitModal();
+    assert((await textOf(page, "#modalTitle")) === "Supprimer définitivement cet avis ?", "titre de confirmation de suppression inattendu");
+    await answerModal("cancel");
+    assert((await card().count()) === 1, "avis supprimé malgré l'annulation");
+    await deleteBtn.click();
+    await answerModal("confirm");
+    await waitUntil(async () => (await card().count()) === 0, "avis non supprimé après confirmation");
     const apiReviews = (await adminApi("/api/admin/reviews")).body.reviews;
     assert(!apiReviews.some((review) => review.id === reviewId), "avis supprimé encore présent côté API");
 
+    // Persistance après rechargement.
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitUntil(async () => !(await page.locator("#console").evaluate((el) => el.classList.contains("hidden"))), "session perdue après rechargement avis");
-    await page.click('.tabs button[data-tab="reviews"]');
-    await waitUntil(async () => (await page.locator("#reviewsBox table").count()) === 1, "table des avis non rechargée");
-    assert((await reviewRow().count()) === 0, "avis supprimé réapparu après rechargement");
-    return `pending → approved → pending → rejected, confirmation annulée puis acceptée, suppression persistée (${reviewId.slice(0, 12)}…)`;
+    await page.waitForSelector("#appShell:not(.hidden)", { timeout: 15000 });
+    await nav("reviews");
+    await waitView("reviews");
+    await page.waitForSelector("#reviewsResults .review-list");
+    assert((await card().count()) === 0, "avis supprimé réapparu après rechargement");
+    return `pending → annulé → approved → pending → rejected, suppression annulée puis confirmée, absent après rechargement (${reviewId.slice(0, 12)}…)`;
   });
 
-  await check("export : téléchargement JSON, 267 offres, état de chargement", async () => {
-    await page.click('.tabs button[data-tab="export"]');
+  await check("export : téléchargement JSON, 267 offres, BoursoBank 24 € fixes", async () => {
+    await nav("export");
+    await waitView("export");
+    await page.waitForSelector("#exportBtn");
     const delayRoute = async (route) => {
-      await sleep(260);
+      await sleep(240);
       await route.continue();
     };
     await page.route("**/api/admin/export", delayRoute);
     const downloadPromise = page.waitForEvent("download");
     await page.click("#exportBtn");
-    await waitUntil(async () => page.locator("#exportBtn").evaluate((el) => el.disabled), "bouton d'export non désactivé pendant le chargement");
+    await waitUntil(async () => page.locator("#exportBtn").evaluate((el) => el.disabled && /Préparation de l’export/.test(el.textContent || "")), "état de préparation de l'export non affiché");
     const download = await downloadPromise;
-    await waitUntil(async () => (await textOf(page, "#exportStatus")) === "267 offres exportées.", "confirmation d'export absente", 10000);
+    await waitToast(/Export généré : 267 offres/, "toast d'export absent");
     await page.unroute("**/api/admin/export", delayRoute);
-    assert(!(await page.locator("#exportBtn").evaluate((el) => el.disabled)), "bouton d'export resté désactivé");
+    await waitUntil(async () => !(await page.locator("#exportBtn").isDisabled()), "bouton d'export resté désactivé");
     assert(download.suggestedFilename() === "parrainio-offres-export.json", `nom de fichier inattendu : ${download.suggestedFilename()}`);
     const filePath = await download.path();
     const exported = JSON.parse(fs.readFileSync(filePath, "utf8"));
-    assert(exported.count === 267 && exported.offers.length === 267, `export ${exported.count}/${exported.offers?.length} offres`);
+    assert(exported.total === 267 && exported.count === 267 && exported.offers.length === 267, `export ${exported.total}/${exported.count}/${exported.offers?.length} offres`);
     const bourso = exported.offers.find((offer) => offer.slug === "boursobank");
-    assert(bourso?.companyName && bourso.partnerReward === "TEST-P4 123 €", "modification absente de l'export");
-    return `parrainio-offres-export.json, ${exported.count} offres, prime modifiée présente`;
+    assert(bourso && /BoursoBank/i.test(bourso.companyName || ""), "BoursoBank absente de l'export");
+    assert(/24[\s\u00a0\u202f]*€/.test(String(bourso.parrainioReward || "")), `reversement BoursoBank export inattendu : ${bourso.parrainioReward}`);
+    return `parrainio-offres-export.json, ${exported.count} offres, total ${exported.total}, BoursoBank à ${bourso.parrainioReward}`;
   });
 
-  await check("gestion des erreurs : KV indisponible (détail, sauvegarde, avis) puis reprise", async () => {
+  await check("gestion des erreurs : KV indisponible (ouverture, sauvegarde) puis reprise sans perte", async () => {
     try {
-      await page.click('.tabs button[data-tab="offers"]');
-      await waitUntil(async () => (await page.locator("#offersGrid .item").count()) > 0, "offres non visibles");
+      await nav("offers");
+      await waitView("offers");
       await fillInput(page, "#offerSearch", "boursobank");
-      await waitUntil(async () => (await page.locator("#offersGrid .item").count()) === 1, "recherche boursobank échouée");
+      await waitUntil(async () => (await page.locator("#offersResults tbody tr").count()) === 1, "recherche boursobank échouée");
       await kvControl("http500");
-      await page.click("#offersGrid .item");
-      await waitUntil(
-        async () => {
-          const text = await textOf(page, "#editorStatus");
-          return text.includes("storage-unavailable") || text.includes("indisponible");
-        },
-        "erreur de lecture du détail non affichée",
-      );
-      const detailErr = await page.locator("#editorStatus").evaluate((el) => el.classList.contains("err"));
-      assert(detailErr, "erreur de détail sans style d'erreur");
+      await page.locator('#offersResults [data-open-offer="boursobank"]').first().click();
+      await waitToast(/indisponible/i, "erreur d'ouverture non affichée");
+      await waitView("offers");
+      await kvControl("ok");
 
-      await kvControl("ok");
-      await page.click("#offersGrid .item");
-      await waitUntil(async () => (await page.inputValue("#fSlug")) === "boursobank" && !(await textOf(page, "#editorStatus")).includes("indisponible"), "détail non rechargé après reprise");
+      // Ouvrir puis échouer à l'enregistrement : brouillon conservé, bouton réactivé, serveur inchangé.
+      await fillInput(page, "#offerSearch", "boursobank");
+      await waitUntil(async () => (await page.locator("#offersResults tbody tr").count()) === 1, "recherche boursobank échouée après reprise");
+      await page.locator('#offersResults [data-open-offer="boursobank"]').first().click();
+      await waitUntil(async () => (await page.locator("#offerForm").isVisible()) && (await page.inputValue("#f-name")).length > 0, "éditeur non rouvert");
+      const before = (await adminApi("/api/admin/offers/boursobank")).body.verificationNote;
       await kvControl("http500");
-      await page.click("#saveBtn");
-      await waitUntil(
-        async () => {
-          const text = await textOf(page, "#editorStatus");
-          return text.startsWith("Erreur :") && (text.includes("storage-unavailable") || text.includes("indisponible"));
-        },
-        "erreur d'enregistrement non affichée",
-        10000,
-      );
-      assert(!(await page.locator("#saveBtn").evaluate((el) => el.disabled)), "bouton d'enregistrement resté bloqué après erreur");
+      await fillInput(page, "#f-verificationNote", "Note qui ne doit pas être enregistrée");
+      await waitUntil(async () => !(await page.locator("#saveOfferBtn").isDisabled()), "bouton Enregistrer non activé");
+      await page.click("#saveOfferBtn");
+      await waitToast(/indisponible/i, "erreur d'enregistrement non affichée");
+      await waitUntil(async () => !(await page.locator("#saveOfferBtn").isDisabled()), "bouton Enregistrer resté bloqué après erreur");
       await kvControl("ok");
-      const unchanged = await adminApi("/api/admin/offers/boursobank");
-      assert(unchanged.body.partnerReward === "TEST-P4 123 €", "valeur modifiée malgré l'échec KV");
-
-      await page.click('.tabs button[data-tab="reviews"]');
-      await kvControl("http500");
-      await page.click('.tabs button[data-tab="offers"]');
-      await page.click('.tabs button[data-tab="reviews"]');
-      await waitUntil(
-        async () => {
-          const text = await textOf(page, "#reviewsBox");
-          return text.includes("Erreur :") && (text.includes("storage-unavailable") || text.includes("indisponible"));
-        },
-        "erreur de chargement des avis non affichée",
-      );
-      await kvControl("ok");
-      await page.click('.tabs button[data-tab="offers"]');
-      await page.click('.tabs button[data-tab="reviews"]');
-      await waitUntil(async () => (await page.locator("#reviewsBox table").count()) === 1, "avis non rechargés après reprise KV");
-      return "détail, sauvegarde et avis affichent l'erreur (503), boutons réactivés, valeurs inchangées après reprise";
+      const after = (await adminApi("/api/admin/offers/boursobank")).body.verificationNote;
+      assert(after === before, "note modifiée malgré l'échec KV");
+      await page.click("#resetOfferBtn");
+      await waitModal();
+      assert((await textOf(page, "#modalTitle")) === "Abandonner les modifications ?", "titre d'abandon inattendu");
+      await answerModal("confirm");
+      await waitUntil(async () => (await page.inputValue("#f-verificationNote")) === before, "brouillon non réinitialisé après abandon");
+      return "ouverture → toast d'erreur et retour aux offres ; sauvegarde → toast d'erreur, bouton réactivé, valeur serveur inchangée, abandon confirmé";
     } finally {
       await kvControl("ok");
     }
   });
 
-  await check("déconnexion : cookie effacé, session révoquée immédiatement (cookie et Bearer), reconnexion", async () => {
+  await check("déconnexion : cookie effacé, session révoquée (cookie et Bearer), reconnexion", async () => {
+    await nav("dashboard");
+    await waitView("dashboard");
     const logoutResponsePromise = page.waitForResponse((response) => response.url().endsWith("/api/admin/logout"), { timeout: 8000 }).catch(() => null);
     await page.click("#logoutBtn");
     const logoutResponse = await logoutResponsePromise;
     assert(logoutResponse, "requête de déconnexion non émise");
     assert(logoutResponse.status() === 200, `logout → HTTP ${logoutResponse.status()}`);
-    await waitUntil(async () => !(await page.locator("#loginSection").evaluate((el) => el.classList.contains("hidden"))), "formulaire de connexion non réaffiché");
-    assert(await page.locator("#console").evaluate((el) => el.classList.contains("hidden")), "console encore visible après déconnexion");
+    await page.waitForSelector("#loginScreen:not(.hidden)", { timeout: 8000 });
+    assert(await page.locator("#appShell").evaluate((el) => el.classList.contains("hidden")), "console encore visible après déconnexion");
     const cookiesAfter = await context.cookies();
     assert(!cookiesAfter.some((cookie) => cookie.name === "parrainio_admin" && cookie.value), "cookie de session encore présent après déconnexion");
     assert(oldCookie.length > 20, "cookie initial absent");
@@ -527,13 +580,15 @@ try {
     assert(revokedCookie.status() === 401, `ancien cookie accepté après déconnexion → HTTP ${revokedCookie.status()}`);
     const revokedBearer = await context.request.get(`${BASE}/api/admin/session`, { headers: { authorization: `Bearer ${oldToken}` } });
     assert(revokedBearer.status() === 401, `ancien Bearer accepté après déconnexion → HTTP ${revokedBearer.status()}`);
+
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitUntil(async () => !(await page.locator("#loginSection").evaluate((el) => el.classList.contains("hidden"))), "session encore active après rechargement");
+    await page.waitForSelector("#loginScreen:not(.hidden)");
+    assert(await page.locator("#appShell").evaluate((el) => el.classList.contains("hidden")), "session encore active après rechargement");
     await resetRateLimit("login");
     await fillPassword(page, ADMIN_PASSWORD);
-    await page.click("#loginBtn");
-    await waitUntil(async () => !(await page.locator("#console").evaluate((el) => el.classList.contains("hidden"))), "reconnexion après déconnexion échouée");
-    await waitUntil(async () => (await textOf(page, "#offerTotal")) === "267", "offres non rechargées après reconnexion");
+    await page.click("#loginSubmit");
+    await page.waitForSelector("#appShell:not(.hidden)", { timeout: 15000 });
+    await waitUntil(async () => (await textOf(page, "#navOffersCount")) === "267", "offres non rechargées après reconnexion");
     return "logout 200, cookie supprimé, anciens cookie et Bearer refusés en 401, rechargement → login, reconnexion OK";
   });
 

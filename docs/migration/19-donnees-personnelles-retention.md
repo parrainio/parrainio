@@ -108,7 +108,7 @@ Questions à trancher par le propriétaire :
   rejected > 30 j avec conservation des approuvés/récents et absence de seconde écriture,
   contrôle CSP HTML du Worker ; **purge sérialisée** : verrou `admin:lock:reviews` tenu →
   409 sans écriture, avis conservés, puis purge persistée après libération.
-- `scripts/test-unit.mjs` (19/19) : `retentionPolicy` (défauts, bornes, valeurs invalides),
+- `scripts/test-unit.mjs` (20/20) : `retentionPolicy` (défauts, bornes, valeurs invalides),
   `pruneReviewsByRetention`, époque et cache HMAC, cache `resolveOffer`.
 - `scripts/test-alerts.mjs` (11/11) : non-régression alertes, verrous, TTL et absence de
   verrou par offre pour changed-no-subscribers/no-change.

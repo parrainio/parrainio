@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useSearchParams } from "next/navigation";
 import type { SVGProps } from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -25,6 +25,8 @@ import {
 import { SITE_URL } from "@/lib/siteUrl";
 import styles from "./page.module.css";
 import { getActiveBoostedCampaign } from "@/data/boostedCampaign";
+import { usePublicSnapshot } from "@/lib/usePublicSnapshot";
+import { applySnapshotToManagedOffers } from "@/lib/publicSnapshotMapper";
 
 type CatalogFilterParams = {
   q?: string;
@@ -226,6 +228,8 @@ type OffersCatalogProps = {
   offers: ManagedOffer[];
   hubSlugByCategory: Record<string, string>;
   campaign: Awaited<ReturnType<typeof getActiveBoostedCampaign>>;
+  /** Ordre de la sélection mise en avant (snapshot / campagne). */
+  featuredSlugs?: string[];
   /** Slot serveur : le header est rendu côté serveur et passé en nœud React. */
   header: React.ReactNode;
 };
@@ -295,7 +299,17 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
  * - `urlQuery` réelle : instance vivante alimentée par useSearchParams()
  *   (navigation Next, retour/avance), qui applique les filtres de l'URL.
  */
-function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQuery }: OffersCatalogProps & { urlQuery: string }) {
+function OffersCatalogView({ offers: baseOffers, hubSlugByCategory, campaign, featuredSlugs = [], header, urlQuery }: OffersCatalogProps & { urlQuery: string }) {
+  /* Hydratation depuis le snapshot public : une offre modifiée, masquée ou
+     réactivée dans l'administration met immédiatement à jour la liste, les
+     compteurs, les filtres, les catégories et la carte mise en avant. Sans
+     snapshot plus récent, les props serveur (HTML préconstruit) font foi. */
+  const snapshot = usePublicSnapshot();
+  const offers = useMemo(
+    () => (snapshot ? applySnapshotToManagedOffers(baseOffers, snapshot) : baseOffers),
+    [baseOffers, snapshot],
+  );
+  const liveFeaturedSlugs = snapshot?.featured ?? featuredSlugs;
   /* L'URL est la source de vérité des filtres. L'état initial est relu depuis
      la query string à chaque montage (chargement direct, lien, arbre restauré
      par Next après Retour/Avancer), jamais depuis des props serveur en cache
@@ -385,12 +399,16 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
     [activeCategory, offers]
   );
 
-  /* Carte hero : offre mise en avant, alimentée par les données gérées
-     (même source que la fiche Fortuneo — aucun montant ni lien hardcodé). */
-  const featuredOffer = useMemo(
-    () => offers.find((offer) => offer.slug === "fortuneo") ?? null,
-    [offers]
-  );
+  /* Carte hero : première offre mise en avant (campagne / snapshot), sinon
+     repli sur Fortuneo puis la première offre disponible. Aucun montant ni
+     lien hardcodé : tout vient de l'offre effective. */
+  const featuredOffer = useMemo(() => {
+    for (const slug of liveFeaturedSlugs) {
+      const match = offers.find((offer) => offer.slug === slug);
+      if (match) return match;
+    }
+    return offers.find((offer) => offer.slug === "fortuneo") ?? offers[0] ?? null;
+  }, [offers, liveFeaturedSlugs]);
   const featuredCtaHref = featuredOffer
     ? getOfferReferralUrl(featuredOffer) ?? featuredOffer.officialWebsiteUrl ?? null
     : null;
@@ -457,9 +475,10 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
   };
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page} data-public-catalog-total={offers.length}>
       <script
         type="application/ld+json"
+        data-public-jsonld="catalog"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
       />
       {header}
@@ -515,6 +534,7 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
 
             <div
               className={styles.heroVisual}
+              data-public-featured-offer={featuredOffer?.slug ?? ""}
               aria-label={featuredOffer ? `Offre mise en avant : ${featuredOffer.name}` : "Une offre Parrainio clairement détaillée"}
             >
               <div
@@ -586,6 +606,7 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
                       <code>{featuredOffer.referralCode}</code>
                       <CopyTextButton
                         value={featuredOffer.referralCode}
+                        liveField="referralCode"
                         label="Copier"
                         copiedLabel="Copié ✓"
                         openUrlOnClick={getBemoveCopyTrackingUrl(featuredOffer.slug)}
@@ -677,6 +698,7 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
                 <article
                   className={styles.offerCard}
                   key={offer.slug}
+                  data-public-offer={offer.slug}
                 >
                   <div className={styles.offerTop}>
                     <div className={styles.brand}>
@@ -684,12 +706,12 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
 
                       <div>
                         <small>{offer.categoryGroup}</small>
-                        <h3>{offer.name}</h3>
+                        <h3 data-public-field="name">{offer.name}</h3>
                       </div>
                     </div>
 
                     <span className={styles.topActions}>
-                      {offer.isCampaignBoosted ? <Link href="/offres-boostees" className={styles.campaignCardBadge}>{REVERSAL_COPY.campaignBadge}</Link> : null}
+                      {offer.isCampaignBoosted ? <Link href="/offres-boostees" className={styles.campaignCardBadge} data-public-boosted="true">{REVERSAL_COPY.campaignBadge}</Link> : null}
                       <span className={styles.available}>
                         <i />
                         Disponible
@@ -698,7 +720,7 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
                     </span>
                   </div>
 
-                  <p className={styles.description}>
+                  <p className={styles.description} data-public-field="description">
                     {offer.description}
                   </p>
 
@@ -713,9 +735,10 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
                     <div className={styles.offerCardCode}>
                       <span>CODE DE PARRAINAGE</span>
                       <div className={styles.offerCardCodeRow}>
-                        <code>{offer.referralCode}</code>
+                        <code data-public-field="referralCode">{offer.referralCode}</code>
                         <CopyTextButton
                           value={offer.referralCode}
+                          liveField="referralCode"
                           label="Copier"
                           copiedLabel="Copié ✓"
                           openUrlOnClick={getBemoveCopyTrackingUrl(offer.slug)}
@@ -728,8 +751,11 @@ function OffersCatalogView({ offers, hubSlugByCategory, campaign, header, urlQue
                     href={`/offres/${offer.slug}`}
                     className={styles.offerLink}
                     prefetch={false}
+                    data-analytics-event="offer_open"
+                    data-analytics-offer={offer.slug}
+                    data-analytics-location="catalog"
                   >
-                    Voir l&apos;offre {offer.name}
+                    Voir l&apos;offre <span data-public-field="name">{offer.name}</span>
                     <Icon
                       name="arrow"
                       size={17}

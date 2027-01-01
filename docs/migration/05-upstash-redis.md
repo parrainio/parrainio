@@ -60,7 +60,7 @@ Le build local utilise toujours le mock, sauf demande explicite de KV distant.
 - Les clés SCAN sont dédupliquées et les e-mails aussi avant envoi.
 - Panne/erreur réseau KV : lecture `null` → `503 storage-unavailable`, aucune écriture
   partielle ; la reprise testée après retour du mock aboutit.
-- Tests : `test-alerts.mjs` 11/11, `test-retention.mjs` 6/6, `test-unit.mjs` 19/19, mock uniquement, 0 écriture distante (dont limites 16 Ko JSON/multipart/chunked).
+- Tests : `test-alerts.mjs` 11/11, `test-retention.mjs` 6/6, `test-unit.mjs` 20/20, mock uniquement, 0 écriture distante (dont limites 16 Ko JSON/multipart/chunked).
 - Avis : la purge opportuniste sur `GET /api/admin/reviews` prend `admin:lock:reviews` uniquement lorsqu'une suppression est probable, relit puis écrit sous ce verrou (même verrou que POST/DELETE) ; le chemin courant reste 2 GET sans verrou.
 
 ## Risques et limites

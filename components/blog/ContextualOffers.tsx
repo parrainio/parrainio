@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import OfferLogo from "@/components/OfferLogo";
 import { formatProductNames } from "@/lib/productNames";
 import type { BlogOfferContext } from "@/lib/blogOffers";

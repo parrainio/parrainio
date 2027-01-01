@@ -130,15 +130,41 @@ await check("site statique : structure Pages complète", async () => {
   assert(fs.existsSync(path.join(SITE, "admin/index.html")), "console admin absente");
   assert(fs.existsSync(path.join(SITE, "_redirects")), "_redirects absent");
   const redirects = fs.readFileSync(path.join(SITE, "_redirects"), "utf8").trim().split("\n");
-  assert(redirects.length === 3, `${redirects.length} redirections au lieu de 3`);
+  assert(redirects.length === 5, `${redirects.length} redirections au lieu de 5`);
   assert(redirects.every((line) => line.endsWith(" 301")), "redirection non permanente dans _redirects");
+  assert(redirects.some((line) => line.startsWith("/images/blog/black-friday-parrainage-2026.png /images/blog/black-friday-parrainage-2026.jpg 301")), "redirection ancienne image blog absente");
+  assert(!fs.existsSync(path.join(SITE, "_worker.js")), "_worker.js ne doit exister que si POC_API_PROXY_ORIGIN est défini");
+  assert(!fs.existsSync(path.join(SITE, "_routes.json")), "_routes.json ne doit exister que si POC_API_PROXY_ORIGIN est défini");
   const headers = fs.readFileSync(path.join(SITE, "_headers"), "utf8");
   assert(headers.includes("/admin/*") && headers.includes("noindex"), "en-tête noindex /admin manquant");
-  assert(headers.includes("X-Content-Type-Options: nosniff") && headers.includes("X-Frame-Options: DENY"), "en-têtes de sécurité manquants");
-  const cspLine = headers.split("\n").find((line) => /^\s*Content-Security-Policy:/i.test(line)) ?? "";
-  assert(cspLine.includes("default-src 'self'") && cspLine.includes("frame-ancestors 'none'") && cspLine.includes("object-src 'none'") && cspLine.includes("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"), `CSP absente ou incomplète : ${cspLine.slice(0, 80)}`);
+  assert(
+    headers.includes("X-Content-Type-Options: nosniff") &&
+      headers.includes("X-Frame-Options: DENY") &&
+      headers.includes("Strict-Transport-Security: max-age=31536000") &&
+      headers.includes("X-Permitted-Cross-Domain-Policies: none"),
+    "en-têtes de sécurité manquants (nosniff, X-Frame-Options, HSTS, X-Permitted-Cross-Domain-Policies)",
+  );
+  // Le chantier sécurité a retenu HSTS sans includeSubDomains (sous-domaines non
+  // audités) et ajouté X-Permitted-Cross-Domain-Policies : on vérifie la version
+  // adoptée par l'intégration, sans engagement sur les sous-domaines.
+  assert(headers.includes("Strict-Transport-Security: max-age=31536000\n") || headers.includes("Strict-Transport-Security: max-age=31536000\r\n") || headers.endsWith("Strict-Transport-Security: max-age=31536000"), "HSTS sans includeSubDomains attendu dans _headers");
+  assert(!headers.includes("includeSubDomains"), "HSTS ne doit pas inclure includeSubDomains sans inventaire DNS");
+  assert(headers.includes("X-Permitted-Cross-Domain-Policies: none"), "X-Permitted-Cross-Domain-Policies absent de _headers");
+  const globalBlock = headers.split(/\n\s*\n/).find((block) => /^\/\*\s*$/m.test(block)) ?? "";
+  assert(/X-Frame-Options:\s*DENY/i.test(globalBlock), "X-Frame-Options DENY absent du bloc global /*");
+  assert(/Strict-Transport-Security:\s*max-age=31536000\s*$/m.test(globalBlock), "HSTS global absent ou trop large");
+  assert(/X-Permitted-Cross-Domain-Policies:\s*none/i.test(globalBlock), "X-Permitted-Cross-Domain-Policies absent du bloc global /*");
+  const cspLines = headers.split("\n").filter((line) => /^\s*Content-Security-Policy:/i.test(line));
+  const cspLine = cspLines.find((line) => line.includes("default-src 'self'")) ?? "";
+  assert(cspLines.length >= 2, "CSP globale et CSP admin distinctes attendues dans _headers");
+  assert(cspLine.includes("default-src 'self'") && cspLine.includes("frame-ancestors 'none'") && cspLine.includes("object-src 'none'") && cspLine.includes("style-src 'self' 'unsafe-inline'") && cspLine.includes("font-src 'self' data:"), `CSP absente ou incomplète : ${cspLine.slice(0, 80)}`);
   assert(!cspLine.includes("unsafe-eval"), "CSP trop permissive (unsafe-eval)");
-  return "index, offres, 404, admin, 3 redirections 301, en-têtes noindex + sécurité + CSP stricte (polices autorisées)";
+  assert(!cspLine.includes("fonts.googleapis.com") && !cspLine.includes("fonts.gstatic.com"), "CSP : domaines Google Fonts encore autorisés");
+  assert(cspLine.includes("frame-src 'none'") && cspLine.includes("media-src 'none'") && cspLine.includes("worker-src 'none'"), "CSP : directives restrictives absentes");
+  const adminBlock = headers.split(/\n\s*\n/).find((block) => /^\/admin\/\*/m.test(block)) ?? "";
+  assert(/Content-Security-Policy:\s*default-src 'self'/.test(adminBlock) && /Cache-Control:\s*no-store/i.test(adminBlock), "bloc admin incomplet (CSP admin ou Cache-Control no-store)");
+  assert(/\/_next\/static\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/.test(headers), "cache immutable /_next/static manquant");
+  return "index, offres, 404, admin, 5 redirections 301, en-têtes noindex + sécurité + HSTS sans includeSubDomains + CSP stricte auto-hébergée + cache immutable";
 });
 
 await check("site statique : 267 fiches offres + hubs + blog + pages éditoriales", async () => {
@@ -173,9 +199,10 @@ await check("site statique : SEO, sitemap, robots.txt, données structurées", a
   return `sitemap ${locs.length} URLs dont ${offerLocs.length} offres ; canonical, title, H1, JSON-LD présents`;
 });
 
-await check("site statique : 444 pages, métadonnées complètes, images et liens internes valides", async () => {
+await check("site statique : 444 ou 445 pages, métadonnées complètes, images et liens internes valides", async () => {
   const htmlFiles = fs.readdirSync(SITE, { recursive: true }).filter((rel) => String(rel).endsWith(".html")).map((rel) => path.join(SITE, String(rel)));
-  assert(htmlFiles.length === 444, `${htmlFiles.length} pages HTML au lieu de 444`);
+  // 444 pages de base + au plus l'article de blog programmé arrivé à échéance.
+  assert(htmlFiles.length >= 444 && htmlFiles.length <= 445, `${htmlFiles.length} pages HTML au lieu de 444 ou 445`);
   let imgCount = 0;
   let imgNoAlt = 0;
   const missingImages = new Set();
@@ -375,7 +402,81 @@ try {
     assert(chunked.status === 413, `corps chunked sans Content-Length > 64 Ko → HTTP ${chunked.status}`);
     const badJson = await fetch(`${BASE}/api/reviews`, { method: "POST", headers: jsonHeaders, body: "{oops" });
     assert(badJson.status === 400, `JSON invalide → HTTP ${badJson.status}`);
-    return "267 offres (admin + complétude/stats/pagination, /api/offers, alias), reverse structuré + campagne boostée (Kraken 30 %), champs favoris, 405/415/413/400, en-têtes de sécurité";
+    return "267 offres (admin + complétude/stats/pagination, /api/offers, alias), reverse structuré + campagne boostée (Kraken 30 %), champs favoris, 405/413/400, en-têtes de sécurité";
+  });
+
+  await check("cache public : 1 MGET par lecture, ETag/304, invalidation offre, campagne et avis", async () => {
+    // Première lecture : snapshot public immuable, ETag fort + cache edge court (30 s).
+    const first = await fetch(`${BASE}/api/offers`);
+    assert(first.status === 200, `GET /api/offers → HTTP ${first.status}`);
+    const body = await first.text();
+    const etag = first.headers.get("etag") || "";
+    assert(/^"[0-9a-f]{64}"$/.test(etag), `ETag fort attendu : ${etag}`);
+    const cacheControl = (first.headers.get("cache-control") || "").toLowerCase();
+    assert(
+      cacheControl.includes("public") &&
+        cacheControl.includes("max-age=0") &&
+        cacheControl.includes("s-maxage=30") &&
+        cacheControl.includes("stale-while-revalidate=15") &&
+        !cacheControl.includes("no-store"),
+      `cache-control inattendu : ${cacheControl}`,
+    );
+    assert((first.headers.get("vary") || "").toLowerCase().includes("origin"), "Vary: Origin absent");
+    const parsedFirst = JSON.parse(body);
+    assert(parsedFirst.count === 267, `count ${parsedFirst.count}`);
+
+    // Une lecture publique = une seule commande KV (MGET), aucun GET séparé.
+    const before = await kvDump();
+    const again = await fetch(`${BASE}/api/offers`, { headers: { "if-none-match": etag } });
+    assert(again.status === 304, `If-None-Match → HTTP ${again.status}`);
+    assert((await again.text()) === "", "corps 304 non vide");
+    assert(again.headers.get("etag") === etag && again.headers.get("cache-control") === first.headers.get("cache-control"), "en-têtes 304 incomplets");
+    const weak = await fetch(`${BASE}/api/offers`, { headers: { "if-none-match": `W/${etag}` } });
+    assert(weak.status === 304, `If-None-Match faible → HTTP ${weak.status}`);
+    const after = await kvDump();
+    const delta = (name) => (after.commandCount?.[name] ?? 0) - (before.commandCount?.[name] ?? 0);
+    assert(delta("MGET") === 2, `commandes MGET : ${delta("MGET")} au lieu de 2`);
+    assert(delta("GET") === 0, `commandes GET inattendues : ${delta("GET")}`);
+    const stale = await fetch(`${BASE}/api/offers`, { headers: { "if-none-match": "\"inconnu\"" } });
+    assert(stale.status === 200 && (await stale.text()) === body, "ETag inconnu : corps différent");
+
+    // Modification d'une offre → nouveau corps et nouvel ETag dès la requête suivante.
+    const put = await putOffer({ reversalMode: "fixed", reversalFixedAmount: 27 });
+    assert(put.status === 200, `PUT offre → HTTP ${put.status}`);
+    const afterPut = await fetch(`${BASE}/api/offers`);
+    const afterPutBody = await afterPut.text();
+    const afterPutEtag = afterPut.headers.get("etag") || "";
+    const bourso27 = JSON.parse(afterPutBody).offers.find((offer) => offer.slug === "boursobank");
+    assert(bourso27?.reversal?.fixedAmount === 27 && afterPutEtag !== etag, `offre modifiée non reflétée (${bourso27?.reversal?.fixedAmount}, etag=${afterPutEtag})`);
+    const conditionallyStale = await fetch(`${BASE}/api/offers`, { headers: { "if-none-match": etag } });
+    assert(conditionallyStale.status === 200, `ancien ETag après modification → HTTP ${conditionallyStale.status}`);
+    const restore = await putOffer({ reversalMode: "fixed", reversalFixedAmount: 24 });
+    assert(restore.status === 200, `restauration offre → HTTP ${restore.status}`);
+    const restored = await fetch(`${BASE}/api/offers`, { headers: { "if-none-match": etag } });
+    assert(restored.status === 304, `ETag d'origine non retrouvé après restauration → HTTP ${restored.status}`);
+
+    // Pause / reprise de la campagne → invalidation immédiate, puis retour à l'ETag d'origine.
+    const pause = await fetch(`${BASE}/api/admin/campaign`, { method: "PUT", headers: auth(), body: JSON.stringify({ active: false, rebuild: false }) });
+    assert(pause.status === 200, `pause campagne → HTTP ${pause.status}`);
+    const paused = await fetch(`${BASE}/api/offers`);
+    const pausedKraken = (await paused.json()).offers.find((offer) => offer.slug === "kraken");
+    assert(pausedKraken?.isCampaignBoosted === false && paused.headers.get("etag") !== etag, "pause campagne non reflétée");
+    const resume = await fetch(`${BASE}/api/admin/campaign`, { method: "PUT", headers: auth(), body: JSON.stringify({ active: true, rebuild: false }) });
+    assert(resume.status === 200, `reprise campagne → HTTP ${resume.status}`);
+    const resumed = await fetch(`${BASE}/api/offers`, { headers: { "if-none-match": etag } });
+    assert(resumed.status === 304, `ETag d'origine non retrouvé après reprise → HTTP ${resumed.status}`);
+
+    // Les avis ne font pas partie du payload public : modifier admin:reviews ne change ni le corps ni l'ETag.
+    const reviewsRaw = await (await fetch(`${KV}/dump?key=${encodeURIComponent("admin:reviews")}`)).json();
+    await fetch(KV, { method: "POST", headers: jsonHeaders, body: JSON.stringify(["SET", "admin:reviews", JSON.stringify({ reviews: [], editorialSeeded: true })]) });
+    try {
+      const afterReview = await fetch(`${BASE}/api/offers`, { headers: { "if-none-match": etag } });
+      assert(afterReview.status === 304, `/api/offers modifié par un avis → HTTP ${afterReview.status}`);
+    } finally {
+      await fetch(KV, { method: "POST", headers: jsonHeaders, body: JSON.stringify(["SET", "admin:reviews", reviewsRaw]) });
+    }
+
+    return "cache public edge 30 s + ETag fort, 304 sur If-None-Match (fort/faible), 1 MGET par lecture, invalidation immédiate offre et campagne, avis sans effet sur le payload";
   });
 
   await check("admin : modes auto, fixed, range, commission, none et validations", async () => {
@@ -693,11 +794,21 @@ try {
     assert(putData.rebuildConfigured === true && putData.rebuildTriggered === false, "rebuild non désactivé explicitement");
     const featured = await (await fetch(`${BASE}/api/admin/featured`, { headers: auth() })).json();
     assert(JSON.stringify(featured.featuredOfferSlugs) === JSON.stringify(reordered), "featured non synchronisé");
+    const pauseCamp = await fetch(`${BASE}/api/admin/campaign`, { method: "PUT", headers: auth(), body: JSON.stringify({ active: false, rebuild: false }) });
+    assert(pauseCamp.status === 200, `pause campagne → HTTP ${pauseCamp.status}`);
+    const pausedPublic = await (await fetch(`${BASE}/api/offers`)).json();
+    const krakenPaused = pausedPublic.offers.find((offer) => offer.slug === "kraken");
+    assert(krakenPaused && krakenPaused.isCampaignBoosted === false, "cache public non invalidé après pause de la campagne");
+    const resumeCamp = await fetch(`${BASE}/api/admin/campaign`, { method: "PUT", headers: auth(), body: JSON.stringify({ active: true, rebuild: false }) });
+    assert(resumeCamp.status === 200, `reprise campagne → HTTP ${resumeCamp.status}`);
+    const resumedPublic = await (await fetch(`${BASE}/api/offers`)).json();
+    const krakenResumed = resumedPublic.offers.find((offer) => offer.slug === "kraken");
+    assert(krakenResumed && krakenResumed.isCampaignBoosted === true && krakenResumed.reversal?.boosted === true, "cache public non invalidé après reprise de la campagne");
     const restoreCampaign = await fetch(`${BASE}/api/admin/campaign`, { method: "PUT", headers: auth(), body: JSON.stringify({ offerSlugs: original.offerSlugs, rebuild: false }) });
     assert(restoreCampaign.status === 200, `restauration campagne → HTTP ${restoreCampaign.status}`);
     const restored = await (await fetch(`${BASE}/api/admin/campaign`, { headers: auth() })).json();
     assert(JSON.stringify(restored.campaign.offerSlugs) === JSON.stringify(original.offerSlugs), "campagne non restaurée");
-    return "sélection 5 offres réordonnée puis restaurée, featured synchronisé, doublon et libellé > 30 % refusés en 400";
+    return "sélection 5 offres réordonnée puis restaurée, pause/reprise répercutée sur /api/offers, featured synchronisé, doublon et libellé > 30 % refusés en 400";
   });
 
   await check("admin : export JSON complet (267 offres) et console statique sécurisée", async () => {
@@ -711,17 +822,39 @@ try {
     const exportAnon = await fetch(`${BASE}/api/admin/export`);
     assert(exportAnon.status === 401, `export sans auth → HTTP ${exportAnon.status}`);
 
+    // Console multi-fichiers : HTML + api.js + app.js + forms.js + styles.css.
+    assert(!fs.existsSync(path.join(SITE, "admin/data.js")), "données de démonstration publiées dans /admin");
+    const adminAssets = ["index.html", "api.js", "app.js", "forms.js", "styles.css"];
+    for (const asset of adminAssets) {
+      assert(fs.existsSync(path.join(SITE, "admin", asset)), `console admin : ${asset} absent`);
+    }
+    const adminSource = adminAssets
+      .filter((asset) => asset !== "styles.css")
+      .map((asset) => fs.readFileSync(path.join(SITE, "admin", asset), "utf8"))
+      .join("\n");
     const html = fs.readFileSync(path.join(SITE, "admin/index.html"), "utf8");
-    assert(html.includes("/api/admin/login") && html.includes('credentials: "include"'), "logique de connexion cookie absente");
-    assert(html.includes("X-Parrainio-CSRF"), "en-tête CSRF absent de la console");
-    assert(!html.includes("sessionStorage") && !html.includes("localStorage.setItem(\"parrainio_admin_token\""), "jeton encore stocké dans le navigateur");
-    assert(html.includes("/api/admin/campaign") && html.includes("/api/admin/export") && html.includes("reversalMode"), "fonctions admin incomplètes");
-    assert(html.includes("offerStatusFilter") && html.includes("offerStats") && html.includes("offerSort") && html.includes("offerSortDir") && html.includes("keepStatus") && html.includes("Date</th>"), "console admin : filtres/tri/statuts/date avis absents");
-    assert(html.includes("Repasser en attente") && !html.includes('review.status === "pending") addButton'), "console admin : action avis approuvé → en attente absente ou bouton pending sans effet");
-    assert(html.includes("campAddSelect") && html.includes("campAddBtn") && html.includes("refreshCampAddOptions") && html.includes("campaign-actions"), "console admin : ajout/retrait/réordonnancement campagne absents");
-    assert(html.includes('method: "DELETE"') && html.includes("Confirmer mon désabonnement") === false, "actions admin incohérentes");
-    assert(!html.includes(ADMIN_PASSWORD), "mot de passe présent dans la console");
-    return "export 267 offres, 401 sans auth, console : cookie HttpOnly + CSRF, campagne, export, modération, aucun secret";
+    assert(html.includes("./api.js") && html.includes("./app.js") && html.includes("./forms.js") && !html.includes("./data.js"), "scripts de la console admin incohérents");
+    assert(adminSource.includes("/api/admin/login") && adminSource.includes('credentials: "include"'), "logique de connexion cookie absente");
+    assert(adminSource.includes("X-Parrainio-CSRF"), "en-tête CSRF absent de la console");
+    assert(!html.includes("sessionStorage") && !adminSource.includes("parrainio_admin_token"), "jeton encore stocké dans le navigateur");
+    assert(
+      adminSource.includes("/api/admin/offers/") &&
+        adminSource.includes("/api/admin/campaign") &&
+        adminSource.includes("/api/admin/featured") &&
+        adminSource.includes("/api/admin/reviews/") &&
+        adminSource.includes("/api/admin/export") &&
+        adminSource.includes("/api/admin/publish") &&
+        adminSource.includes("reversalMode") &&
+        adminSource.includes("publicVisibility") &&
+        adminSource.includes("seoTitle"),
+      "fonctions admin incomplètes (offres, SEO, campagne, featured, avis, export, publication)",
+    );
+    assert(adminSource.includes("offerFilters") && adminSource.includes("reviewFilters") && adminSource.includes("sort"), "console admin : filtres/tri absents");
+    assert(adminSource.includes('data-review-action="approve"') && adminSource.includes('data-review-action="reject"') && adminSource.includes('data-review-action="pending"') && adminSource.includes('data-review-action="delete"'), "console admin : actions de modération des avis absentes");
+    assert(adminSource.includes("campAddSelect") && adminSource.includes("campAddBtn") && adminSource.includes("data-camp-field") && adminSource.includes("data-featured-move"), "console admin : ajout/retrait/réordonnancement campagne et mises en avant absents");
+    assert(adminSource.includes('method: "DELETE"') && !adminSource.includes("Confirmer mon désabonnement"), "actions admin incohérentes");
+    assert(!adminSource.includes(ADMIN_PASSWORD), "mot de passe présent dans la console");
+    return "export 267 offres, 401 sans auth, console multi-fichiers : cookie HttpOnly + CSRF, offres/SEO, campagne, featured, avis, export, publication, aucun secret";
   });
 } finally {
   await stack.stopAll();

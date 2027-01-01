@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import styles from "./ParrainioReverseRequest.module.css";
 
 function CheckIcon() {
@@ -16,7 +16,7 @@ export default function ParrainioReverseRequest({
     <section className={styles.section} aria-label={`Demande de reverse pour l'offre ${offerSlug}`}>
       <div className={styles.heading}><CheckIcon />Parrainage terminé ?</div>
       <p>Vous avez finalisé votre inscription chez le partenaire ? Demandez votre reverse Parrainio.</p>
-      {showAction ? <Link href={`/demander-ma-reverse/${offerSlug}`} className={styles.button}>Déjà parrainé ? Demander ma reverse →</Link> : null}
+      {showAction ? <Link href={`/demander-ma-reverse/${offerSlug}`} className={styles.button} data-analytics-event="reverse_click" data-analytics-offer={offerSlug} data-analytics-location="offer_reverse_block">Déjà parrainé ? Demander ma reverse →</Link> : null}
       <small>Une fois votre parrainage validé, nous vérifions votre demande avant le versement de votre reverse.</small>
       <Link href="/reversement-parrainage" className={styles.moreLink}>Comment fonctionne le reversement Parrainio ? →</Link>
     </section>

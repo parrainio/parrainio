@@ -1,6 +1,8 @@
 # 01 — Architecture cible
 
-Statut : **préparée et testée localement**. Aucun composant distant n'a été créé.
+Statut (29/12/2026) : architecture déployée partiellement sur Cloudflare (Pages
+`parrainio.pages.dev` + Worker `parrainio-api-poc`) ; DNS, SMTP, QStash et Deploy Hook non
+basculés. Voir [25-migration-production-2026-12-29.md](25-migration-production-2026-12-29.md).
 
 ## Schéma logique
 
@@ -11,7 +13,7 @@ Visiteur
 Cloudflare Pages (fichiers statiques, sans CPU Worker)
   ├── /offres/*, /categories/*, /blog/*, /demander-ma-reverse/*, /comparatif/* …
   ├── /admin/ → console HTML statique
-  └── /api/* → proxy Pages 200 (POC_API_PROXY_ORIGIN) ──┐
+  └── /api/* → fonction Pages _worker.js (POC_API_PROXY_ORIGIN) ──┐
                                                        ▼
                                         Cloudflare Worker Free (parrainio-api-poc)
                                           ├── Upstash Redis REST (Upstash Free)

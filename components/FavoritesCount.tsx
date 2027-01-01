@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useEffect, useState } from "react";
 import { initFavorites, subscribeFavorites } from "@/lib/favorites";
 import styles from "./FavoritesCount.module.css";

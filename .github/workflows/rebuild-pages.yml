@@ -1,0 +1,151 @@
+name: Régénération SEO et déploiement Pages production
+
+# Deux étages :
+#   1. le Worker publie immédiatement le snapshot public (propagation ~30–60 s) ;
+#   2. ce workflow régénère le HTML statique et les balises SEO depuis CE
+#      snapshot, puis déploie sur Cloudflare Pages production `parrainio`.
+#
+# Déclencheurs : dispatch GitHub émis par le Worker (immédiat, débouncé côté
+# workflow), passage toutes les heures (filet de sécurité si le dispatch a
+# échoué), ou lancement manuel (dry_run=true par défaut : lecture seule).
+# Aucun secret n'est écrit dans ce fichier : tout provient des secrets et
+# variables du dépôt GitHub.
+#
+# Secrets requis (niveau dépôt, car ce workflow automatique ne passe pas par
+# l'approbation de l'environnement `production`) :
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, UPSTASH_REDIS_REST_URL,
+#   UPSTASH_REDIS_REST_TOKEN, BUILD_PIPELINE_TOKEN (même valeur que le secret
+#   Worker). PARRAINIO_API_BASE est optionnel (défaut : Worker prod).
+# Variables optionnelles : CLOUDFLARE_PAGES_PROJECT=parrainio,
+#   CLOUDFLARE_PAGES_BRANCH=master, PARRAINIO_API_ORIGIN=Worker prod,
+#   POC_VERSION_EDGE_TTL_SECONDS=45, POC_VISIBILITY_TTL_SECONDS=30.
+
+on:
+  repository_dispatch:
+    types: [parrainio-rebuild]
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Simulation à blanc (lecture seule, aucun build ni déploiement)"
+        required: false
+        type: boolean
+        default: true
+      debounce_seconds:
+        description: "Délai de regroupement avant reconstruction (secondes)"
+        required: false
+        default: "0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  # Une seule reconstruction / un seul déploiement à la fois. Les demandes
+  # rapprochées sont regroupées par le débounçage du script de préparation.
+  group: parrainio-pages-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    name: Reconstruire et déployer depuis le snapshot public
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Base Upstash de production : lecture seule côté pipeline et build.
+      UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+      POC_BUILD_USE_REMOTE_KV: "1"
+      # API Worker production (POST /api/admin/publish-state avec Bearer).
+      PARRAINIO_API_BASE: ${{ secrets.PARRAINIO_API_BASE || vars.PARRAINIO_API_ORIGIN || 'https://parrainio-api-poc.bidouche045.workers.dev' }}
+      BUILD_PIPELINE_TOKEN: ${{ secrets.BUILD_PIPELINE_TOKEN }}
+      # Déploiement Cloudflare Pages production.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'parrainio' }}
+      CLOUDFLARE_PAGES_BRANCH: ${{ vars.CLOUDFLARE_PAGES_BRANCH || 'master' }}
+      # Proxy same-origin /api/* généré dans le build Pages vers le Worker prod.
+      POC_API_PROXY_ORIGIN: ${{ vars.PARRAINIO_API_ORIGIN || 'https://parrainio-api-poc.bidouche045.workers.dev' }}
+      POC_VERSION_EDGE_TTL_SECONDS: ${{ vars.POC_VERSION_EDGE_TTL_SECONDS || '45' }}
+      POC_VISIBILITY_TTL_SECONDS: ${{ vars.POC_VISIBILITY_TTL_SECONDS || '30' }}
+      # 45 s de regroupement pour les dispatchs automatiques ; 0 pour un
+      # lancement manuel (workflow_dispatch).
+      PIPELINE_DEBOUNCE_SECONDS: ${{ github.event_name == 'workflow_dispatch' && inputs.debounce_seconds || '45' }}
+      # Lancement manuel : simulation à blanc par défaut ; automatique : jamais.
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Installer les dépendances (lockfile)
+        run: npm ci
+
+      - name: Simulation à blanc (lecture seule)
+        id: dry_run
+        if: env.DRY_RUN == 'true'
+        run: node poc/architecture-a/scripts/pipeline-publish.mjs dry-run
+
+      - name: Préparer la reconstruction (lecture seule Upstash + snapshot)
+        id: prepare
+        if: env.DRY_RUN != 'true'
+        run: node poc/architecture-a/scripts/pipeline-publish.mjs prepare
+
+      - name: Construire le site statique depuis le snapshot public
+        id: build
+        if: env.DRY_RUN != 'true' && steps.prepare.outputs.should_build == 'true'
+        env:
+          PARRAINIO_PUBLIC_SNAPSHOT_FILE: ${{ steps.prepare.outputs.snapshot_file }}
+          POC_BUILD_LOG_FILE: ${{ runner.temp }}/next-build.log
+        run: node poc/architecture-a/scripts/build-static.mjs
+
+      - name: Vérifier les artefacts (Pages Function, routes, en-têtes, SEO)
+        id: verify
+        if: env.DRY_RUN != 'true' && steps.prepare.outputs.should_build == 'true'
+        run: node poc/architecture-a/scripts/verify-build-artifacts.mjs
+
+      - name: Déployer sur Cloudflare Pages production
+        id: deploy
+        if: env.DRY_RUN != 'true' && steps.prepare.outputs.should_build == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="${RUNNER_TEMP}/wrangler-pages-deploy.log"
+          npx --yes wrangler@4.177.0 pages deploy poc/architecture-a/site \
+            --project-name "${CLOUDFLARE_PAGES_PROJECT}" \
+            --branch "${CLOUDFLARE_PAGES_BRANCH}" \
+            --commit-dirty=true 2>&1 | tee "${LOG_FILE}"
+          URL="$(grep -Eo 'https://[A-Za-z0-9._-]+\.pages\.dev' "${LOG_FILE}" | tail -n 1 || true)"
+          echo "deployment_url=${URL}" >> "${GITHUB_OUTPUT}"
+          echo "URL déployée : ${URL:-non détectée}"
+
+      - name: Enregistrer le succès du pipeline
+        if: env.DRY_RUN != 'true' && success() && steps.prepare.outputs.should_build == 'true'
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment_url }}
+          TARGET_VERSION: ${{ steps.prepare.outputs.version }}
+          REQUESTED_AT: ${{ steps.prepare.outputs.requested_at }}
+        run: |
+          node poc/architecture-a/scripts/pipeline-publish.mjs finish \
+            --status succes \
+            --version "${TARGET_VERSION}" \
+            --url "${DEPLOYMENT_URL}" \
+            --started-at "${REQUESTED_AT}"
+
+      - name: Signaler l'échec du pipeline
+        if: env.DRY_RUN != 'true' && failure() && steps.prepare.outputs.should_build == 'true' && steps.prepare.outputs.version != ''
+        env:
+          TARGET_VERSION: ${{ steps.prepare.outputs.version }}
+          REQUESTED_AT: ${{ steps.prepare.outputs.requested_at }}
+        run: |
+          node poc/architecture-a/scripts/pipeline-publish.mjs finish \
+            --status echec \
+            --version "${TARGET_VERSION}" \
+            --erreur "Échec de la reconstruction ou du déploiement Pages (consulter les journaux GitHub Actions)." \
+            --started-at "${REQUESTED_AT}"

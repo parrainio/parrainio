@@ -1,10 +1,10 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import FavoritesCount from "./FavoritesCount";
 import CookieSettingsLink from "./CookieSettingsLink";
 import { REVERSAL_COPY } from "@/lib/reversalPolicy";
 import styles from "./SiteFooter.module.css";
 
-export default function SiteFooter({ disablePrefetch = false }: { disablePrefetch?: boolean }) {
+export default function SiteFooter({ disablePrefetch = true }: { disablePrefetch?: boolean }) {
   const linkPrefetch = disablePrefetch ? false : undefined;
 
   return (
@@ -21,7 +21,7 @@ export default function SiteFooter({ disablePrefetch = false }: { disablePrefetc
           </div>
 
           <div>
-            <h3>Découvrir</h3>
+            <h2>Découvrir</h2>
             <Link href="/offres" prefetch={linkPrefetch}>Les offres</Link>
             <Link href="/classement-primes-parrainage" prefetch={linkPrefetch}>Classement des primes</Link>
             <Link href="/codes-parrainage" prefetch={linkPrefetch}>Codes promo / parrainage</Link>
@@ -30,7 +30,7 @@ export default function SiteFooter({ disablePrefetch = false }: { disablePrefetc
           </div>
 
           <div>
-            <h3>À propos et aide</h3>
+            <h2>À propos et aide</h2>
             <Link href="/pourquoi-parrainio" prefetch={linkPrefetch}>Pourquoi Parrainio ?</Link>
             <Link href="/#faq" prefetch={linkPrefetch}>FAQ</Link>
             <FavoritesCount />
@@ -38,7 +38,7 @@ export default function SiteFooter({ disablePrefetch = false }: { disablePrefetc
           </div>
 
           <div>
-            <h3>Informations légales</h3>
+            <h2>Informations légales</h2>
             <Link href="/mentions-legales" prefetch={linkPrefetch}>Mentions légales</Link>
             <Link href="/confidentialite" prefetch={linkPrefetch}>Politique de confidentialité</Link>
             <Link href="/cgu" prefetch={linkPrefetch}>Conditions générales</Link>

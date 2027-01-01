@@ -4,6 +4,7 @@
  * Routes publiques :
  *   GET  /health
  *   GET  /api/offers (alias /api/public-offers)
+ *   GET  /api/public/version, /api/public/visibility, /api/public/snapshot
  *   POST /api/reviews
  *   POST /api/alerts/subscribe
  *   GET/POST /api/alerts/confirm?t=      (formulaire puis activation)
@@ -24,9 +25,12 @@
  *   POST /api/admin/publish
  */
 import type { Env } from "./env";
+import { configuredAdminOrigin, corsHeaders, isOriginAllowed, publicOriginAllowed } from "./cors";
 import {
   ALERT_BATCH_MIN,
+  CORRECTIONS,
   FIELD_LABELS,
+  HELLO_BANK,
   QSTASH_BATCH_COUNT,
   SEED_OFFERS,
   effectiveOffer,
@@ -36,6 +40,14 @@ import {
   slotIndexForNow,
 } from "./alerts";
 import {
+  buildPublicSnapshot,
+  isOfferHidden,
+  listHiddenOfferSlugs,
+  publicOffersBodyFromSnapshot,
+  type PublicSnapshot,
+  type SnapshotReviewSource,
+} from "./publicSnapshot";
+import {
   assertReversalLabelWithinPolicy,
   buildEuroRangeLabel,
   buildReversalLabel,
@@ -44,6 +56,7 @@ import {
   getOfferCompleteness,
   inferAutoReversal,
   isCampaignActive,
+  isCampaignOver,
   parseEuroRange,
   parseNumericInput,
   resolveEffectiveReversal,
@@ -60,6 +73,7 @@ import {
   kv,
   kvConfigured,
   kvLock,
+  kvMGet,
   kvPipeline,
   kvRateLimit,
   kvRateLimitClear,
@@ -79,6 +93,7 @@ import {
 import { pruneReviewsByRetention, retentionPolicy } from "./retention";
 import seed from "../data/seed.json";
 import campaignSeed from "../data/boosted-campaign.json";
+import verificationRegistry from "../data/verification-dates.json";
 
 type Review = {
   id: string;
@@ -99,8 +114,7 @@ type SeedFile = {
 
 const SEED_FILE = seed as unknown as SeedFile;
 const SEED_REVIEWS = SEED_FILE.reviews;
-const CORRECTIONS = SEED_FILE.corrections;
-const HELLO_BANK = SEED_FILE.helloBank;
+const HELLO_BANK_PROMOTION_END = Date.parse(HELLO_BANK.parrainioReward.promotionEnd);
 const CAMPAIGN_SEED = campaignSeed as unknown as CampaignConfig;
 const ADMIN_COOKIE = "parrainio_admin";
 const ADMIN_TTL_SECONDS = 8 * 3600;
@@ -109,13 +123,81 @@ const CAMPAIGN_OFFER_COUNT = 5;
 const MAX_JSON_BYTES = 64 * 1024;
 const MAX_FORM_BYTES = 16 * 1024;
 const OFFER_BY_SLUG = new Map(SEED_OFFERS.map((offer) => [offer.slug, offer]));
+/** Dates de vérification réelles (registre généré depuis les profils SEO). */
+const VERIFICATION_DATES: Record<string, string | null> =
+  (verificationRegistry as { dates?: Record<string, string | null> }).dates ?? {};
 
 const SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
   "x-frame-options": "DENY",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  // HSTS sans includeSubDomains : sûr pour l'apex et www sans engager les
+  // sous-domaines non audités. Les navigateurs ignorent l'en-tête en HTTP local.
+  "strict-transport-security": "max-age=31536000",
+  "x-permitted-cross-domain-policies": "none",
 };
+
+/* ---------------------- Snapshot public versionné ----------------------- */
+
+const PUBLIC_VERSION_KEY = "admin:public-version";
+const PUBLIC_SNAPSHOT_META_KEY = "public:snapshot:meta";
+const PUBLIC_SNAPSHOT_LAST_KEY = "public:snapshot:last";
+const PUBLISH_REQUEST_KEY = "admin:publish-request";
+const PUBLISH_STATE_KEY = "admin:publish-state";
+const REBUILD_BUDGET_KEY = "admin:rebuild-budget";
+/** Nombre de snapshots versionnés conservés (les URLs ?v=N restent immuables un moment). */
+const SNAPSHOT_RETENTION = 20;
+const publicSnapshotKey = (version: number) => `public:snapshot:v${version}`;
+
+/** TTL du pointeur de version : 15–60 s, défaut 30 s (décision validée). */
+function publicVersionTtl(env: Env): number {
+  const parsed = Number(env.PUBLIC_VERSION_TTL);
+  if (!Number.isFinite(parsed)) return 30;
+  return Math.min(60, Math.max(15, Math.round(parsed)));
+}
+
+/** Cache partagé court : versionnée, jamais de staleness au-delà du TTL. */
+function publicCacheControl(env: Env): string {
+  return `public, max-age=0, s-maxage=${publicVersionTtl(env)}, stale-while-revalidate=15`;
+}
+
+/** Réponses publiques immuables (URL versionnée ?v=N). */
+const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
+/**
+ * Caches mémoire d'isolate pour les endpoints publics de synchronisation.
+ * Ils absorbent les rafales et les appels multi-PoP entre deux miss edge :
+ *   - version : désactivé par défaut (0 s), activable 1–30 s via
+ *     PUBLIC_VERSION_MEMORY_TTL ; l'edge Pages (30 s + SWR 15 s) reste la
+ *     première barrière. Désactivé par défaut pour qu'une réparation de méta
+ *     ou une échéance temporelle côté KV soit vue dès l'appel suivant ;
+ *   - visibilité : 2 s par défaut (0–10 s via PUBLIC_VISIBILITY_MEMORY_TTL),
+ *     l'edge Pages reste à 5 s ; propagation masquage ≤ 7 s.
+ * Toute publication de snapshot dans cet isolate vide les deux caches.
+ */
+let publicVersionMemory: { at: number; version: number; publishedAt: string | null; validUntil: string | null; body: string; etag: string } | null = null;
+let publicVisibilityMemory: { at: number; body: string; etag: string } | null = null;
+
+function publicMemoryTtl(raw: string | undefined, fallback: number, max: number): number {
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(0, Math.round(parsed)));
+}
+
+function publicVersionMemoryTtl(env: Env): number {
+  return publicMemoryTtl(env.PUBLIC_VERSION_MEMORY_TTL, 0, 30);
+}
+
+function publicVisibilityMemoryTtl(env: Env): number {
+  return publicMemoryTtl(env.PUBLIC_VISIBILITY_MEMORY_TTL, 2, 10);
+}
+
+function parsePositiveInt(value: unknown, fallback: number, min: number, max: number): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(parsed)));
+}
 
 /** CSP des pages HTML générées par le Worker (aucun script externe). */
 const HTML_CSP =
@@ -135,8 +217,8 @@ const cleanText = (value: unknown, max: number) =>
 
 /* ------------------------------ Utilitaires ------------------------------ */
 
-function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
+function jsonRaw(body: string, status = 200, extra: Record<string, string> = {}): Response {
+  return new Response(body, {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
@@ -147,15 +229,19 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}): 
   });
 }
 
+function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
+  return jsonRaw(JSON.stringify(body), status, extra);
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 }
 
 function cookieHeader(request: Request, env: Env, token: string, maxAge: number): string {
-  const configured = (env.ADMIN_ORIGIN || "").replace(/\/+$/, "");
+  const configured = configuredAdminOrigin(env);
   let crossSite = false;
   try {
-    if (configured && configured !== "*") {
+    if (configured) {
       crossSite = new URL(configured).hostname !== new URL(request.url).hostname;
     }
   } catch { /* configuration invalide : same-site par défaut */ }
@@ -192,25 +278,6 @@ function htmlPage(env: Env, title: string, message: string, form = "", status = 
       },
     },
   );
-}
-
-function corsHeaders(request: Request, env: Env): Record<string, string> {
-  const origin = request.headers.get("origin");
-  const configured = (env.ADMIN_ORIGIN || "").trim().replace(/\/+$/, "");
-  const base = {
-    "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
-    "access-control-allow-headers": "Authorization, Content-Type, Upstash-Signature, X-Parrainio-CSRF, X-Requested-With",
-    "access-control-max-age": "600",
-    vary: "Origin",
-  };
-  if (!configured || configured === "*") {
-    return { ...base, "access-control-allow-origin": "*" };
-  }
-  if (origin && origin === configured) {
-    return { ...base, "access-control-allow-origin": origin, "access-control-allow-credentials": "true" };
-  }
-  // Origine non autorisée : aucun en-tête CORS (le navigateur bloque la lecture).
-  return base;
 }
 
 type JsonRead = { ok: true; body: Record<string, unknown> } | { ok: false; response: Response };
@@ -369,6 +436,14 @@ function memoryRateLimited(key: string, max: number, windowMs: number): boolean 
   if (!bucket || bucket.resetAt <= now) {
     if (memoryBuckets.size > 2000) {
       for (const [bucketKey, value] of memoryBuckets) if (value.resetAt <= now) memoryBuckets.delete(bucketKey);
+      // Repli mémoire borné : si aucune entrée n'a expiré (rafale d'IP
+      // distinctes), on retire les plus anciennes pour éviter une croissance
+      // illimitée de la mémoire de l'isolate.
+      while (memoryBuckets.size > 5000) {
+        const oldest = memoryBuckets.keys().next().value;
+        if (oldest === undefined) break;
+        memoryBuckets.delete(oldest);
+      }
     }
     memoryBuckets.set(key, { count: 1, resetAt: now + windowMs });
     return false;
@@ -425,21 +500,148 @@ async function withLock<T>(env: Env, key: string, fn: () => Promise<T>, ttlSecon
 
 /* ------------------------------ Données KV ------------------------------- */
 
+/** Clé absente = base neuve ({}), clé corrompue = erreur (jamais écrasée). */
+function overridesFromKvResult(result: { ok: boolean; result?: unknown; error?: string }): Record<string, OfferOverride> | null {
+  if (!result.ok) return null;
+  if (result.result === null || result.result === undefined) return {};
+  if (typeof result.result !== "string" || result.result.length === 0) return null;
+  return parseKvJson<Record<string, OfferOverride>>({ ok: true, result: result.result });
+}
+
 async function loadOverrides(env: Env): Promise<Record<string, OfferOverride> | null> {
   const result = await kv(env, ["GET", "admin:offer-overrides"]);
-  return parseKvJson<Record<string, OfferOverride>>(result);
+  return overridesFromKvResult(result);
 }
+
+/** Lecture brute des overrides : sert de clé de cache sans reparser le JSON. */
+async function readOverridesRaw(env: Env): Promise<{ ok: true; raw: string } | { ok: false }> {
+  const result = await kv(env, ["GET", "admin:offer-overrides"]);
+  if (!result.ok) return { ok: false };
+  if (result.result === null || result.result === undefined) return { ok: true, raw: "{}" };
+  if (typeof result.result !== "string" || result.result.length === 0) return { ok: false };
+  return { ok: true, raw: result.result };
+}
+
+function parseOverridesRaw(raw: string): Record<string, OfferOverride> | null {
+  return parseKvJson<Record<string, OfferOverride>>({ ok: true, result: raw });
+}
+
+/**
+ * Cache de parsing de la campagne boostée : indexé par le JSON brut KV pour
+ * éviter de reparser la configuration à chaque lecture publique.
+ */
+let campaignParseCache: { raw: string; config: CampaignConfig | null } | null = null;
+const CAMPAIGN_FALLBACK = JSON.parse(JSON.stringify(CAMPAIGN_SEED)) as CampaignConfig;
+
+function parseCampaignRaw(raw: string | null): CampaignConfig | null {
+  if (raw === null) return null;
+  if (campaignParseCache && campaignParseCache.raw === raw) return campaignParseCache.config;
+  const stored = parseKvJson<CampaignConfig>({ ok: true, result: raw });
+  const valid = stored && Array.isArray(stored.offerSlugs) && stored.offers ? stored : null;
+  campaignParseCache = { raw, config: valid };
+  return valid;
+}
+
+/**
+ * Une seule commande Upstash par lecture publique (MGET overrides + campagne).
+ * Retourne null si le KV est indisponible ou si les overrides sont absents :
+ * la route répond alors 503, jamais une réponse partielle ou obsolète.
+ */
+async function readPublicOffersSources(
+  env: Env,
+): Promise<{ overridesRaw: string; campaignRaw: string | null } | null> {
+  const result = await kvMGet(env, ["admin:offer-overrides", "admin:boosted-campaign"]);
+  if (!result.ok || !Array.isArray(result.result) || result.result.length !== 2) return null;
+  const [overrides, campaign] = result.result;
+  if (overrides === null || overrides === undefined) {
+    return {
+      overridesRaw: "{}",
+      campaignRaw: typeof campaign === "string" && campaign.length > 0 ? campaign : null,
+    };
+  }
+  if (typeof overrides !== "string" || overrides.length === 0) return null;
+  return {
+    overridesRaw: overrides,
+    campaignRaw: typeof campaign === "string" && campaign.length > 0 ? campaign : null,
+  };
+}
+
+/** ETag fort (SHA-256 hexadécimal) calculé uniquement quand le corps change. */
+async function computeStrongEtag(body: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  let hex = "";
+  for (const byte of new Uint8Array(digest)) hex += byte.toString(16).padStart(2, "0");
+  return `"${hex}"`;
+}
+
+/** Comparaison If-None-Match (liste, `*`, préfixe faible W/). */
+function etagMatches(ifNoneMatch: string | null, etag: string): boolean {
+  if (!ifNoneMatch) return false;
+  const header = ifNoneMatch.trim();
+  if (header === "*") return true;
+  return header.split(",").some((candidate) => {
+    const tag = candidate.trim();
+    return tag === etag || tag.replace(/^W\//, "") === etag;
+  });
+}
+
+/**
+ * Caches mémoire bornés à une entrée par route, invalidés par le contenu brut
+ * KV (overrides, campagne) et par les bascules temporelles (campagne, promo
+ * Hello Bank). Les réponses sérialisées évitent résolution + JSON.stringify
+ * à chaque lecture ; aucune donnée personnelle n'y est stockée.
+ *
+ * Chaque requête relit les deux clés KV (MGET) : une modification admin est
+ * donc visible dès la requête suivante, sans fenêtre de staleness. Le corps et
+ * son ETag ne sont recalculés que si le brut KV ou une bascule temporelle change.
+ * Les avis (admin:reviews) et les mises en avant (admin:featured-config) n'entrent
+ * pas dans le payload public : aucune invalidation n'est nécessaire pour eux.
+ */
+type CachedPublicOffers = {
+  overridesRaw: string;
+  campaignRaw: string | null;
+  campaignActive: boolean;
+  helloPeriod: string;
+  body: string;
+  etag: string;
+};
+let publicOffersCache: CachedPublicOffers | null = null;
+const publicOfferFragmentCache = new WeakMap<ResolvedOffer, string>();
+
+type AdminOffersSnapshot = {
+  overridesRaw: string;
+  allOffers: ReturnType<typeof adminOfferSummary>[];
+  stats: Record<string, number>;
+  categories: string[];
+  offersJson: string;
+  orphans: string[];
+};
+let adminOffersCache: AdminOffersSnapshot | null = null;
+const adminOfferSnapshotCache = new WeakMap<
+  ResolvedOffer,
+  { summary: ReturnType<typeof adminOfferSummary>; json: string }
+>();
+
+type ExportSnapshot = {
+  overridesRaw: string;
+  records: Record<string, unknown>[];
+  offersJson: string;
+};
+let exportCache: ExportSnapshot | null = null;
+const exportRecordCache = new WeakMap<ResolvedOffer, { record: Record<string, unknown>; json: string }>();
 
 async function loadReviews(env: Env): Promise<Review[] | null> {
   const result = await kv(env, ["GET", "admin:reviews"]);
+  if (!result.ok) return null;
+  if (result.result === null || result.result === undefined || result.result === "") {
+    // Clé absente : lecture seule du JSON embarqué (aucune écriture KV ici ;
+    // le premier POST /api/reviews ou la première modération recrée la clé).
+    return fetchSeedReviews();
+  }
   const stored = parseKvJson<{ reviews?: Review[] }>(result);
   if (stored && Array.isArray(stored.reviews)) return stored.reviews;
-  if (!result.ok) return null;
-  // Clé absente ou illisible : lecture seule du JSON embarqué (aucune écriture KV ici ;
-  // le premier POST /api/reviews ou la première modération recrée la clé).
-  const fetched = fetchSeedReviews();
-  if (fetched === null) return null;
-  return fetched;
+  // Valeur présente mais illisible : erreur, jamais de repli qui écraserait les avis.
+  return null;
 }
 
 /** Lecture paresseuse des avis seed (évite de parser 11 avis à chaque requête). */
@@ -455,23 +657,33 @@ function fetchSeedReviews(): Review[] | null {
 function loadCampaignFresh(env: Env): Promise<{ ok: true; configured: boolean; config: CampaignConfig } | { ok: false }> {
   return kv(env, ["GET", "admin:boosted-campaign"]).then((result) => {
     if (!result.ok) return { ok: false as const };
+    if (result.result === null || result.result === undefined || result.result === "") {
+      return { ok: true as const, configured: false, config: JSON.parse(JSON.stringify(CAMPAIGN_SEED)) as CampaignConfig };
+    }
     const stored = parseKvJson<CampaignConfig>(result);
     if (stored && Array.isArray(stored.offerSlugs) && stored.offers) {
       return { ok: true as const, configured: true, config: stored };
     }
-    return { ok: true as const, configured: false, config: JSON.parse(JSON.stringify(CAMPAIGN_SEED)) as CampaignConfig };
+    // Valeur présente mais illisible : erreur, jamais d'écrasement par le seed.
+    return { ok: false as const };
   });
 }
 
-/** Campagne active pour la résolution publique (repli fichier si KV en erreur). */
+/**
+ * Campagne active pour la résolution publique. Absente = campagne du dépôt ;
+ * présente mais illisible ou KV indisponible = aucune activation (fail-closed)
+ * pour ne jamais afficher un taux boosté issu d'une donnée corrompue.
+ */
 async function loadCampaignForResolution(env: Env, now: number): Promise<CampaignConfig | null> {
   const result = await kv(env, ["GET", "admin:boosted-campaign"]);
-  const stored = result.ok ? parseKvJson<CampaignConfig>(result) : null;
-  const config =
-    stored && Array.isArray(stored.offerSlugs) && stored.offers
-      ? stored
-      : (JSON.parse(JSON.stringify(CAMPAIGN_SEED)) as CampaignConfig);
-  return isCampaignActive(config, now) ? config : null;
+  if (!result.ok) return null;
+  if (result.result === null || result.result === undefined || result.result === "") {
+    const fallback = JSON.parse(JSON.stringify(CAMPAIGN_SEED)) as CampaignConfig;
+    return isCampaignActive(fallback, now) ? fallback : null;
+  }
+  const stored = parseKvJson<CampaignConfig>(result);
+  if (!stored || !Array.isArray(stored.offerSlugs) || !stored.offers) return null;
+  return isCampaignActive(stored, now) ? stored : null;
 }
 
 function validateCampaign(config: CampaignConfig): string | null {
@@ -614,7 +826,8 @@ async function saveCampaignUpdate(
       .map((slug) => OFFER_BY_SLUG.get(slug))
       .filter((offer): offer is SeedOffer => Boolean(offer));
     if (selectedSeeds.length > 0) {
-      const overrides = (await loadOverrides(env)) ?? {};
+      const overrides = await loadOverrides(env);
+      if (overrides === null) return { status: 503, body: { error: "storage-unavailable" } };
       for (const seedOffer of selectedSeeds) {
         if (seedOffer.reversalConfig?.mode !== "commission") continue;
         const managed = resolveOffer(seedOffer, overrides[seedOffer.slug], {
@@ -671,10 +884,196 @@ async function saveCampaignUpdate(
     return { status: 200, body: { ok: true, campaign: next } };
   });
   if (!locked.ok) return { status: locked.status, body: { error: locked.error } };
-  const result = locked.value;
-  if (result.status !== 200) return result;
-  const rebuild = body.rebuild === false ? { rebuildConfigured: Boolean(env.PAGES_DEPLOY_HOOK_URL), rebuildTriggered: false } : await triggerRebuild(env);
-  return { status: 200, body: { ...result.body, ...rebuild } };
+  return locked.value;
+}
+
+/* ------------------- Publication du snapshot public ---------------------- */
+
+type SnapshotPublishResult =
+  | { ok: true; version: number; publishedAt: string; validUntil: string | null; skipped?: boolean }
+  | { ok: false; error: string };
+
+async function buildSnapshotRaw(
+  env: Env,
+  version: number,
+  publishedAt: string,
+): Promise<{ ok: true; raw: string; validUntil: string | null; sourceHash: string; hiddenSlugs: string[] } | { ok: false }> {
+  const read = await kvMGet(env, ["admin:offer-overrides", "admin:boosted-campaign", "admin:reviews"]);
+  if (!read.ok) return { ok: false };
+  const [overridesRaw, campaignRaw, reviewsRaw] = read.result as unknown[];
+  // Base neuve : clé overrides absente = aucun override. Une valeur présente
+  // mais corrompue reste une erreur (aucun snapshot partiel n'est publié).
+  if (overridesRaw !== null && overridesRaw !== undefined && typeof overridesRaw !== "string") return { ok: false };
+  const overrides = overridesRaw === null || overridesRaw === undefined || overridesRaw === ""
+    ? {}
+    : parseOverridesRaw(overridesRaw);
+  if (overrides === null) return { ok: false };
+  // Campagne absente = campagne du dépôt ; valeur présente mais illisible =
+  // erreur (aucun snapshot avec une campagne de repli silencieuse).
+  let campaignConfig: CampaignConfig;
+  if (campaignRaw === null || campaignRaw === undefined || campaignRaw === "") {
+    campaignConfig = JSON.parse(JSON.stringify(CAMPAIGN_FALLBACK)) as CampaignConfig;
+  } else {
+    if (typeof campaignRaw !== "string") return { ok: false };
+    const parsedCampaign = parseCampaignRaw(campaignRaw);
+    if (!parsedCampaign) return { ok: false };
+    campaignConfig = parsedCampaign;
+  }
+  // Avis absents = avis du dépôt ; valeur présente mais illisible = erreur.
+  let reviews: SnapshotReviewSource[];
+  if (reviewsRaw === null || reviewsRaw === undefined || reviewsRaw === "") {
+    const seedList = SEED_REVIEWS?.reviews;
+    reviews = Array.isArray(seedList) ? (seedList as unknown as SnapshotReviewSource[]) : [];
+  } else {
+    if (typeof reviewsRaw !== "string") return { ok: false };
+    const stored = parseKvJson<{ reviews?: SnapshotReviewSource[] }>({ ok: true, result: reviewsRaw });
+    if (!stored || !Array.isArray(stored.reviews)) return { ok: false };
+    reviews = stored.reviews;
+  }
+  const snapshot = buildPublicSnapshot({
+    version,
+    publishedAt,
+    seedOffers: SEED_OFFERS,
+    corrections: CORRECTIONS,
+    helloBank: HELLO_BANK,
+    overrides,
+    campaignConfig,
+    reviews,
+  });
+  const { version: _version, publishedAt: _publishedAt, validUntil: _validUntil, ...content } = snapshot;
+  const sourceHash = await computeStrongEtag(JSON.stringify(content));
+  const hiddenSlugs = listHiddenOfferSlugs(SEED_OFFERS, overrides);
+  return { ok: true, raw: JSON.stringify(snapshot), validUntil: snapshot.validUntil ?? null, sourceHash, hiddenSlugs };
+}
+
+/**
+ * Construit et écrit le snapshot public N+1 sous verrou, avec la clé métier
+ * déjà enregistrée. Écriture groupée en pipeline : snapshot immuable, pointeur
+ * dernier, méta, version, demande de régénération. En cas d'échec, la version
+ * courante reste N et le site continue de servir le snapshot N.
+ */
+async function publishPublicSnapshot(
+  env: Env,
+  reason: string,
+  force = false,
+  options: { onlyIfExpired?: boolean } = {},
+): Promise<SnapshotPublishResult> {
+  const locked = await withLock(
+    env,
+    "admin:lock:snapshot",
+    async (): Promise<SnapshotPublishResult> => {
+      const currentRead = await kvMGet(env, [PUBLIC_VERSION_KEY, PUBLIC_SNAPSHOT_META_KEY]);
+      if (!currentRead.ok) return { ok: false, error: "storage-unavailable" };
+      const [versionRaw, metaRaw] = currentRead.result as unknown[];
+      const currentRaw = Number(versionRaw ?? 0);
+      const current = Number.isFinite(currentRaw) && currentRaw > 0 ? Math.floor(currentRaw) : 0;
+      const existingMeta =
+        typeof metaRaw === "string" && metaRaw.length > 0
+          ? parseKvJson<{ version?: number; publishedAt?: string; validUntil?: string | null }>({ ok: true, result: metaRaw })
+          : null;
+      if (options.onlyIfExpired) {
+        const metaMatches =
+          Boolean(existingMeta) &&
+          existingMeta?.version === current &&
+          (typeof existingMeta?.validUntil === "string" || existingMeta?.validUntil === null);
+        const validUntilAt = existingMeta && typeof existingMeta.validUntil === "string"
+          ? Date.parse(existingMeta.validUntil)
+          : NaN;
+        const expired = Number.isFinite(validUntilAt) && validUntilAt <= Date.now();
+        // Reconstruction si le snapshot est échu, ou si sa méta est absente,
+        // illisible ou ne correspond plus à la version courante (réparation).
+        if (current >= 1 && metaMatches && !expired) {
+          return {
+            ok: true,
+            version: current,
+            publishedAt: existingMeta?.publishedAt ?? "",
+            validUntil: typeof existingMeta?.validUntil === "string" ? existingMeta.validUntil : null,
+            skipped: true,
+          };
+        }
+      }
+      const version = current + 1;
+      const publishedAt = new Date().toISOString();
+      const built = await buildSnapshotRaw(env, version, publishedAt);
+      if (!built.ok) return { ok: false, error: "storage-unavailable" };
+      const commands: (string | number)[][] = [
+        ["SET", publicSnapshotKey(version), built.raw],
+        ["SET", PUBLIC_SNAPSHOT_LAST_KEY, built.raw],
+        ["SET", PUBLIC_SNAPSHOT_META_KEY, JSON.stringify({ version, publishedAt, validUntil: built.validUntil, sourceHash: built.sourceHash, hiddenSlugs: built.hiddenSlugs })],
+        ["SET", PUBLIC_VERSION_KEY, String(version)],
+        ["SET", PUBLISH_REQUEST_KEY, JSON.stringify({ version, at: publishedAt, raison: reason, ...(force ? { force: true } : {}) })],
+      ];
+      if (version > SNAPSHOT_RETENTION) {
+        commands.push(["DEL", publicSnapshotKey(version - SNAPSHOT_RETENTION)]);
+      }
+      const saved = await kvPipeline(env, commands);
+      if (!saved.ok) return { ok: false, error: "storage-unavailable" };
+      snapshotMemoryCache.delete(version);
+      offersSnapshotCache.delete(version);
+      // Une publication rend immédiatement visibles la nouvelle version et la
+      // nouvelle liste de visibilité dans cet isolate (aucune attente de TTL).
+      publicVersionMemory = null;
+      publicVisibilityMemory = null;
+      return { ok: true, version, publishedAt, validUntil: built.validUntil };
+    },
+    20,
+  );
+  if (!locked.ok) return { ok: false, error: locked.status === 409 ? "snapshot-lock-busy" : "storage-unavailable" };
+  return locked.value;
+}
+
+type PublishOutcome = {
+  publicVersion?: number;
+  publishedAt?: string;
+  validUntil?: string | null;
+  snapshotPublished: boolean;
+  snapshotRefreshed?: boolean;
+  publishWarning?: string;
+};
+
+async function publishAfterWrite(
+  env: Env,
+  reason: string,
+  force = false,
+  options: { onlyIfExpired?: boolean } = {},
+): Promise<PublishOutcome> {
+  const result = await publishPublicSnapshot(env, reason, force, options);
+  if (result.ok) {
+    return {
+      publicVersion: result.version,
+      publishedAt: result.publishedAt,
+      validUntil: result.validUntil,
+      snapshotPublished: true,
+      snapshotRefreshed: !result.skipped,
+    };
+  }
+  console.warn("[snapshot] publication ignorée :", result.error);
+  // La version courante (N) reste servie ; on signale l'échec à l'admin.
+  const current = await kv(env, ["GET", PUBLIC_VERSION_KEY]);
+  const parsed = current.ok ? Number(current.result ?? 0) : 0;
+  const publicVersion = Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+  return {
+    ...(publicVersion > 0 ? { publicVersion } : {}),
+    snapshotPublished: false,
+    publishWarning: "snapshot-publication-failed",
+  };
+}
+
+/** Enregistre une demande de régénération sans modifier les données. */
+async function recordPublishRequest(
+  env: Env,
+  reason: string,
+  force = false,
+): Promise<{ ok: boolean; version: number }> {
+  const currentRead = await kv(env, ["GET", PUBLIC_VERSION_KEY]);
+  const parsed = currentRead.ok ? Number(currentRead.result ?? 0) : 0;
+  const version = Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+  const saved = await kv(env, [
+    "SET",
+    PUBLISH_REQUEST_KEY,
+    JSON.stringify({ version, at: new Date().toISOString(), raison: reason, ...(force ? { force: true } : {}) }),
+  ]);
+  return { ok: saved.ok, version };
 }
 
 /* ------------------------------ Rebuild hook ----------------------------- */
@@ -687,6 +1086,181 @@ async function triggerRebuild(env: Env): Promise<{ rebuildConfigured: boolean; r
   } catch {
     return { rebuildConfigured: true, rebuildTriggered: false };
   }
+}
+
+type RebuildMode = "github-actions" | "deploy-hook";
+
+function rebuildMode(env: Env): RebuildMode | null {
+  if (env.GITHUB_DISPATCH_TOKEN && env.GITHUB_REPO) return "github-actions";
+  if (env.PAGES_DEPLOY_HOOK_URL) return "deploy-hook";
+  return null;
+}
+
+function rebuildConfigured(env: Env): boolean {
+  return rebuildMode(env) !== null;
+}
+
+type RebuildBudget = { day: string; count: number; lastAt: string | null; lastVersion?: number | null };
+
+function utcDay(now: number): string {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+async function dispatchGitHubRebuild(env: Env, version: number, reason: string): Promise<boolean> {
+  if (!env.GITHUB_DISPATCH_TOKEN || !env.GITHUB_REPO) return false;
+  try {
+    const response = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_DISPATCH_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "User-Agent": "parrainio-worker",
+      },
+      body: JSON.stringify({ event_type: "parrainio-rebuild", client_payload: { version, reason } }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+type RebuildOutcome = {
+  rebuildConfigured: boolean;
+  rebuildTriggered: boolean;
+  rebuildMode: RebuildMode | null;
+  rebuildRequested: boolean;
+  rebuildReason?: string;
+  nextBuildAt?: string;
+};
+
+/**
+ * Déclenche une régénération avec garde-fous : espacement minimal (10 min par
+ * défaut) et plafond quotidien (12 par défaut). Une publication forcée par
+ * l'administrateur (rebuild:true ou POST /api/admin/publish) ignore
+ * l'espacement mais reste comptée dans le plafond quotidien.
+ */
+async function requestRebuild(
+  env: Env,
+  options: { version: number; reason: string; force: boolean },
+): Promise<RebuildOutcome> {
+  const mode = rebuildMode(env);
+  if (!mode) {
+    return {
+      rebuildConfigured: false,
+      rebuildTriggered: false,
+      rebuildMode: null,
+      rebuildRequested: true,
+      rebuildReason: "no-trigger-configured",
+    };
+  }
+  const now = Date.now();
+  const day = utcDay(now);
+  const locked = await withLock(
+    env,
+    "admin:lock:rebuild-budget",
+    async (): Promise<RebuildOutcome> => {
+      const budgetRead = await kv(env, ["GET", REBUILD_BUDGET_KEY]);
+      let budget: RebuildBudget = { day, count: 0, lastAt: null };
+      if (budgetRead.ok && typeof budgetRead.result === "string" && budgetRead.result.length > 0) {
+        const stored = parseKvJson<RebuildBudget>(budgetRead);
+        if (stored && stored.day === day) {
+          budget = {
+            day,
+            count: Number.isFinite(Number(stored.count)) ? Math.max(0, Math.floor(Number(stored.count))) : 0,
+            lastAt: typeof stored.lastAt === "string" ? stored.lastAt : null,
+            lastVersion: typeof stored.lastVersion === "number" ? stored.lastVersion : null,
+          };
+        } else if (stored && typeof stored.lastAt === "string") {
+          budget.lastAt = stored.lastAt;
+        }
+      }
+      const dailyLimit = parsePositiveInt(env.REBUILD_DAILY_LIMIT, 12, 1, 48);
+      if (budget.count >= dailyLimit) {
+        return {
+          rebuildConfigured: true,
+          rebuildTriggered: false,
+          rebuildMode: mode,
+          rebuildRequested: true,
+          rebuildReason: "daily-limit",
+        };
+      }
+      const minInterval = parsePositiveInt(env.REBUILD_MIN_INTERVAL_SECONDS, 600, 0, 86400);
+      const lastAt = budget.lastAt ? Date.parse(budget.lastAt) : NaN;
+      if (!options.force && Number.isFinite(lastAt) && now - lastAt < minInterval * 1000) {
+        return {
+          rebuildConfigured: true,
+          rebuildTriggered: false,
+          rebuildMode: mode,
+          rebuildRequested: true,
+          rebuildReason: "debounced",
+          nextBuildAt: new Date(lastAt + minInterval * 1000).toISOString(),
+        };
+      }
+      let triggered = false;
+      if (mode === "github-actions") {
+        triggered = await dispatchGitHubRebuild(env, options.version, options.reason);
+      } else {
+        triggered = (await triggerRebuild(env)).rebuildTriggered;
+      }
+      if (triggered) {
+        budget = { day, count: budget.count + 1, lastAt: new Date(now).toISOString(), lastVersion: options.version };
+        await kv(env, ["SET", REBUILD_BUDGET_KEY, JSON.stringify(budget)]);
+      }
+      return {
+        rebuildConfigured: true,
+        rebuildTriggered: triggered,
+        rebuildMode: mode,
+        rebuildRequested: true,
+        ...(triggered
+          ? {}
+          : { rebuildReason: mode === "github-actions" ? "github-dispatch-failed" : "deploy-hook-failed" }),
+      };
+    },
+  );
+  if (!locked.ok) {
+    return {
+      rebuildConfigured: true,
+      rebuildTriggered: false,
+      rebuildMode: mode,
+      rebuildRequested: true,
+      rebuildReason: locked.status === 409 ? "rebuild-budget-busy" : "storage-unavailable",
+    };
+  }
+  return locked.value;
+}
+
+/** Fin de chaîne d'écriture : snapshot immédiat puis signal de régénération. */
+async function finalizeWrite(
+  env: Env,
+  reason: string,
+  rebuildOption: unknown,
+): Promise<PublishOutcome & Record<string, unknown>> {
+  const published = await publishAfterWrite(env, reason, rebuildOption === true);
+  if (!published.snapshotPublished) {
+    return {
+      ...published,
+      rebuildConfigured: rebuildConfigured(env),
+      rebuildTriggered: false,
+      rebuildRequested: false,
+      rebuildReason: "snapshot-not-published",
+    };
+  }
+  if (rebuildOption === false) {
+    return {
+      ...published,
+      rebuildConfigured: rebuildConfigured(env),
+      rebuildTriggered: false,
+      rebuildRequested: false,
+    };
+  }
+  const rebuild = await requestRebuild(env, {
+    version: published.publicVersion ?? 0,
+    reason,
+    force: rebuildOption === true,
+  });
+  return { ...published, ...rebuild };
 }
 
 /* --------------------------------- Admin -------------------------------- */
@@ -734,12 +1308,6 @@ function hasValidCsrfHeader(request: Request): boolean {
   );
 }
 
-function originAllowed(request: Request, env: Env): boolean {
-  const configured = (env.ADMIN_ORIGIN || "").trim().replace(/\/+$/, "");
-  const origin = (request.headers.get("origin") || "").trim().replace(/\/+$/, "");
-  return !(configured && configured !== "*" && origin && origin !== configured);
-}
-
 async function requireAdmin(request: Request, env: Env): Promise<{ ok: true; auth: AdminAuthInfo } | { ok: false; response: Response }> {
   const auth = await getAdminAuth(request, env);
   if (auth.status === "unavailable") {
@@ -750,13 +1318,17 @@ async function requireAdmin(request: Request, env: Env): Promise<{ ok: true; aut
   if (auth.method === "cookie" && method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
     if (!hasValidCsrfHeader(request)) return { ok: false, response: json({ error: "Jeton CSRF requis pour une session cookie." }, 403) };
   }
-  if (!originAllowed(request, env)) {
+  if (!isOriginAllowed(request.headers.get("origin"), env, new URL(request.url).origin)) {
     return { ok: false, response: json({ error: "Origine non autorisée." }, 403) };
   }
   return { ok: true, auth };
 }
 
 function publicReversal(resolved: ResolvedOffer): Record<string, unknown> | null {
+  // Même règle que le snapshot public : une offre terminée n'expose aucun
+  // reversement. Sans cela, /api/offers change de corps (et d'ETag) au premier
+  // passage du fallback live au snapshot pour les offres terminées.
+  if (resolved.offerStatus === "terminated") return null;
   const p = resolved.reversalPresentation;
   if (!p) return null;
   return {
@@ -813,7 +1385,34 @@ function adminOfferSummary(seedOffer: SeedOffer, override: OfferOverride, resolv
     indicators: resolved.completeness.indicators,
     completeness: resolved.completeness,
     manualReview: resolved.manualReview,
+    publicVisibility: isOfferHidden(override) ? "hidden" : "visible",
+    seoTitle: typeof override.seoTitle === "string" ? override.seoTitle : null,
+    seoDescription: typeof override.seoDescription === "string" ? override.seoDescription : null,
   };
+}
+
+/** Règles locales appliquées en lecture, affichées dans la console admin. */
+function appliedLocalRules(
+  slug: string,
+  override: OfferOverride,
+  resolved: ResolvedOffer,
+  now: number,
+): string[] {
+  const rules: string[] = [];
+  if (slug === "hello-bank" && resolved.reversalPresentation?.source !== "admin") {
+    rules.push(
+      now < HELLO_BANK_PROMOTION_END
+        ? "Promo Hello bank en cours (règle locale)"
+        : "Promo Hello bank terminée (règle locale)",
+    );
+  }
+  if (isCampaignOver(slug, now)) rules.push("Campagne partenaire échue : formulations adaptées (règle locale)");
+  const correction = CORRECTIONS?.[slug];
+  if (correction && typeof correction === "object" && Object.keys(correction).length > 0) {
+    rules.push("Corrections vérifiées appliquées (règle locale)");
+  }
+  if (override.publicVisibility === "hidden") rules.push("Offre masquée des surfaces publiques");
+  return rules;
 }
 
 async function handleAdmin(request: Request, env: Env, pathname: string): Promise<Response> {
@@ -824,7 +1423,7 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     if (!env.PARRAINIO_ADMIN_PASSWORD || !env.PARRAINIO_ADMIN_SESSION_SECRET) {
       return json({ error: "Administration non configurée." }, 503);
     }
-    if (!originAllowed(request, env)) return json({ error: "Origine non autorisée." }, 403);
+    if (!isOriginAllowed(request.headers.get("origin"), env, new URL(request.url).origin)) return json({ error: "Origine non autorisée." }, 403);
     if (await rateLimited(request, env, "login", 5, 15 * 60)) {
       return json({ error: "Trop de tentatives. Réessayez dans quelques minutes." }, 429);
     }
@@ -847,7 +1446,7 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 
   if (pathname === "/api/admin/logout") {
     if (method !== "POST") return json({ error: "method-not-allowed" }, 405, { allow: "POST" });
-    if (!originAllowed(request, env)) return json({ error: "Origine non autorisée." }, 403);
+    if (!isOriginAllowed(request.headers.get("origin"), env, new URL(request.url).origin)) return json({ error: "Origine non autorisée." }, 403);
     const cookiePresent = Boolean(parseCookie(request.headers.get("cookie"), ADMIN_COOKIE));
     const auth = await getAdminAuth(request, env);
     // Session cookie : le logout exige le même jeton CSRF que les autres mutations.
@@ -873,53 +1472,284 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     const auth = await getAdminAuth(request, env);
     if (auth.status === "unavailable") return json({ error: "Service d'administration indisponible." }, 503);
     if (auth.status !== "ok") return json({ error: "Accès administrateur requis." }, 401);
-    return json({ ok: true, authenticated: true, method: auth.method });
+    const statusRead = await kvMGet(env, [
+      PUBLIC_VERSION_KEY,
+      PUBLISH_REQUEST_KEY,
+      PUBLISH_STATE_KEY,
+      REBUILD_BUDGET_KEY,
+    ]);
+    let publicVersion = 0;
+    let publishRequest: Record<string, unknown> | null = null;
+    let publishState: Record<string, unknown> | null = null;
+    let buildBudget: Record<string, unknown> | null = null;
+    if (statusRead.ok) {
+      const [versionRaw, requestRaw, stateRaw, budgetRaw] = statusRead.result as unknown[];
+      const parsedVersion = Number(versionRaw ?? 0);
+      if (Number.isFinite(parsedVersion) && parsedVersion > 0) publicVersion = Math.floor(parsedVersion);
+      if (typeof requestRaw === "string" && requestRaw.length > 0) {
+        publishRequest = parseKvJson<Record<string, unknown>>({ ok: true, result: requestRaw });
+      }
+      if (typeof stateRaw === "string" && stateRaw.length > 0) {
+        publishState = parseKvJson<Record<string, unknown>>({ ok: true, result: stateRaw });
+      }
+      if (typeof budgetRaw === "string" && budgetRaw.length > 0) {
+        buildBudget = parseKvJson<Record<string, unknown>>({ ok: true, result: budgetRaw });
+      }
+    }
+    return json({
+      ok: true,
+      authenticated: true,
+      method: auth.method,
+      publicVersion,
+      publishedVersion: publishState && typeof publishState.version === "number" ? publishState.version : null,
+      publishRequest,
+      publishState,
+      buildBudget: buildBudget
+        ? {
+            ...buildBudget,
+            limit: parsePositiveInt(env.REBUILD_DAILY_LIMIT, 12, 1, 48),
+            minIntervalSeconds: parsePositiveInt(env.REBUILD_MIN_INTERVAL_SECONDS, 600, 0, 86400),
+          }
+        : null,
+      propagationTtlSeconds: publicVersionTtl(env),
+      rebuildConfigured: rebuildConfigured(env),
+      rebuildMode: rebuildMode(env),
+    });
+  }
+
+  // Écriture de l'état du pipeline de build (jeton dédié, sans cookie admin).
+  if (pathname === "/api/admin/publish-state") {
+    if (method !== "POST") return json({ error: "method-not-allowed" }, 405, { allow: "POST" });
+    const expected = env.BUILD_PIPELINE_TOKEN;
+    if (!expected) return json({ error: "pipeline-not-configured" }, 503);
+    const header = request.headers.get("authorization") ?? "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    if (!token || !safeEqual(token, expected)) return json({ error: "Accès pipeline requis." }, 401);
+    const read = await readJsonChecked(request);
+    if (!read.ok) return read.response;
+    const versionRaw = Number(read.body.version);
+    if (!Number.isInteger(versionRaw) || versionRaw < 1) {
+      return json({ error: "version invalide." }, 400);
+    }
+    const statut = read.body.statut;
+    if (statut !== "en_cours" && statut !== "succes" && statut !== "echec") {
+      return json({ error: "statut invalide (en_cours, succes, echec)." }, 400);
+    }
+    // Réservation d'un créneau de reconstruction par le pipeline (cron ou
+    // dispatch GitHub) : même budget et même espacement que le Worker, pour
+    // qu'un cron toutes les 5 min ne contourne ni le plafond quotidien ni le
+    // débounçage de 10 min. Une version déjà comptée par un déclenchement
+    // Worker (lastVersion) n'est pas recomptée.
+    if (statut === "en_cours" && read.body.reserve === true) {
+      const reserved = await withLock(
+        env,
+        "admin:lock:rebuild-budget",
+        async (): Promise<{ status: number; body: Record<string, unknown> }> => {
+          const now = Date.now();
+          const day = utcDay(now);
+          const budgetRead = await kv(env, ["GET", REBUILD_BUDGET_KEY]);
+          if (!budgetRead.ok) return { status: 503, body: { error: "storage-unavailable" } };
+          let budget: RebuildBudget = { day, count: 0, lastAt: null, lastVersion: null };
+          if (typeof budgetRead.result === "string" && budgetRead.result.length > 0) {
+            const stored = parseKvJson<RebuildBudget>(budgetRead);
+            if (stored && stored.day === day) {
+              budget = {
+                day,
+                count: Number.isFinite(Number(stored.count)) ? Math.max(0, Math.floor(Number(stored.count))) : 0,
+                lastAt: typeof stored.lastAt === "string" ? stored.lastAt : null,
+                lastVersion: typeof stored.lastVersion === "number" ? stored.lastVersion : null,
+              };
+            } else if (stored && typeof stored.lastAt === "string") {
+              budget.lastAt = stored.lastAt;
+            }
+          }
+          if (budget.lastVersion === versionRaw) {
+            return { status: 200, body: { ok: true, reserved: true, alreadyCounted: true } };
+          }
+          const dailyLimit = parsePositiveInt(env.REBUILD_DAILY_LIMIT, 12, 1, 48);
+          if (budget.count >= dailyLimit) {
+            return { status: 200, body: { ok: true, reserved: false, reason: "daily-limit" } };
+          }
+          const requestRead = await kv(env, ["GET", PUBLISH_REQUEST_KEY]);
+          const currentRequest = parseKvJson<{ version?: number; force?: boolean }>(requestRead);
+          const forced = read.body.force === true || currentRequest?.force === true;
+          const minInterval = parsePositiveInt(env.REBUILD_MIN_INTERVAL_SECONDS, 600, 0, 86400);
+          const lastAt = budget.lastAt ? Date.parse(budget.lastAt) : NaN;
+          if (!forced && Number.isFinite(lastAt) && now - lastAt < minInterval * 1000) {
+            return {
+              status: 200,
+              body: {
+                ok: true,
+                reserved: false,
+                reason: "debounced",
+                nextBuildAt: new Date(lastAt + minInterval * 1000).toISOString(),
+              },
+            };
+          }
+          const nextBudget: RebuildBudget = {
+            day,
+            count: budget.count + 1,
+            lastAt: new Date(now).toISOString(),
+            lastVersion: versionRaw,
+          };
+          const savedBudget = await kv(env, ["SET", REBUILD_BUDGET_KEY, JSON.stringify(nextBudget)]);
+          if (!savedBudget.ok) return { status: 503, body: { error: "storage-unavailable" } };
+          return { status: 200, body: { ok: true, reserved: true } };
+        },
+        10,
+      );
+      if (!reserved.ok) return json({ error: reserved.status === 409 ? "reservation-busy" : "storage-unavailable" }, reserved.status);
+      if (reserved.value.status !== 200) return json(reserved.value.body, reserved.value.status);
+      if (reserved.value.body.reserved !== true) return json(reserved.value.body, 200);
+    }
+    const state = {
+      version: versionRaw,
+      statut,
+      startedAt: typeof read.body.startedAt === "string" ? clean(read.body.startedAt, 40) : null,
+      finishedAt: typeof read.body.finishedAt === "string" ? clean(read.body.finishedAt, 40) : null,
+      url: typeof read.body.url === "string" ? sanitizeHttpUrl(read.body.url) : null,
+      erreur: typeof read.body.erreur === "string" ? cleanText(read.body.erreur, 500) : null,
+      updatedAt: new Date().toISOString(),
+    };
+    const commands: (string | number)[][] = [["SET", PUBLISH_STATE_KEY, JSON.stringify(state)]];
+    if (statut === "succes") {
+      const requestRead = await kv(env, ["GET", PUBLISH_REQUEST_KEY]);
+      const currentRequest = parseKvJson<{ version?: number }>(requestRead);
+      if (!currentRequest || typeof currentRequest.version !== "number" || currentRequest.version <= versionRaw) {
+        commands.push(["SET", PUBLISH_REQUEST_KEY, ""]);
+      }
+    }
+    if (statut === "echec") {
+      // Un échec libère la version comptée : la nouvelle tentative devra
+      // respecter l'espacement et consommer à nouveau le quota.
+      const budgetRead = await kv(env, ["GET", REBUILD_BUDGET_KEY]);
+      if (budgetRead.ok && typeof budgetRead.result === "string" && budgetRead.result.length > 0) {
+        const stored = parseKvJson<RebuildBudget>(budgetRead);
+        if (stored && stored.day === utcDay(Date.now()) && stored.lastVersion === versionRaw) {
+          commands.push([
+            "SET",
+            REBUILD_BUDGET_KEY,
+            JSON.stringify({ day: stored.day, count: stored.count, lastAt: stored.lastAt, lastVersion: null }),
+          ]);
+        }
+      }
+    }
+    const saved = commands.length > 1 ? await kvPipeline(env, commands) : await kv(env, commands[0]);
+    if (!saved.ok) return json({ error: "storage-unavailable" }, 503);
+    return json({ ok: true, state, ...(statut === "en_cours" && read.body.reserve === true ? { reserved: true } : {}) });
   }
 
   const admin = await requireAdmin(request, env);
   if (!admin.ok) return admin.response;
 
+  // Suivi des dates de vérification (lecture seule, aucune date modifiée).
+  if (pathname === "/api/admin/verifications") {
+    if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
+    const url = new URL(request.url);
+    const asOfRaw = url.searchParams.get("asOf");
+    const now = asOfRaw && /^\d{4}-\d{2}-\d{2}$/.test(asOfRaw) ? Date.parse(`${asOfRaw}T12:00:00Z`) : Date.now();
+    const buckets = { never: 0, lt30: 0, d30to60: 0, d60to90: 0, d90plus: 0 };
+    const items: {
+      slug: string; name: string; category: string; verifiedAt: string | null;
+      daysSince: number | null; bucket: "never" | "lt30" | "d30to60" | "d60to90" | "d90plus";
+    }[] = [];
+    for (const seedOffer of SEED_OFFERS) {
+      const verifiedAt: string | null = Object.prototype.hasOwnProperty.call(VERIFICATION_DATES, seedOffer.slug)
+        ? (VERIFICATION_DATES[seedOffer.slug] ?? null)
+        : null;
+      const parsedAt = verifiedAt ? Date.parse(`${verifiedAt}T00:00:00Z`) : NaN;
+      const daysSince = Number.isFinite(parsedAt) ? Math.max(0, Math.floor((now - parsedAt) / 86400000)) : null;
+      const bucket: (typeof items)[number]["bucket"] =
+        daysSince === null ? "never"
+          : daysSince < 30 ? "lt30"
+            : daysSince < 60 ? "d30to60"
+              : daysSince < 90 ? "d60to90"
+                : "d90plus";
+      buckets[bucket] += 1;
+      items.push({ slug: seedOffer.slug, name: seedOffer.name ?? seedOffer.slug, category: seedOffer.category ?? "", verifiedAt, daysSince, bucket });
+    }
+    items.sort((a, b) => {
+      if (a.daysSince === null && b.daysSince === null) return a.name.localeCompare(b.name, "fr");
+      if (a.daysSince === null) return -1;
+      if (b.daysSince === null) return 1;
+      return b.daysSince - a.daysSince || a.name.localeCompare(b.name, "fr");
+    });
+    return json({
+      asOf: new Date(now).toISOString().slice(0, 10),
+      thresholds: { freshDays: 30, watchDays: 60, oldDays: 90 },
+      buckets,
+      total: items.length,
+      items,
+    });
+  }
+
   if (pathname === "/api/admin/offers") {
     if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
     const url = new URL(request.url);
-    const overrides = await loadOverrides(env);
-    if (overrides === null) return json({ error: "storage-unavailable" }, 503);
-    const allOffers = SEED_OFFERS.map((seedOffer) => {
-      const override = (overrides[seedOffer.slug] ?? {}) as OfferOverride;
-      // Liste admin : politique et corrections appliquées, sans campagne ni promo.
-      const resolved = resolveOffer(seedOffer, override, {
-        corrections: CORRECTIONS,
-        campaign: null,
-        ignoreCampaign: true,
+    const overridesRead = await readOverridesRaw(env);
+    if (!overridesRead.ok) return json({ error: "storage-unavailable" }, 503);
+    let snapshot = adminOffersCache && adminOffersCache.overridesRaw === overridesRead.raw ? adminOffersCache : null;
+    if (!snapshot) {
+      const overrides = parseOverridesRaw(overridesRead.raw);
+      if (overrides === null) return json({ error: "storage-unavailable" }, 503);
+      const summaryFragments: string[] = [];
+      const allOffers = SEED_OFFERS.map((seedOffer) => {
+        const override = (overrides[seedOffer.slug] ?? {}) as OfferOverride;
+        // Liste admin : politique et corrections appliquées, sans campagne ni promo.
+        const resolved = resolveOffer(seedOffer, override, {
+          corrections: CORRECTIONS,
+          campaign: null,
+          ignoreCampaign: true,
+        });
+        let entry = adminOfferSnapshotCache.get(resolved);
+        if (!entry) {
+          const summary = adminOfferSummary(seedOffer, override, resolved);
+          entry = { summary, json: JSON.stringify(summary) };
+          adminOfferSnapshotCache.set(resolved, entry);
+        }
+        summaryFragments.push(entry.json);
+        return entry.summary;
       });
-      return adminOfferSummary(seedOffer, override, resolved);
-    });
-    const stats = {
-      total: allOffers.length,
-      complete: 0,
-      partial: 0,
-      incomplete: 0,
-      review: 0,
-      withCode: 0,
-      withLink: 0,
-      withBoth: 0,
-      withNeither: 0,
-      withConditions: 0,
-      withLogo: 0,
-    };
-    for (const offer of allOffers) {
-      const { status, indicators } = offer.completeness;
-      stats[status] += 1;
-      if (indicators.hasCode) stats.withCode += 1;
-      if (indicators.hasLink) stats.withLink += 1;
-      if (indicators.hasCode && indicators.hasLink) stats.withBoth += 1;
-      if (!indicators.hasCode && !indicators.hasLink) stats.withNeither += 1;
-      if (indicators.hasConditions) stats.withConditions += 1;
-      if (indicators.hasLogo) stats.withLogo += 1;
+      const stats: Record<string, number> = {
+        total: allOffers.length,
+        complete: 0,
+        partial: 0,
+        incomplete: 0,
+        review: 0,
+        withCode: 0,
+        withLink: 0,
+        withBoth: 0,
+        withNeither: 0,
+        withConditions: 0,
+        withLogo: 0,
+      };
+      for (const offer of allOffers) {
+        const { status, indicators } = offer.completeness;
+        stats[status] += 1;
+        if (indicators.hasCode) stats.withCode += 1;
+        if (indicators.hasLink) stats.withLink += 1;
+        if (indicators.hasCode && indicators.hasLink) stats.withBoth += 1;
+        if (!indicators.hasCode && !indicators.hasLink) stats.withNeither += 1;
+        if (indicators.hasConditions) stats.withConditions += 1;
+        if (indicators.hasLogo) stats.withLogo += 1;
+      }
+      const categories = Array.from(new Set(allOffers.map((offer) => offer.category))).sort((a, b) =>
+        a.localeCompare(b, "fr"),
+      );
+      const orphans = Object.keys(overrides)
+        .filter((key) => !OFFER_BY_SLUG.has(key))
+        .sort();
+      snapshot = {
+        overridesRaw: overridesRead.raw,
+        allOffers,
+        stats,
+        categories,
+        offersJson: `[${summaryFragments.join(",")}]`,
+        orphans,
+      };
+      adminOffersCache = snapshot;
     }
-    const categories = Array.from(new Set(allOffers.map((offer) => offer.category))).sort((a, b) =>
-      a.localeCompare(b, "fr"),
-    );
+    const { allOffers, stats, categories, offersJson, orphans } = snapshot;
     const limitRaw = url.searchParams.get("limit");
     const offsetRaw = url.searchParams.get("offset");
     let offset = 0;
@@ -936,6 +1766,11 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
       }
       limit = parsed;
     }
+    if (offset === 0 && limit === allOffers.length) {
+      return jsonRaw(
+        `{"total":${allOffers.length},"count":${allOffers.length},"offset":0,"limit":${allOffers.length},"stats":${JSON.stringify(stats)},"categories":${JSON.stringify(categories)},"orphans":${JSON.stringify(orphans)},"offers":${offersJson}}`,
+      );
+    }
     const offers = allOffers.slice(offset, offset + limit);
     return json({
       total: allOffers.length,
@@ -944,6 +1779,7 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
       limit,
       stats,
       categories,
+      orphans,
       offers,
     });
   }
@@ -1027,6 +1863,10 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
         status: raw.completeness.status,
         statusLabel: statusLabel(raw.completeness.status),
         indicators: raw.completeness.indicators,
+        seoTitle: typeof override.seoTitle === "string" ? override.seoTitle : "",
+        seoDescription: typeof override.seoDescription === "string" ? override.seoDescription : "",
+        publicVisibility: isOfferHidden(override) ? "hidden" : "visible",
+        rules: appliedLocalRules(slug, override, effective, now),
         effective: {
           parrainioReward: effective.parrainioReward,
           partnerReward: effective.partnerReward,
@@ -1042,8 +1882,8 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     const body = read.body;
     const locked = await withLock(env, "admin:lock:offers", async (): Promise<{ status: number; body: Record<string, unknown> }> => {
       const currentResult = await kv(env, ["GET", "admin:offer-overrides"]);
-      if (!currentResult.ok) return { status: 503, body: { error: "storage-unavailable" } };
-      const map = parseKvJson<Record<string, OfferOverride>>(currentResult) ?? {};
+      const map = overridesFromKvResult(currentResult);
+      if (map === null) return { status: 503, body: { error: "storage-unavailable" } };
       const previous = (map[slug] ?? {}) as OfferOverride;
       const existingRaw = resolveOffer(seedOffer, previous, { corrections: CORRECTIONS, raw: true });
       const updates: OfferOverride = { lastUpdated: new Date().toISOString() };
@@ -1133,6 +1973,23 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
         const steps = normalizeSteps(body.steps);
         if (steps === null) return { status: 400, body: { error: "Champ invalide : steps" } };
         updates.steps = steps;
+      }
+      for (const [field, max] of [["seoTitle", 70], ["seoDescription", 170]] as const) {
+        if (body[field] === undefined) continue;
+        if (body[field] !== null && typeof body[field] !== "string") {
+          return { status: 400, body: { error: `Champ invalide : ${field}` } };
+        }
+        const value = typeof body[field] === "string" ? clean(body[field], max + 1) : "";
+        if (value.length > max) {
+          return { status: 400, body: { error: `Champ ${field} limité à ${max} caractères.` } };
+        }
+        updates[field] = value || null;
+      }
+      if (body.publicVisibility !== undefined) {
+        if (body.publicVisibility !== "visible" && body.publicVisibility !== "hidden") {
+          return { status: 400, body: { error: "Champ invalide : publicVisibility (visible ou hidden)." } };
+        }
+        updates.publicVisibility = body.publicVisibility;
       }
 
       if (body.reversalMode !== undefined) {
@@ -1270,8 +2127,8 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     });
     if (!locked.ok) return json({ error: locked.error }, locked.status);
     if (locked.value.status !== 200) return json(locked.value.body, locked.value.status);
-    const rebuild = body.rebuild === false ? { rebuildConfigured: Boolean(env.PAGES_DEPLOY_HOOK_URL), rebuildTriggered: false } : await triggerRebuild(env);
-    return json({ ...locked.value.body, ...rebuild });
+    const finalize = await finalizeWrite(env, `offer:${slug}`, body.rebuild);
+    return json({ ...locked.value.body, ...finalize });
   }
 
   if (pathname === "/api/admin/reviews") {
@@ -1350,8 +2207,8 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
     });
     if (!locked.ok) return json({ error: locked.error }, locked.status);
     if (locked.value.status !== 200) return json(locked.value.body, locked.value.status);
-    const rebuild = await triggerRebuild(env);
-    return json({ ...locked.value.body, ...rebuild });
+    const finalize = await finalizeWrite(env, method === "DELETE" ? "review-delete" : "review-status", undefined);
+    return json({ ...locked.value.body, ...finalize });
   }
 
   if (pathname === "/api/admin/campaign") {
@@ -1364,7 +2221,9 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
       const read = await readJsonChecked(request);
       if (!read.ok) return read.response;
       const result = await saveCampaignUpdate(env, read.body);
-      return json(result.body, result.status);
+      if (result.status !== 200) return json(result.body, result.status);
+      const finalize = await finalizeWrite(env, "campaign", read.body.rebuild);
+      return json({ ...result.body, ...finalize });
     }
     return json({ error: "method-not-allowed" }, 405, { allow: "GET, PUT" });
   }
@@ -1386,7 +2245,9 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
         rewards: read.body.rewards,
         rebuild: read.body.rebuild,
       });
-      return json(result.body, result.status);
+      if (result.status !== 200) return json(result.body, result.status);
+      const finalize = await finalizeWrite(env, "featured", read.body.rebuild);
+      return json({ ...result.body, ...finalize });
     }
     return json({ error: "method-not-allowed" }, 405, { allow: "GET, PUT" });
   }
@@ -1394,33 +2255,53 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
   if (pathname === "/api/admin/export") {
     if (method !== "GET") return json({ error: "method-not-allowed" }, 405, { allow: "GET" });
     const url = new URL(request.url);
-    const overrides = await loadOverrides(env);
-    if (overrides === null) return json({ error: "storage-unavailable" }, 503);
-    const allRecords = SEED_OFFERS.map((seedOffer) => {
-      const override = (overrides[seedOffer.slug] ?? {}) as OfferOverride;
-      const resolved = resolveOffer(seedOffer, override, {
-        corrections: CORRECTIONS,
-        campaign: null,
-        ignoreCampaign: true,
+    const overridesRead = await readOverridesRaw(env);
+    if (!overridesRead.ok) return json({ error: "storage-unavailable" }, 503);
+    let snapshot = exportCache && exportCache.overridesRaw === overridesRead.raw ? exportCache : null;
+    if (!snapshot) {
+      const overrides = parseOverridesRaw(overridesRead.raw);
+      if (overrides === null) return json({ error: "storage-unavailable" }, 503);
+      const recordFragments: string[] = [];
+      const records = SEED_OFFERS.map((seedOffer) => {
+        const override = (overrides[seedOffer.slug] ?? {}) as OfferOverride;
+        const resolved = resolveOffer(seedOffer, override, {
+          corrections: CORRECTIONS,
+          campaign: null,
+          ignoreCampaign: true,
+        });
+        let entry = exportRecordCache.get(resolved);
+        if (!entry) {
+          const record = {
+            companyName: resolved.name,
+            slug: resolved.slug,
+            category: resolved.category,
+            partnerReward: resolved.partnerReward,
+            parrainioReward: resolved.parrainioReward,
+            referralCode: resolved.referralCode,
+            referralLink: resolved.referralLink,
+            officialWebsiteUrl: resolved.officialWebsiteUrl,
+            conditions: resolved.conditions,
+            steps: resolved.steps,
+            description: resolved.description,
+            logo: resolved.logo,
+            sourceUrl: resolved.sourceUrl,
+            publicationDate: resolved.publicationDate,
+            lastUpdated: resolved.lastUpdated,
+          };
+          entry = { record, json: JSON.stringify(record) };
+          exportRecordCache.set(resolved, entry);
+        }
+        recordFragments.push(entry.json);
+        return entry.record;
       });
-      return {
-        companyName: resolved.name,
-        slug: resolved.slug,
-        category: resolved.category,
-        partnerReward: resolved.partnerReward,
-        parrainioReward: resolved.parrainioReward,
-        referralCode: resolved.referralCode,
-        referralLink: resolved.referralLink,
-        officialWebsiteUrl: resolved.officialWebsiteUrl,
-        conditions: resolved.conditions,
-        steps: resolved.steps,
-        description: resolved.description,
-        logo: resolved.logo,
-        sourceUrl: resolved.sourceUrl,
-        publicationDate: resolved.publicationDate,
-        lastUpdated: resolved.lastUpdated,
+      snapshot = {
+        overridesRaw: overridesRead.raw,
+        records,
+        offersJson: `[${recordFragments.join(",")}]`,
       };
-    });
+      exportCache = snapshot;
+    }
+    const { records: allRecords, offersJson: fullOffersJson } = snapshot;
     let offset = 0;
     let limit = allRecords.length;
     const offsetRaw = url.searchParams.get("offset");
@@ -1437,33 +2318,109 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
       }
       limit = parsed;
     }
-    const offers = allRecords.slice(offset, offset + limit);
-    return json({
-      exportedAt: new Date().toISOString(),
-      total: allRecords.length,
-      count: offers.length,
-      offset,
-      limit,
-      offers,
-    });
+    const slice = offset === 0 && limit === allRecords.length ? null : allRecords.slice(offset, offset + limit);
+    const offersJson = slice ? JSON.stringify(slice) : fullOffersJson;
+    const count = slice ? slice.length : allRecords.length;
+    return jsonRaw(
+      `{"exportedAt":${JSON.stringify(new Date().toISOString())},"total":${allRecords.length},"count":${count},"offset":${offset},"limit":${limit},"offers":${offersJson}}`,
+    );
   }
 
   if (pathname === "/api/admin/publish") {
     if (method !== "POST") return json({ error: "method-not-allowed" }, 405, { allow: "POST" });
-    if (!env.PAGES_DEPLOY_HOOK_URL) return json({ ok: true, rebuildConfigured: false, rebuildTriggered: false });
-    // Double clic : un seul appel au Deploy Hook pendant 10 s ; le second reçoit 409.
-    const locked = await withLock(env, "admin:lock:publish", () => triggerRebuild(env), 10);
+    // Double clic : un seul déclenchement pendant 10 s ; le second reçoit 409.
+    const locked = await withLock(
+      env,
+      "admin:lock:publish",
+      async (): Promise<{ status: number; body: Record<string, unknown> }> => {
+        // Réparation : si le snapshot ne correspond plus aux données KV (échec
+        // précédent de publication, base neuve), le republier avant le rebuild.
+        const stateRead = await kvMGet(env, [PUBLIC_VERSION_KEY, PUBLIC_SNAPSHOT_META_KEY]);
+        if (!stateRead.ok) return { status: 503, body: { ok: false, error: "storage-unavailable" } };
+        const [versionRaw, metaRaw] = stateRead.result as unknown[];
+        const currentParsed = Number(versionRaw ?? 0);
+        const currentVersion = Number.isFinite(currentParsed) && currentParsed > 0 ? Math.floor(currentParsed) : 0;
+        const meta =
+          typeof metaRaw === "string" && metaRaw.length > 0
+            ? parseKvJson<{ version?: number; sourceHash?: string }>({ ok: true, result: metaRaw })
+            : null;
+        const built = await buildSnapshotRaw(env, 1, "1970-01-01T00:00:00.000Z");
+        if (!built.ok) return { status: 503, body: { ok: false, error: "storage-unavailable" } };
+        const needsResync =
+          currentVersion < 1 ||
+          meta?.version !== currentVersion ||
+          meta?.sourceHash !== built.sourceHash;
+        if (needsResync) {
+          const resync = await publishAfterWrite(env, "manual-resync");
+          if (!resync.snapshotPublished) {
+            return {
+              status: 502,
+              body: { ok: false, error: "snapshot-publication-failed", publishWarning: resync.publishWarning },
+            };
+          }
+        }
+        const mode = rebuildMode(env);
+        const request = await recordPublishRequest(env, "manual", true);
+        if (!mode) {
+          return {
+            status: 200,
+            body: {
+              ok: true,
+              rebuildConfigured: false,
+              rebuildTriggered: false,
+              rebuildMode: null,
+              rebuildRequested: request.ok,
+              publicVersion: request.version,
+              snapshotPublished: true,
+            },
+          };
+        }
+        const rebuild = await requestRebuild(env, {
+          version: request.version,
+          reason: "manual",
+          force: true,
+        });
+        if (rebuild.rebuildTriggered) {
+          return { status: 200, body: { ok: true, ...rebuild, publicVersion: request.version, snapshotPublished: true } };
+        }
+        if (rebuild.rebuildReason === "daily-limit") {
+          return {
+            status: 429,
+            body: { ok: false, error: "daily-build-limit-reached", ...rebuild, publicVersion: request.version, snapshotPublished: true },
+          };
+        }
+        if (rebuild.rebuildReason === "rebuild-budget-busy") {
+          return {
+            status: 409,
+            body: { ok: false, error: "publication-already-in-progress", ...rebuild, publicVersion: request.version, snapshotPublished: true },
+          };
+        }
+        if (rebuild.rebuildReason === "storage-unavailable") {
+          return {
+            status: 503,
+            body: { ok: false, error: "storage-unavailable", ...rebuild, publicVersion: request.version, snapshotPublished: true },
+          };
+        }
+        return {
+          status: 502,
+          body: {
+            ok: false,
+            error: mode === "github-actions" ? "github-dispatch-failed" : "deploy-hook-failed",
+            ...rebuild,
+            publicVersion: request.version,
+            snapshotPublished: true,
+          },
+        };
+      },
+      10,
+    );
     if (!locked.ok) {
       return json(
         { ok: false, error: locked.status === 409 ? "publication-already-in-progress" : "storage-unavailable" },
         locked.status,
       );
     }
-    const rebuild = locked.value;
-    return json(
-      { ok: rebuild.rebuildTriggered, ...rebuild, ...(rebuild.rebuildTriggered ? {} : { error: "deploy-hook-failed" }) },
-      rebuild.rebuildTriggered ? 200 : 502,
-    );
+    return json(locked.value.body, locked.value.status);
   }
 
   return json({ error: "not-found" }, 404);
@@ -1471,20 +2428,302 @@ async function handleAdmin(request: Request, env: Env, pathname: string): Promis
 
 /* ------------------------------- Public API ------------------------------ */
 
-async function listPublicOffers(env: Env): Promise<Response> {
+const snapshotMemoryCache = new Map<number, { snapshotRaw: string; etag: string }>();
+const offersSnapshotCache = new Map<number, { snapshotRaw: string; body: string; etag: string }>();
+let publicVersionCache: { version: number; publishedAt: string | null; body: string; etag: string } | null = null;
+
+function rememberSnapshot(version: number, snapshotRaw: string, etag: string): void {
+  if (snapshotMemoryCache.size >= 8 && !snapshotMemoryCache.has(version)) {
+    const oldest = snapshotMemoryCache.keys().next().value;
+    if (oldest !== undefined) snapshotMemoryCache.delete(oldest);
+  }
+  snapshotMemoryCache.set(version, { snapshotRaw, etag });
+}
+
+function rememberOffersBody(version: number, snapshotRaw: string, body: string, etag: string): void {
+  if (offersSnapshotCache.size >= 8 && !offersSnapshotCache.has(version)) {
+    const oldest = offersSnapshotCache.keys().next().value;
+    if (oldest !== undefined) offersSnapshotCache.delete(oldest);
+  }
+  offersSnapshotCache.set(version, { snapshotRaw, body, etag });
+}
+
+function notModifiedOrBody(
+  request: Request,
+  body: string,
+  etag: string,
+  cacheControl: string,
+): Response {
+  const headers = { "cache-control": cacheControl, etag };
+  if (etagMatches(request.headers.get("if-none-match"), etag)) {
+    return new Response(null, { status: 304, headers: { ...headers, ...SECURITY_HEADERS } });
+  }
+  return jsonRaw(body, 200, headers);
+}
+
+/** GET /api/public/version — 1 MGET KV par miss edge, jamais bloquant pour le rendu. */
+async function handlePublicVersion(env: Env, request: Request): Promise<Response> {
+  const memoryTtl = publicVersionMemoryTtl(env);
+  if (memoryTtl > 0 && publicVersionMemory && Date.now() - publicVersionMemory.at < memoryTtl * 1000) {
+    const expiryAt = publicVersionMemory.validUntil ? Date.parse(publicVersionMemory.validUntil) : NaN;
+    // Une échéance temporelle atteinte (fin de campagne, promo) n'est jamais
+    // servie depuis le cache mémoire : on relit le KV pour déclencher le refresh.
+    if (!(Number.isFinite(expiryAt) && expiryAt <= Date.now())) {
+      return notModifiedOrBody(request, publicVersionMemory.body, publicVersionMemory.etag, publicCacheControl(env));
+    }
+  }
+  const read = await kvMGet(env, [PUBLIC_VERSION_KEY, PUBLIC_SNAPSHOT_META_KEY]);
+  if (!read.ok) return json({ error: "storage-unavailable" }, 503);
+  const [versionRaw, metaRaw] = read.result as unknown[];
+  const parsedVersion = Number(versionRaw ?? 0);
+  let version = Number.isFinite(parsedVersion) && parsedVersion > 0 ? Math.floor(parsedVersion) : 0;
+  let publishedAt: string | null = null;
+  let validUntil: string | null = null;
+  if (typeof metaRaw === "string" && metaRaw.length > 0) {
+    const meta = parseKvJson<{ version?: number; publishedAt?: string; validUntil?: string | null }>({
+      ok: true,
+      result: metaRaw,
+    });
+    if (meta && meta.version === version) {
+      if (typeof meta.publishedAt === "string") publishedAt = meta.publishedAt;
+      if (typeof meta.validUntil === "string") validUntil = meta.validUntil;
+    }
+  }
+  // Échéance temporelle (fin de campagne, promo, règle locale) ou méta absente /
+  // incohérente : reconstruction paresseuse sous verrou, sans écriture admin ni
+  // redéploiement.
+  if (version > 0) {
+    const meta = typeof metaRaw === "string" && metaRaw.length > 0
+      ? parseKvJson<{ version?: number; publishedAt?: string; validUntil?: string | null }>({ ok: true, result: metaRaw })
+      : null;
+    const metaMatches =
+      Boolean(meta) &&
+      meta?.version === version &&
+      (typeof meta?.validUntil === "string" || meta?.validUntil === null);
+    const validUntilAt = meta && typeof meta.validUntil === "string" ? Date.parse(meta.validUntil) : NaN;
+    const expired = Number.isFinite(validUntilAt) && validUntilAt <= Date.now();
+    if (!metaMatches || expired) {
+      const refreshed = await publishAfterWrite(env, "expiry", false, { onlyIfExpired: true });
+      if (refreshed.snapshotPublished && refreshed.publicVersion) {
+        version = refreshed.publicVersion;
+        publishedAt = refreshed.publishedAt ?? publishedAt;
+        validUntil = refreshed.validUntil ?? null;
+      }
+    }
+  }
+  let cached = publicVersionCache;
+  if (!cached || cached.version !== version || cached.publishedAt !== publishedAt) {
+    const body = JSON.stringify({ version, publishedAt });
+    cached = { version, publishedAt, body, etag: await computeStrongEtag(body) };
+    publicVersionCache = cached;
+  }
+  if (memoryTtl > 0) {
+    publicVersionMemory = { at: Date.now(), version, publishedAt, validUntil, body: cached.body, etag: cached.etag };
+  }
+  return notModifiedOrBody(request, cached.body, cached.etag, publicCacheControl(env));
+}
+
+/**
+ * GET /api/public/visibility — liste des offres masquées pour la protection
+ * HTTP des anciennes URLs (Pages Function). Petite réponse, cache court (5 s)
+ * pour que masquage et réactivation soient reflétés sans rebuild.
+ */
+const PUBLIC_VISIBILITY_CACHE_CONTROL = "public, max-age=0, s-maxage=5";
+
+function parseHiddenSlugs(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const slugs: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") return null;
+    const slug = item.trim();
+    if (/^[a-z0-9][a-z0-9-]{0,119}$/i.test(slug) && !slugs.includes(slug)) slugs.push(slug);
+  }
+  return slugs.sort();
+}
+
+async function handlePublicVisibility(env: Env, request: Request): Promise<Response> {
+  const memoryTtl = publicVisibilityMemoryTtl(env);
+  if (memoryTtl > 0 && publicVisibilityMemory && Date.now() - publicVisibilityMemory.at < memoryTtl * 1000) {
+    return notModifiedOrBody(request, publicVisibilityMemory.body, publicVisibilityMemory.etag, PUBLIC_VISIBILITY_CACHE_CONTROL);
+  }
+  const read = await kvMGet(env, [PUBLIC_VERSION_KEY, PUBLIC_SNAPSHOT_META_KEY, "admin:offer-overrides"]);
+  if (!read.ok) return json({ error: "storage-unavailable" }, 503);
+  const [versionRaw, metaRaw, overridesRaw] = read.result as unknown[];
+  const parsedVersion = Number(versionRaw ?? 0);
+  const version = Number.isFinite(parsedVersion) && parsedVersion > 0 ? Math.floor(parsedVersion) : 0;
+  let hiddenSlugs: string[] | null = null;
+  if (typeof metaRaw === "string" && metaRaw.length > 0) {
+    const meta = parseKvJson<{ version?: number; hiddenSlugs?: unknown }>({ ok: true, result: metaRaw });
+    if (meta && meta.version === version) hiddenSlugs = parseHiddenSlugs(meta.hiddenSlugs);
+  }
+  // Meta absente/ancienne (déploiement avant ajout du champ) ou version sans
+  // snapshot : repli sur les overrides bruts, sans écriture ni snapshot partiel.
+  if (hiddenSlugs === null) {
+    if (overridesRaw !== null && overridesRaw !== undefined && typeof overridesRaw !== "string") {
+      return json({ error: "storage-unavailable" }, 503);
+    }
+    const overrides = overridesRaw === null || overridesRaw === undefined || overridesRaw === ""
+      ? {}
+      : parseOverridesRaw(overridesRaw);
+    if (overrides === null) return json({ error: "storage-unavailable" }, 503);
+    hiddenSlugs = listHiddenOfferSlugs(SEED_OFFERS, overrides).sort();
+  }
+  const body = JSON.stringify({ version, hiddenSlugs });
+  const etag = await computeStrongEtag(body);
+  if (memoryTtl > 0) publicVisibilityMemory = { at: Date.now(), body, etag };
+  return notModifiedOrBody(request, body, etag, PUBLIC_VISIBILITY_CACHE_CONTROL);
+}
+
+/** GET /api/public/snapshot[?v=N] — immuable pour une version donnée. */
+async function handlePublicSnapshot(env: Env, request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const versionParam = url.searchParams.get("v");
+  if (versionParam !== null) {
+    if (!/^\d+$/.test(versionParam)) return json({ error: "invalid-version" }, 400);
+    const version = Number(versionParam);
+    if (!Number.isSafeInteger(version)) return json({ error: "invalid-version" }, 400);
+    let cached = snapshotMemoryCache.get(version);
+    if (!cached) {
+      const read = await kvMGet(env, [publicSnapshotKey(version), PUBLIC_VERSION_KEY]);
+      if (!read.ok) return json({ error: "storage-unavailable" }, 503);
+      const [snapshotRaw, currentRaw] = read.result as unknown[];
+      if (typeof snapshotRaw === "string" && snapshotRaw.length > 0) {
+        const parsed = parseKvJson<PublicSnapshot>({ ok: true, result: snapshotRaw });
+        if (parsed && parsed.version === version && Array.isArray(parsed.offers)) {
+          const etag = await computeStrongEtag(snapshotRaw);
+          rememberSnapshot(version, snapshotRaw, etag);
+          cached = { snapshotRaw, etag };
+        }
+      }
+      if (!cached) {
+        const currentParsed = Number(currentRaw ?? 0);
+        const current = Number.isFinite(currentParsed) && currentParsed > 0 ? Math.floor(currentParsed) : 0;
+        if (current !== version) {
+          return json({ error: "version-mismatch", currentVersion: current }, 409, { "cache-control": "no-store" });
+        }
+        return json({ error: "snapshot-not-found", version }, 404, { "cache-control": "no-store" });
+      }
+    }
+    return notModifiedOrBody(request, cached.snapshotRaw, cached.etag, IMMUTABLE_CACHE_CONTROL);
+  }
+  const read = await kvMGet(env, [PUBLIC_VERSION_KEY, PUBLIC_SNAPSHOT_LAST_KEY]);
+  if (!read.ok) return json({ error: "storage-unavailable" }, 503);
+  const [versionRaw, lastRaw] = read.result as unknown[];
+  const parsedVersion = Number(versionRaw ?? 0);
+  const version = Number.isFinite(parsedVersion) && parsedVersion > 0 ? Math.floor(parsedVersion) : 0;
+  if (version < 1 || typeof lastRaw !== "string" || lastRaw.length === 0) {
+    return json({ error: "snapshot-not-found" }, 404, { "cache-control": "no-store" });
+  }
+  const parsed = parseKvJson<PublicSnapshot>({ ok: true, result: lastRaw });
+  if (!parsed || parsed.version !== version || !Array.isArray(parsed.offers)) {
+    return json({ error: "snapshot-not-found" }, 404, { "cache-control": "no-store" });
+  }
+  let cached = snapshotMemoryCache.get(version);
+  if (!cached || cached.snapshotRaw !== lastRaw) {
+    const etag = await computeStrongEtag(lastRaw);
+    rememberSnapshot(version, lastRaw, etag);
+    cached = { snapshotRaw: lastRaw, etag };
+  }
+  return notModifiedOrBody(request, cached.snapshotRaw, cached.etag, publicCacheControl(env));
+}
+
+async function listPublicOffers(env: Env, request: Request): Promise<Response> {
+  const cacheControl = publicCacheControl(env);
+  // Voie 1 : snapshot versionné (source unique, jamais divergente).
+  const snapshotRead = await kvMGet(env, [PUBLIC_VERSION_KEY, PUBLIC_SNAPSHOT_LAST_KEY, PUBLIC_SNAPSHOT_META_KEY]);
+  if (!snapshotRead.ok) return json({ error: "storage-unavailable" }, 503);
+  let [versionRaw, lastRaw, metaRaw] = snapshotRead.result as unknown[];
+  let parsedVersion = Number(versionRaw ?? 0);
+  let version = Number.isFinite(parsedVersion) && parsedVersion > 0 ? Math.floor(parsedVersion) : 0;
+  if (version > 0) {
+    const meta = typeof metaRaw === "string" && metaRaw.length > 0
+      ? parseKvJson<{ version?: number; validUntil?: string | null }>({ ok: true, result: metaRaw })
+      : null;
+    const metaMatches =
+      Boolean(meta) &&
+      meta?.version === version &&
+      (typeof meta?.validUntil === "string" || meta?.validUntil === null);
+    const validUntilAt = meta && typeof meta.validUntil === "string" ? Date.parse(meta.validUntil) : NaN;
+    const expired = Number.isFinite(validUntilAt) && validUntilAt <= Date.now();
+    if (!metaMatches || expired) {
+      const refreshed = await publishAfterWrite(env, "expiry", false, { onlyIfExpired: true });
+      if (refreshed.snapshotPublished && refreshed.publicVersion) {
+        const nextRead = await kvMGet(env, [PUBLIC_VERSION_KEY, PUBLIC_SNAPSHOT_LAST_KEY]);
+        if (nextRead.ok) {
+          [versionRaw, lastRaw] = nextRead.result as unknown[];
+          parsedVersion = Number(versionRaw ?? 0);
+          version = Number.isFinite(parsedVersion) && parsedVersion > 0 ? Math.floor(parsedVersion) : 0;
+        }
+      }
+    }
+  }
+  if (version > 0 && typeof lastRaw === "string" && lastRaw.length > 0) {
+    let cached = offersSnapshotCache.get(version);
+    if (!cached || cached.snapshotRaw !== lastRaw) {
+      const parsed = parseKvJson<PublicSnapshot>({ ok: true, result: lastRaw });
+      if (parsed && parsed.version === version && Array.isArray(parsed.offers)) {
+        const body = publicOffersBodyFromSnapshot(parsed);
+        const etag = await computeStrongEtag(body);
+        rememberOffersBody(version, lastRaw, body, etag);
+        cached = { snapshotRaw: lastRaw, body, etag };
+      } else {
+        cached = undefined;
+      }
+    }
+    if (cached) return notModifiedOrBody(request, cached.body, cached.etag, cacheControl);
+  }
+  // Voie 2 : base sans snapshot (tests, amorçage) — même résolution live,
+  // filtrée par publicVisibility, jamais de réponse partielle.
   const now = Date.now();
-  const [overrides, campaign] = await Promise.all([
-    loadOverrides(env),
-    loadCampaignForResolution(env, now),
-  ]);
-  if (overrides === null) return json({ error: "storage-unavailable" }, 503);
-  const offers = SEED_OFFERS.map((seedOffer) =>
-    publicOfferPayload(resolveEffectiveOffer(seedOffer, overrides[seedOffer.slug], { campaign, now })),
-  );
-  return json({ count: offers.length, offers });
+  const sources = await readPublicOffersSources(env);
+  if (sources === null) return json({ error: "storage-unavailable" }, 503);
+  const helloPeriod = HELLO_BANK ? (now < HELLO_BANK_PROMOTION_END ? "promo" : "regular") : "";
+  const parsedCampaign = sources.campaignRaw === null ? null : parseCampaignRaw(sources.campaignRaw);
+  // Valeur de campagne présente mais illisible : 503, jamais de repli silencieux.
+  if (sources.campaignRaw !== null && parsedCampaign === null) return json({ error: "storage-unavailable" }, 503);
+  const campaignConfig = parsedCampaign ?? CAMPAIGN_FALLBACK;
+  const campaignActive = isCampaignActive(campaignConfig, now);
+  let cached = publicOffersCache;
+  if (
+    !cached ||
+    cached.overridesRaw !== sources.overridesRaw ||
+    cached.campaignRaw !== sources.campaignRaw ||
+    cached.campaignActive !== campaignActive ||
+    cached.helloPeriod !== helloPeriod
+  ) {
+    const overrides = parseOverridesRaw(sources.overridesRaw);
+    if (overrides === null) return json({ error: "storage-unavailable" }, 503);
+    const fragments: string[] = [];
+    for (const seedOffer of SEED_OFFERS) {
+      const override = overrides[seedOffer.slug];
+      if (isOfferHidden(override)) continue;
+      const resolved = resolveEffectiveOffer(seedOffer, override, {
+        campaign: campaignActive ? campaignConfig : null,
+        now,
+      });
+      let fragment = publicOfferFragmentCache.get(resolved);
+      if (fragment === undefined) {
+        fragment = JSON.stringify(publicOfferPayload(resolved));
+        publicOfferFragmentCache.set(resolved, fragment);
+      }
+      fragments.push(fragment);
+    }
+    const body = `{"count":${fragments.length},"offers":[${fragments.join(",")}]}`;
+    cached = {
+      overridesRaw: sources.overridesRaw,
+      campaignRaw: sources.campaignRaw,
+      campaignActive,
+      helloPeriod,
+      body,
+      etag: await computeStrongEtag(body),
+    };
+    publicOffersCache = cached;
+  }
+  return notModifiedOrBody(request, cached.body, cached.etag, cacheControl);
 }
 
 async function submitReview(request: Request, env: Env): Promise<Response> {
+  if (!publicOriginAllowed(request, env)) return json({ error: "Origine non autorisée." }, 403);
   const read = await readJsonChecked(request);
   if (!read.ok) return read.response;
   const body = read.body;
@@ -1525,7 +2764,12 @@ async function submitReview(request: Request, env: Env): Promise<Response> {
   if (!locked.ok) {
     return json({ error: locked.status === 409 ? "Une autre demande est en cours. Réessayez." : "Impossible d’enregistrer votre avis pour le moment." }, locked.status);
   }
-  return locked.value;
+  const created = locked.value;
+  if (created.status !== 200) return created;
+  const payload = (await created.json()) as Record<string, unknown>;
+  // Avis en attente : aucune donnée publique ne change. On ne publie pas de
+  // snapshot, on n'invalide aucun cache et on ne déclenche aucun rebuild SEO.
+  return json({ ...payload, snapshotPublished: false, publishSkipped: "review-pending" });
 }
 
 function mailErrorCode(reason: string): string {
@@ -1539,6 +2783,7 @@ function mailErrorCode(reason: string): string {
 }
 
 async function subscribeAlert(request: Request, env: Env): Promise<Response> {
+  if (!publicOriginAllowed(request, env)) return json({ error: "Origine non autorisée." }, 403);
   const read = await readJsonChecked(request);
   if (!read.ok) return read.response;
   const body = read.body;
@@ -1626,6 +2871,9 @@ async function confirmAlert(request: Request, env: Env): Promise<Response> {
     const form = `<form method="post" action="/api/alerts/confirm"><input type="hidden" name="t" value="${escapeHtml(token)}"><button type="submit">Confirmer mon adresse</button></form>`;
     return htmlPage(env, "Confirmer votre alerte", `Confirmez votre adresse pour recevoir les évolutions de l'offre ${offer.name}.`, form);
   }
+  if (!publicOriginAllowed(request, env)) {
+    return htmlPage(env, "Origine refusée", "Cette demande provient d'une origine non autorisée.", "", 403);
+  }
   const tokenRead = await readTokenFromRequest(request);
   if (!tokenRead.ok) {
     return htmlPage(env, "Lien invalide", tokenRead.message, "", tokenRead.status);
@@ -1667,6 +2915,9 @@ async function unsubscribeAlert(request: Request, env: Env): Promise<Response> {
   const isPost = request.method === "POST";
   let token = new URL(request.url).searchParams.get("t") ?? "";
   if (isPost) {
+    if (!publicOriginAllowed(request, env)) {
+      return htmlPage(env, "Origine refusée", "Cette demande provient d'une origine non autorisée.", "", 403);
+    }
     const tokenRead = await readTokenFromRequest(request);
     if (!tokenRead.ok) {
       return htmlPage(env, "Lien invalide", tokenRead.message, "", tokenRead.status);
@@ -1698,6 +2949,7 @@ async function unsubscribeAlert(request: Request, env: Env): Promise<Response> {
 }
 
 async function sendContactRequest(request: Request, env: Env, kind: "referral" | "reverse"): Promise<Response> {
+  if (!publicOriginAllowed(request, env)) return json({ error: "Origine non autorisée." }, 403);
   const read = await readJsonChecked(request);
   if (!read.ok) return read.response;
   const body = read.body;
@@ -1863,6 +3115,7 @@ async function handleAlertsCheck(request: Request, env: Env): Promise<Response> 
  */
 async function handlePublishScheduled(request: Request, env: Env, url: URL): Promise<Response> {
   if (!(await cronAuthorized(request, env, url))) return json({ ok: false, error: "unauthorized" }, 401);
+  const mode = rebuildMode(env);
   if (url.searchParams.get("inspect") === "1") {
     return json({
       ok: true,
@@ -1870,17 +3123,54 @@ async function handlePublishScheduled(request: Request, env: Env, url: URL): Pro
       architecture: "static-export",
       cron: { schedule: "0 6 * * *", timezone: "UTC" },
       deployHookConfigured: Boolean(env.PAGES_DEPLOY_HOOK_URL),
-      note: "Les articles programmés deviennent visibles au rebuild statique dès leur échéance ; aucun état de publication n'est écrit dans Redis.",
+      githubDispatchConfigured: Boolean(env.GITHUB_DISPATCH_TOKEN && env.GITHUB_REPO),
+      rebuildMode: mode,
+      note: "Les articles programmés deviennent visibles au rebuild statique dès leur échéance ; le rebuild programmé enregistre une demande de publication (admin:publish-request), utilise le budget de rebuild et ne publie un snapshot que s'il est expiré ou absent.",
     });
+  }
+  const refreshed = await publishAfterWrite(env, "expiry", false, { onlyIfExpired: true });
+  let snapshotRefreshed = Boolean(refreshed.snapshotRefreshed);
+  // Mode production : GitHub Actions (projet Pages en Direct Upload, pas de Deploy Hook).
+  // Le rebuild-pages.yml exige une demande de publication en attente et une version
+  // publique ≥ 1 : on enregistre la demande pour la version courante, ou on publie
+  // un premier snapshot si aucun n'existe encore (premier passage du cron blog).
+  if (mode === "github-actions") {
+    let version = Number(refreshed.publicVersion ?? 0);
+    if (!Number.isInteger(version) || version < 1) {
+      const initial = await publishAfterWrite(env, "blog-scheduled", true);
+      snapshotRefreshed = snapshotRefreshed || Boolean(initial.snapshotRefreshed);
+      version = Number(initial.publicVersion ?? 0);
+    }
+    if (!Number.isInteger(version) || version < 1) {
+      return json({ ok: false, error: "snapshot-unavailable", mode: "publish-rebuild", snapshotRefreshed }, 503);
+    }
+    const request = await recordPublishRequest(env, "blog-scheduled", true);
+    if (!request.ok) {
+      return json({ ok: false, error: "storage-unavailable", mode: "publish-rebuild", snapshotRefreshed }, 503);
+    }
+    const rebuild = await requestRebuild(env, { version, reason: "blog-scheduled", force: true });
+    if (!rebuild.rebuildConfigured) {
+      return json({ ok: false, error: "rebuild-not-configured", mode: "publish-rebuild", snapshotRefreshed, ...rebuild }, 503);
+    }
+    if (!rebuild.rebuildTriggered) {
+      const transient = rebuild.rebuildReason === "rebuild-budget-busy" || rebuild.rebuildReason === "storage-unavailable";
+      const error = rebuild.rebuildReason === "daily-limit"
+        ? "rebuild-daily-limit"
+        : transient
+          ? "storage-unavailable"
+          : "github-dispatch-failed";
+      return json({ ok: false, error, mode: "publish-rebuild", snapshotRefreshed, ...rebuild }, rebuild.rebuildReason === "daily-limit" ? 429 : transient ? 503 : 502);
+    }
+    return json({ ok: true, mode: "publish-rebuild", snapshotRefreshed, version, ...rebuild });
   }
   const rebuild = await triggerRebuild(env);
   if (!rebuild.rebuildConfigured) {
-    return json({ ok: false, error: "deploy-hook-not-configured", mode: "publish-rebuild", ...rebuild }, 503);
+    return json({ ok: false, error: "deploy-hook-not-configured", mode: "publish-rebuild", snapshotRefreshed, ...rebuild }, 503);
   }
   if (!rebuild.rebuildTriggered) {
-    return json({ ok: false, error: "deploy-hook-failed", mode: "publish-rebuild", ...rebuild }, 502);
+    return json({ ok: false, error: "deploy-hook-failed", mode: "publish-rebuild", snapshotRefreshed, ...rebuild }, 502);
   }
-  return json({ ok: true, mode: "publish-rebuild", ...rebuild });
+  return json({ ok: true, mode: "publish-rebuild", snapshotRefreshed, ...rebuild });
 }
 
 async function handleCron(request: Request, env: Env): Promise<Response> {
@@ -1927,6 +3217,9 @@ const KNOWN_PATHS: Record<string, string[]> = {
   "/health": ["GET"],
   "/api/offers": ["GET"],
   "/api/public-offers": ["GET"],
+  "/api/public/version": ["GET"],
+  "/api/public/visibility": ["GET"],
+  "/api/public/snapshot": ["GET"],
   "/api/reviews": ["POST"],
   "/api/alerts/subscribe": ["POST"],
   "/api/alerts/confirm": ["GET", "POST"],
@@ -1939,11 +3232,13 @@ const KNOWN_PATHS: Record<string, string[]> = {
   "/api/admin/login": ["POST"],
   "/api/admin/logout": ["POST"],
   "/api/admin/session": ["GET"],
+  "/api/admin/publish-state": ["POST"],
   "/api/admin/offers": ["GET"],
   "/api/admin/reviews": ["GET"],
   "/api/admin/campaign": ["GET", "PUT"],
   "/api/admin/featured": ["GET", "PUT"],
   "/api/admin/export": ["GET"],
+  "/api/admin/verifications": ["GET"],
   "/api/admin/publish": ["POST"],
 };
 
@@ -1952,7 +3247,7 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
-    const cors = corsHeaders(request, env);
+    const cors = corsHeaders(request.headers.get("origin"), env, { pathname, selfOrigin: url.origin });
     if (method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, ...SECURITY_HEADERS } });
 
     let response: Response;
@@ -1965,10 +3260,19 @@ export default {
           smtpConfigured: smtpConfigured(env),
           alertsConfigured: Boolean(env.ALERTS_SIGNING_SECRET),
           deployHookConfigured: Boolean(env.PAGES_DEPLOY_HOOK_URL),
+          githubDispatchConfigured: Boolean(env.GITHUB_DISPATCH_TOKEN && env.GITHUB_REPO),
+          pipelineStateConfigured: Boolean(env.BUILD_PIPELINE_TOKEN),
+          publicVersionTtlSeconds: publicVersionTtl(env),
           adminCookieAuth: true,
         });
+      } else if (pathname === "/api/public/version" && method === "GET") {
+        response = await handlePublicVersion(env, request);
+      } else if (pathname === "/api/public/visibility" && method === "GET") {
+        response = await handlePublicVisibility(env, request);
+      } else if (pathname === "/api/public/snapshot" && method === "GET") {
+        response = await handlePublicSnapshot(env, request);
       } else if ((pathname === "/api/offers" || pathname === "/api/public-offers") && method === "GET") {
-        response = await listPublicOffers(env);
+        response = await listPublicOffers(env, request);
       } else if (pathname === "/api/reviews" && method === "POST") {
         response = await submitReview(request, env);
       } else if (pathname === "/api/alerts/subscribe" && method === "POST") {

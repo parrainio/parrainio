@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getManagedOffers } from "@/data/managedOffers";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
 import { CATEGORY_HUBS } from "@/lib/categoryHubs";
 import {
   offerSeoProfiles,
@@ -32,6 +32,11 @@ import { getBlogArticlesForDisplay } from "@/lib/blogRepository";
  * et le cron force la mise à jour immédiate après publication. */
 export const revalidate = 300;
 
+/** Date de référence de la dernière revue éditoriale (contenus, SEO, pages
+ *  fixes). Sert de lastmod plancher : jamais la date du build, qui ferait
+ *  croire à une modification à chaque déploiement. */
+const SITE_EDITORIAL_UPDATED_AT = "2026-12-29";
+
 function resolveOfferSeoProfile(slug: string): OfferSeoProfile | undefined {
   return (
     lot22Profiles[slug] ??
@@ -58,8 +63,56 @@ function resolveOfferSeoProfile(slug: string): OfferSeoProfile | undefined {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticEntries: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
+  const blogEntries: MetadataRoute.Sitemap = (
+    await getBlogArticlesForDisplay()
+  ).map((article) => ({
+    url: `${SITE_URL}/blog/${article.slug}`,
+    lastModified: new Date(article.publishedAtIso),
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
+  // Offres publiquement visibles uniquement (publicVisibility + snapshot).
+  const offers = await getEffectivePublicOffers();
+
+  // lastmod des offres : dernière date connue (admin, recherche, publication).
+  let latestOfferModified = 0;
+  const offerEntries: MetadataRoute.Sitemap = offers.map((offer) => {
+    const profile = resolveOfferSeoProfile(offer.slug);
+    const lastModifiedSource =
+      offer.lastUpdated ?? profile?.researchedAt ?? offer.publicationDate;
+    let lastModified: Date | undefined;
+    if (lastModifiedSource) {
+      const parsed = new Date(lastModifiedSource);
+      if (!Number.isNaN(parsed.getTime())) {
+        lastModified = parsed;
+        latestOfferModified = Math.max(latestOfferModified, parsed.getTime());
+      }
+    }
+    return {
+      url: `${SITE_URL}/offres/${offer.slug}`,
+      // Une offre sans date exploitable reçoit la date de revue éditoriale
+      // plutôt qu'une entrée sans lastmod.
+      lastModified: lastModified ?? new Date(SITE_EDITORIAL_UPDATED_AT),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    };
+  });
+
+  // Pages fixes : elles affichent des données d'offres et d'articles, donc leur
+  // dernière modification utile est la plus récente entre la revue éditoriale
+  // et ces contenus. Date stable entre deux builds sans changement.
+  const latestBlogModified = blogEntries.reduce((max, entry) => {
+    const time = entry.lastModified ? new Date(entry.lastModified).getTime() : 0;
+    return Number.isFinite(time) ? Math.max(max, time) : max;
+  }, 0);
+  const staticLastModified = new Date(
+    Math.max(Date.parse(SITE_EDITORIAL_UPDATED_AT), latestOfferModified, latestBlogModified),
+  );
+
+  const rawStaticEntries: Omit<MetadataRoute.Sitemap[number], "lastModified">[] = [
+    // Accueil sans slash final : même URL que le canonical de app/layout.tsx.
+    { url: SITE_URL, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/offres`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/offres-boostees`, changeFrequency: "weekly", priority: 0.6 },
     ...CATEGORY_HUBS.map((hub) => ({
@@ -96,34 +149,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/confidentialite`, changeFrequency: "monthly", priority: 0.2 },
     { url: `${SITE_URL}/cgu`, changeFrequency: "monthly", priority: 0.2 },
   ];
-
-  const blogEntries: MetadataRoute.Sitemap = (
-    await getBlogArticlesForDisplay()
-  ).map((article) => ({
-    url: `${SITE_URL}/blog/${article.slug}`,
-    lastModified: new Date(article.publishedAtIso),
-    changeFrequency: "monthly",
-    priority: 0.6,
+  const staticEntries: MetadataRoute.Sitemap = rawStaticEntries.map((entry) => ({
+    ...entry,
+    lastModified: staticLastModified,
   }));
-
-  const offers = await getManagedOffers();
-
-  const offerEntries: MetadataRoute.Sitemap = offers.map((offer) => {
-    const profile = resolveOfferSeoProfile(offer.slug);
-    const lastModifiedSource =
-      offer.lastUpdated ?? profile?.researchedAt ?? offer.publicationDate;
-    let lastModified: Date | undefined;
-    if (lastModifiedSource) {
-      const parsed = new Date(lastModifiedSource);
-      if (!Number.isNaN(parsed.getTime())) lastModified = parsed;
-    }
-    return {
-      url: `${SITE_URL}/offres/${offer.slug}`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    };
-  });
 
   return [...staticEntries, ...blogEntries, ...offerEntries];
 }

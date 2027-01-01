@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -57,9 +58,22 @@ const patternMatches = (pattern, pathname) => {
 
 function sendFile(request, response, file, status = 200, pathname = "") {
   const body = fs.readFileSync(file);
-  const headers = { "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "content-length": body.length };
+  const etag = `"${createHash("sha256").update(body).digest("base64url").slice(0, 27)}"`;
+  const headers = {
+    "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
+    "content-length": body.length,
+    etag,
+  };
   for (const rule of headerRules) {
     if (patternMatches(rule.pattern, pathname)) for (const [name, value] of rule.headers) headers[name.toLowerCase()] = value;
+  }
+  const inm = String(request.headers["if-none-match"] || "");
+  const notModified = inm.split(",").map((tag) => tag.trim()).some((tag) => tag === etag || tag === `W/${etag}` || tag === "*");
+  if (notModified && status === 200) {
+    delete headers["content-length"];
+    response.writeHead(304, headers);
+    response.end();
+    return;
   }
   response.writeHead(status, headers);
   response.end(request.method === "HEAD" ? undefined : body);

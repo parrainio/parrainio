@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { Metadata } from "next";
 import styles from "./page.module.css";
 import { OG_IMAGE } from "@/lib/ogImage";
@@ -7,7 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import ReviewForm from "./ReviewForm";
 import ReviewList, { type ListReview } from "@/components/avis/ReviewList";
 import { getApprovedReviews, getReviewsStats } from "@/lib/reviews";
-import { getManagedOffer, getManagedOffers } from "@/data/managedOffers";
+import { getEffectivePublicOffers } from "@/lib/publicOffers";
 
 export const metadata: Metadata = {
   title: "Avis clients Parrainio : les retours vérifiés | Parrainio",
@@ -27,13 +27,17 @@ const PROHIBITED_CONTENT = [
 ];
 
 export default async function AvisClientsPage() {
-  const reviews = await getApprovedReviews();
-  const stats = await getReviewsStats();
-  const offerOptions = (await getManagedOffers()).map((offer) => ({ slug: offer.slug, name: offer.name }));
+  const [reviews, stats, publicOffers] = await Promise.all([
+    getApprovedReviews(),
+    getReviewsStats(),
+    getEffectivePublicOffers(),
+  ]);
+  const offerOptions = publicOffers.map((offer) => ({ slug: offer.slug, name: offer.name }));
+  const publicBySlug = new Map(publicOffers.map((offer) => [offer.slug, offer]));
 
   const listReviews: ListReview[] = [];
   for (const review of reviews) {
-    const offer = review.offerSlug ? await getManagedOffer(review.offerSlug) : undefined;
+    const offer = review.offerSlug ? publicBySlug.get(review.offerSlug) : undefined;
     listReviews.push({
       id: review.id,
       pseudo: review.pseudo,
@@ -46,7 +50,7 @@ export default async function AvisClientsPage() {
   }
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <PublicHeaderServer active="reviews" />
 
       <section className={styles.hero}>
@@ -57,16 +61,14 @@ export default async function AvisClientsPage() {
               <h1>Les avis de la communauté Parrainio</h1>
               <div className={styles.ratingBlock}>
                 <p className={styles.ratingValue}>
-                  {stats.average}
+                  <span data-public-reviews-average>{stats.average}</span>
                   <small>/10</small>
                 </p>
                 <p className={styles.ratingStars} aria-hidden="true">★★★★★</p>
                 <p className={styles.ratingCaption}>Note moyenne</p>
-                {stats.count > 0 && (
-                  <p className={styles.ratingCount}>
-                    {stats.count} avis publié{stats.count > 1 ? "s" : ""}
-                  </p>
-                )}
+                <p className={styles.ratingCount}>
+                  <span data-public-reviews-count>{stats.count} avis publié{stats.count > 1 ? "s" : ""}</span>
+                </p>
               </div>
             </div>
             <div className={styles.heroActionCard}>
@@ -85,11 +87,7 @@ export default async function AvisClientsPage() {
 
       <section className={styles.reviewsSection} aria-label="Avis publiés">
         <div className={styles.container}>
-          {reviews.length === 0 ? (
-            <p className={styles.empty}>Aucun avis publié pour le moment. Soyez le premier à partager votre expérience.</p>
-          ) : (
-            <ReviewList reviews={listReviews} />
-          )}
+          <ReviewList reviews={listReviews} />
         </div>
       </section>
 
