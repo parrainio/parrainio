@@ -142,6 +142,44 @@ async function gotoPage(page, label, pathname, { screenshot, waitSelector } = {}
   return { status, metrics };
 }
 const cardCount = (page) => page.locator("article[data-public-offer]").count();
+const publicSyncTimeoutMs = Number(process.env.PREPROD_PUBLIC_SYNC_TIMEOUT_MS || 45_000);
+
+async function waitForOfferSaveDone(page) {
+  // "Enregistrement en cours…" puis "Enregistré · site public synchronisé (vN)" :
+  // attendre la fin réelle de l'enregistrement, pas seulement son démarrage.
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#saveStatus")?.textContent || "";
+    const saving = window.PAForms && typeof window.PAForms.isSaving === "function" ? window.PAForms.isSaving() : false;
+    // Après succès le bouton est désactivé (formulaire propre) : ne pas exiger
+    // qu'il soit actif, seulement la fin de l'enregistrement et le statut succès.
+    const success = /(Enregistré ·|Fiche enregistrée|Modification enregistrée côté serveur)/i.test(status);
+    return !saving && success;
+  }, { timeout: 30_000 });
+}
+
+async function waitForPublicPartnerReward(page, expected, timeoutMs = publicSyncTimeoutMs) {
+  // Le cache edge des offres a un TTL de 30 s (+ stale-while-revalidate 15 s) :
+  // une modification admin peut donc mettre jusqu'à 45 s à être visible publiquement.
+  const startedAt = Date.now();
+  let lastValue = null;
+  let lastError = null;
+  while (Date.now() - startedAt < timeoutMs) {
+    try {
+      lastValue = await page.evaluate(async () => {
+        const response = await fetch("/api/offers", { cache: "no-store" });
+        const data = await response.json();
+        return data.offers?.find((offer) => offer.slug === "n26")?.partnerReward ?? null;
+      });
+      lastError = null;
+    } catch (error) {
+      // Incident réseau ou navigation transitoire : réessayer jusqu'à l'échéance.
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    if (lastValue === expected) return { ok: true, elapsedMs: Date.now() - startedAt, value: lastValue };
+    await sleep(1000);
+  }
+  return { ok: false, elapsedMs: Date.now() - startedAt, value: lastError ? `${lastValue ?? "null"} (${lastError})` : lastValue };
+}
 
 let browser;
 try {
@@ -361,34 +399,33 @@ try {
       await page.locator("#f-partner").waitFor({ state: "visible", timeout: 15_000 });
       const originalPartner = await page.locator("#f-partner").inputValue();
       adminEditMarker = `Prime Playwright préprod ${Date.now() % 100000} €`;
-      await page.locator("#f-partner").fill(adminEditMarker);
-      await page.locator("#saveOfferBtn").click();
-      await page.locator("#saveStatus").filter({ hasText: /enregistr|site public|synchronis/i }).waitFor({ state: "visible", timeout: 20_000 }).catch(() => {});
-      await sleep(1000);
-      const toastText = normText(await page.locator("#toastRoot").textContent().catch(() => ""));
-      const saveStatusText = normText(await page.locator("#saveStatus").textContent().catch(() => ""));
-      check("Admin UI : modification N26 enregistrée (toast/statut)", /enregistr|site public|synchronis/i.test(`${toastText} ${saveStatusText}`), `${toastText} ${saveStatusText}`.trim().slice(0, 120));
-      let apiUpdated = false;
-      for (let i = 0; i < 12 && !apiUpdated; i += 1) {
-        const offers = await page.evaluate(async () => {
-          const response = await fetch("/api/offers", { cache: "no-store" });
-          return response.json();
-        });
-        apiUpdated = offers.offers?.find((offer) => offer.slug === "n26")?.partnerReward === adminEditMarker;
-        if (!apiUpdated) await sleep(300);
+      let n26Modified = false;
+      try {
+        await page.locator("#f-partner").fill(adminEditMarker);
+        await page.locator("#saveOfferBtn").click();
+        n26Modified = true;
+        await waitForOfferSaveDone(page);
+        const toastText = normText(await page.locator("#toastRoot").textContent().catch(() => ""));
+        const saveStatusText = normText(await page.locator("#saveStatus").textContent().catch(() => ""));
+        check("Admin UI : modification N26 enregistrée (toast/statut)", /enregistr|site public|synchronis/i.test(`${toastText} ${saveStatusText}`) && !/Enregistrement en cours/i.test(saveStatusText), `${toastText} ${saveStatusText}`.trim().slice(0, 120));
+        const apiSync = await waitForPublicPartnerReward(page, adminEditMarker);
+        check("Admin UI : modification N26 visible sur /api/offers (cache edge ≤ 45 s)", apiSync.ok, `${apiSync.elapsedMs} ms, valeur=${apiSync.value}`);
+        await shot(page, "admin-desktop-04-offre-n26-modifiee");
+      } finally {
+        // Restaure la valeur d'origine même si une vérification échoue, pour ne pas
+        // laisser la préproduction modifiée après un test interrompu.
+        if (n26Modified) {
+          try {
+            await page.locator("#f-partner").fill(originalPartner);
+            await page.locator("#saveOfferBtn").click();
+            await waitForOfferSaveDone(page);
+            const restoredSync = await waitForPublicPartnerReward(page, originalPartner);
+            check("Admin UI : valeur d'origine N26 restaurée et publique (≤ 45 s)", restoredSync.ok, `${restoredSync.elapsedMs} ms, valeur=${restoredSync.value}`);
+          } catch (restoreError) {
+            check("Admin UI : valeur d'origine N26 restaurée et publique (≤ 45 s)", false, restoreError instanceof Error ? restoreError.message : String(restoreError));
+          }
+        }
       }
-      check("Admin UI : modification N26 visible sur /api/offers", apiUpdated);
-      await shot(page, "admin-desktop-04-offre-n26-modifiee");
-      // Restaure la valeur d'origine via l'interface pour ne pas laisser de trace.
-      await page.locator("#f-partner").fill(originalPartner);
-      await page.locator("#saveOfferBtn").click();
-      await sleep(2000);
-      const restored = await page.evaluate(async () => {
-        const response = await fetch("/api/offers", { cache: "no-store" });
-        const data = await response.json();
-        return data.offers?.find((offer) => offer.slug === "n26")?.partnerReward;
-      });
-      check("Admin UI : valeur d'origine N26 restaurée", restored === originalPartner, String(restored));
     }
     await shot(page, "admin-desktop-05-verifications-ou-offres");
     await page.locator("#logoutBtn").click();
