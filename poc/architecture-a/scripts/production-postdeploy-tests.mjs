@@ -179,7 +179,13 @@ function checkOffersPayload(offersRes, label) {
   const statuses = {};
   for (const offer of offers) statuses[offer.offerStatus] = (statuses[offer.offerStatus] || 0) + 1;
   check(`${label} : états préservés (265 actives, 2 terminées)`, statuses.active === 265 && statuses.terminated === 2, JSON.stringify(statuses));
-  const invalid = offers.filter((offer) => typeof offer?.slug !== "string" || typeof offer?.name !== "string" || typeof offer?.partnerReward !== "string" || !offer?.reversal || typeof offer.reversal !== "object");
+  // Les offres terminées (parions-sport, fdj-francaise-des-jeux) ont volontairement
+  // un reversement null : seules les offres actives doivent porter un objet reversal.
+  const invalid = offers.filter((offer) => {
+    if (typeof offer?.slug !== "string" || typeof offer?.name !== "string" || typeof offer?.partnerReward !== "string") return true;
+    if (offer?.reversal == null) return offer?.offerStatus !== "terminated";
+    return typeof offer.reversal !== "object";
+  });
   check(`${label} : champs publics présents sur toutes les offres`, invalid.length === 0, `${invalid.length} incomplète(s)${invalid[0] ? `, ex. ${invalid[0].slug}` : ""}`);
   const bourso = offers.find((offer) => offer.slug === "boursobank");
   check(`${label} : BoursoBank 24 € fixe`, bourso?.reversal?.mode === "fixed" && Number(bourso?.reversal?.fixedAmount) === 24 && /24\s*€/.test(bourso?.parrainioReward || ""), JSON.stringify({ reward: bourso?.parrainioReward, reversal: bourso?.reversal }));
@@ -284,7 +290,9 @@ async function runFull() {
   const sitemapUrls = sitemap.ok && sitemap.status === 200 ? [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim()) : [];
   check("sitemap.xml lisible", sitemap.ok && sitemap.status === 200 && sitemapUrls.length > 0, sitemap.ok ? `HTTP ${sitemap.status}, ${sitemapUrls.length} URLs` : `échec réseau : ${sitemap.error}`);
   if (sitemapUrls.length > 0) {
-    const wrongHost = sitemapUrls.filter((url) => !url.startsWith(`${PROD_ORIGIN}/`));
+    // L'accueil est publié sans slash final (https://www.parrainio.fr) : accepter
+    // l'origine exacte en plus des URLs qui commencent par PROD_ORIGIN + "/".
+    const wrongHost = sitemapUrls.filter((url) => url !== PROD_ORIGIN && !url.startsWith(`${PROD_ORIGIN}/`));
     check("sitemap.xml : URLs canoniques de production uniquement", wrongHost.length === 0, wrongHost.length === 0 ? `${sitemapUrls.length} URLs` : `${wrongHost.length} hors domaine, ex. ${wrongHost[0]}`);
     const offerUrls = sitemapUrls.filter((url) => /^https:\/\/www\.parrainio\.fr\/offres\/[^/?#]+$/.test(url));
     check("sitemap.xml : 267 fiches offres", offerUrls.length === 267, `${offerUrls.length} fiches`);
@@ -325,7 +333,11 @@ async function runFull() {
   );
   if (offersEtag) {
     const reval = await request(`${base}/api/offers`, { headers: { "if-none-match": offersEtag } });
-    check("Revalidation conditionnelle /api/offers → 304 avec ETag", reval.status === 304 && (reval.headers.get("etag") || "") === offersEtag, `HTTP ${reval.status}`);
+    // Cloudflare compresse la réponse 200 (ETag affaibli W/"…") mais renvoie le
+    // validateur fort sur le 304 : comparer les ETag en ignorant le préfixe W/.
+    const revalEtag = reval.headers.get("etag") || "";
+    const normalizeEtag = (value) => String(value || "").replace(/^W\//, "");
+    check("Revalidation conditionnelle /api/offers → 304 avec ETag", reval.status === 304 && Boolean(offersEtag) && normalizeEtag(revalEtag) === normalizeEtag(offersEtag), `HTTP ${reval.status}, etag="${revalEtag}"`);
   }
 
   const version = await request(`${base}/api/public/version`);
